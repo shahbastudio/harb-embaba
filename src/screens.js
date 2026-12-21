@@ -531,6 +531,196 @@ SC.lose = function (scene, d) {
   return box;
 };
 
+/* ------------------------------------------------------------ mission title */
+// the orange card the original dropped over the level: MISSION n, the station
+// under it, the objective one line below, then it clears
+SC.missionTitle = function (scene, d) {
+  const W = GAME_W;
+  const box = scene.add.container(W / 2, GAME_H * 0.30).setDepth(34).setAlpha(0).setScale(0.92);
+  const n = d.n || 1;
+  const head = scene.add.text(0, -46, 'MISSION ' + n, {
+    fontFamily: FONT_UI, fontStyle: 'bold', fontSize: '78px', color: '#ff8c1a',
+    stroke: '#3a1503', strokeThickness: 11
+  }).setOrigin(0.5);
+  head.setShadow(0, 7, '#000', 18, true, true);
+  const rule = scene.add.graphics();
+  rule.fillStyle(0xff8c1a, 0.95).fillRect(-230, 6, 460, 3);
+  rule.fillStyle(0xff8c1a, 0.35).fillRect(-150, 13, 300, 1.5);
+  const station = scene.add.text(0, 26, d.station || '', {
+    fontFamily: FONT_DISP, fontSize: '46px', color: '#ffb04a', rtl: true,
+    stroke: '#2a1004', strokeThickness: 7
+  }).setOrigin(0.5);
+  station.setShadow(0, 4, '#000', 12, true, true);
+  const line = scene.add.text(0, 88, d.line || '', {
+    fontFamily: FONT_UI, fontSize: '21px', color: '#f6e2c2', rtl: true,
+    stroke: '#1a0d04', strokeThickness: 4
+  }).setOrigin(0.5);
+  box.add([rule, head, station, line]);
+
+  scene.tweens.add({ targets: box, alpha: 1, scale: 1, y: GAME_H * 0.32, duration: 340, ease: 'Back.easeOut' });
+  scene.tweens.add({
+    targets: box, alpha: 0, y: GAME_H * 0.26, delay: 2400, duration: 420,
+    onComplete: () => box.destroy()
+  });
+  return box;
+};
+
+/* --------------------------------------------------------------- missions */
+// the card that opens a stage's mission: a stencilled order slip, dropped in
+// under the stage banner and gone again before the first wave arrives
+SC.missionCard = function (scene, d) {
+  const W = GAME_W;
+  const box = scene.add.container(W / 2, 268).setDepth(34).setAlpha(0);
+  const w = 660, h = 156;
+
+  const g = scene.add.graphics();
+  g.fillStyle(0x000000, 0.42).fillRect(-w / 2 + 8, -h / 2 + 9, w, h);
+  g.fillStyle(SC.sand, 1).fillRect(-w / 2, -h / 2, w, h);
+  g.fillStyle(0xffffff, 0.24).fillRect(-w / 2 + 2, -h / 2 + 2, w - 4, 3);
+  g.lineStyle(3, 0x6b5527, 0.95).strokeRect(-w / 2, -h / 2, w, h);
+  SC.hazard(g, -w / 2 + 3, -h / 2 + 3, 26, h - 6, 11, SC.ink, SC.hazard);
+  SC.hazard(g, w / 2 - 29, -h / 2 + 3, 26, h - 6, 11, SC.ink, SC.hazard);
+  g.fillStyle(SC.ink, 0.9).fillRect(-w / 2 + 40, -h / 2 + 16, w - 80, 30);
+  box.add(g);
+
+  box.add(scene.add.text(-w / 2 + 56, -h / 2 + 31, 'مهمة المرحلة', {
+    fontFamily: FONT_UI, fontSize: '17px', color: '#f2e2bd', rtl: true
+  }).setOrigin(0, 0.5));
+
+  const r = d.reward || {};
+  const rl = r.kind === 'weapon'
+    ? 'المكافأة: سلاح ' + (r.tier === 2 ? 'ليزر' : 'سريع') + ' ' + Math.round((r.ms || 0) / 1000) + ' ثانية'
+    : 'المكافأة: +' + fmtScore(r.amount || 0) + ' نقطة';
+  box.add(scene.add.text(w / 2 - 56, -h / 2 + 31, rl, {
+    fontFamily: FONT_UI, fontSize: '15px', color: '#e8c98a', rtl: true
+  }).setOrigin(1, 0.5));
+
+  const title = scene.add.text(w / 2 - 56, -h / 2 + 66, d.title || '', {
+    fontFamily: FONT_DISP, fontSize: '38px', color: '#2a2415', rtl: true
+  }).setOrigin(1, 0);
+  title.setShadow(0, 2, 'rgba(255,255,255,.3)', 0, false, true);
+  box.add(title);
+
+  box.add(scene.add.text(w / 2 - 56, h / 2 - 42, d.line || '', {
+    fontFamily: FONT_UI, fontSize: '19px', color: '#3a3524', rtl: true
+  }).setOrigin(1, 0.5));
+
+  box.y = 236;
+  scene.tweens.add({ targets: box, y: 268, alpha: 1, duration: 320, ease: 'Back.easeOut' });
+  scene.tweens.add({
+    targets: box, alpha: 0, y: 250, delay: 2600, duration: 380,
+    onComplete: () => box.destroy()
+  });
+  return box;
+};
+
+// the tracker: one strip under the score panel, one anchor constant, so the
+// HUD rebuild moves it with a single number
+SC.MISSION_ANCHOR = { x: GAME_W - 20, y: 178 };
+SC.missionTracker = function (scene) {
+  const w = 300, h = 56;
+  const box = scene.add.container(SC.MISSION_ANCHOR.x, SC.MISSION_ANCHOR.y)
+    .setDepth(7).setAlpha(0);
+  const g = scene.add.graphics();
+  g.fillStyle(0x000000, 0.45).fillRect(-w + 4, 4, w, h);
+  g.fillStyle(SC.oliveDk, 0.94).fillRect(-w, 0, w, h);
+  g.lineStyle(1.6, 0x8d7444, 0.85).strokeRect(-w, 0, w, h);
+  g.fillStyle(0xd6a45a, 0.95).fillRect(-w, 0, 5, h);
+  box.add(g);
+
+  const tab = scene.add.text(-w + 16, 9, 'مهمة', {
+    fontFamily: FONT_UI, fontSize: '12px', color: '#cdbb9b', rtl: true
+  }).setOrigin(0, 0);
+  const name = scene.add.text(-w + 16, 24, '', {
+    fontFamily: FONT_UI, fontSize: '15px', color: '#f4e2bd', rtl: true, fontStyle: 'bold'
+  }).setOrigin(0, 0);
+  const val = scene.add.text(-14, 12, '', {
+    fontFamily: FONT_DISP, fontSize: '22px', color: '#f3d18a', rtl: true
+  }).setOrigin(1, 0);
+  const left = scene.add.text(-w + 16, 42, '', {
+    fontFamily: FONT_UI, fontSize: '12px', color: '#cdbb9b', rtl: true
+  }).setOrigin(0, 0);
+  const bar = scene.add.rectangle(-w + 16, h - 7, w - 34, 3, 0x3a2b18).setOrigin(0, 0.5);
+  const fill = scene.add.rectangle(-w + 16, h - 7, 0, 3, 0xd6a45a).setOrigin(0, 0.5);
+  box.add([tab, name, val, left, bar, fill]);
+
+  return {
+    container: box,
+    show(d) {
+      name.setText(d.title || '');
+      left.setText('');
+      fill.width = 0;
+      val.setColor('#f3d18a');
+      if (d.kind === 'clean') val.setText(d.wave !== undefined ? 'الموجة ' + (d.wave + 1) : '');
+      else if (d.kind === 'kills') val.setText('٠');
+      box.setAlpha(1);
+      scene.tweens.add({ targets: box, alpha: 1, duration: 200 });
+    },
+    progress(p) {
+      if (p.got !== undefined && p.target) {
+        val.setText(fmtScore(p.got) + '/' + fmtScore(p.target));
+        fill.width = Math.max(0, (w - 34) * Math.min(1, p.got / p.target));
+      }
+      if (p.timeLeft !== undefined) {
+        left.setText(Math.max(0, Math.ceil(p.timeLeft)) + ' ثانية');
+        if (!p.target) fill.width = Math.max(0, (w - 34) * Math.min(1, p.timeLeft / (p.total || 1)));
+      }
+    },
+    done(d) {
+      val.setText(d.ok ? 'تمّت' : 'فاتت');
+      val.setColor(d.ok ? '#8fe08a' : '#ff8a6a');
+      fill.setFillStyle(d.ok ? 0x8fe08a : 0xff8a6a);
+      fill.width = w - 34;
+      scene.tweens.add({ targets: box, alpha: 0, delay: 1900, duration: 500 });
+    }
+  };
+};
+
+/* ---------------------------------------------------------- mission result */
+SC.missionResult = function (scene, d) {
+  const W = GAME_W, H = GAME_H;
+  const ok = !!d.ok;
+  const box = scene.add.container(0, 0).setDepth(42);
+  box.add(scene.add.rectangle(0, 0, W, H, 0x0a0b08, 0.72).setOrigin(0));
+
+  const cw = 700, ch = 380, cx = W / 2, cy = H / 2 - 10;
+  const card = scene.add.container(cx, cy);
+  const g = scene.add.graphics();
+  g.fillStyle(0x000000, 0.5).fillRect(-cw / 2 + 9, -ch / 2 + 11, cw, ch);
+  g.fillStyle(ok ? 0x2b3a26 : 0x3a2420, 1).fillRect(-cw / 2, -ch / 2, cw, ch);
+  g.lineStyle(3, ok ? 0x8fe08a : 0xe8624a, 0.9).strokeRect(-cw / 2, -ch / 2, cw, ch);
+  g.fillStyle(ok ? 0x8fe08a : 0xe8624a, 1).fillRect(-cw / 2, -ch / 2, cw, 5);
+  card.add(g);
+
+  card.add(scene.add.text(0, -ch / 2 + 52, ok ? 'المهمة تمّت' : 'المهمة فشلت', {
+    fontFamily: FONT_DISP, fontSize: '54px', color: ok ? '#bff0b4' : '#ff9a80', rtl: true
+  }).setOrigin(0.5));
+  card.add(scene.add.text(0, -ch / 2 + 110, d.def ? d.def.title : '', {
+    fontFamily: FONT_UI, fontSize: '22px', color: '#f2e2bd', rtl: true
+  }).setOrigin(0.5));
+
+  const r = (d.def && d.def.reward) || {};
+  const rl = !ok ? 'المكافأة راحت مع المهمة'
+    : r.kind === 'weapon'
+      ? 'المكافأة: سلاح ' + (r.tier === 2 ? 'ليزر' : 'سريع') + ' ' + Math.round((r.ms || 0) / 1000) + ' ثانية'
+      : 'المكافأة: +' + fmtScore(r.amount || 0) + ' نقطة';
+  card.add(scene.add.text(0, -ch / 2 + 160, rl, {
+    fontFamily: FONT_UI, fontSize: '19px', color: ok ? '#e8c98a' : '#b8a888', rtl: true
+  }).setOrigin(0.5));
+
+  const again = SC.btn(scene, { x: 130, y: ch / 2 - 54, w: 210, h: 58, label: 'تاني',
+    onClick: () => scene.scene.start('Game', { mission: d.retry }) });
+  const back = SC.btn(scene, { x: -130, y: ch / 2 - 54, w: 230, h: 58,
+    label: ok ? 'كمّل' : 'الخريطة', primary: true,
+    onClick: () => scene.scene.start('Map') });
+  card.add([again, back]);
+  box.add(card);
+
+  card.setScale(1.06).setAlpha(0);
+  scene.tweens.add({ targets: card, scale: 1, alpha: 1, duration: 280, ease: 'Back.easeOut' });
+  return box;
+};
+
 /* ------------------------------------------------------------ boss arrival */
 SC.bossBanner = function (scene, text, onDone) {
   const W = GAME_W;

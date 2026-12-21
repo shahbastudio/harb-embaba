@@ -1,6 +1,9 @@
 /* ==========================================================================
-   HUD — Arabic RTL, own scene so camera shake never moves it.
-   Built from the same tokens/components as every other screen.
+   HUD — the original's steel status bar, rebuilt: one full-width strip across
+   the top of the play area with black slots sunk into chrome, riveted
+   separators, green LED digits, lives as tank silhouettes, the stage-progress
+   mountain ridge, the mega-weapon level, armour pips, a MENU pill and the
+   nuke trefoils at the bottom-left. Nothing else floats over the play area.
    ========================================================================== */
 'use strict';
 
@@ -10,102 +13,93 @@ class HudScene extends Phaser.Scene {
   create() {
     applyRS(this);
     this.g = this.scene.get('Game');
-    this.muted = !!this.game.registry.get('muted');
     this.last = {};
 
-    const S = T.s, F = T.f;
+    const W = GAME_W, H = GAME_H;
 
-    /* ---------------- score plate (top right, RTL) ---------------- */
-    const sw = 306, sh = 104, sx = GAME_W - S.xl - sw, sy = S.lg;
-    this.scorePanel = UI.panel(this, sx, sy, sw, sh, { fillAlpha: 0.97, strokeAlpha: 0.6 });
-    this.scorePanel.container.setDepth(2);
-    // khayamiya strip on the top edge, a gold spine on the leading edge
-    this.add.rectangle(sx + sw / 2, sy + 9, sw - 30, 2, 0xd6a45a, 0.55).setOrigin(0.5).setDepth(3);
-    this.add.rectangle(sx + 6, sy + sh / 2 + 4, 5, sh - 30, 0xd6a45a, 0.9).setOrigin(0.5).setDepth(3);
-    UI.text(this, sx + sw - S.lg, sy + 16, 'النقاط', { size: F.caption, color: T.textMute, originY: 0, depth: 3 });
-    this.scoreT = UI.text(this, sx + sw - S.lg, sy + 32, '٠',
-      { size: 46, color: T.goldHi, display: true, originX: 1, originY: 0, depth: 3 });
-    this.scoreT.setShadow(0, 3, 'rgba(0,0,0,.6)', 9, false, true);
-    // hairline progress toward the next 5000
-    // the best line lives in its own column on the panel's leading edge, and the
-    // milestone bar is short enough never to run under it
-    this.mileTrack = this.add.rectangle(sx + sw - S.lg, sy + sh - 22, 132, 3, 0x3a2b18, 0.9)
-      .setOrigin(1, 0.5).setDepth(3);
-    this.mileFill = this.add.rectangle(sx + sw - S.lg, sy + sh - 22, 0, 3, 0xd6a45a, 1)
-      .setOrigin(1, 0.5).setDepth(4);
-    const bestW = 96;
-    UI.text(this, sx + bestW, sy + sh - 52, 'أفضل', { size: F.caption, color: T.textMute, originX: 0.5, originY: 0, depth: 3 });
-    this.bestT = UI.text(this, sx + bestW, sy + sh - 36, fmtScore(+(localStorage.getItem('embaba.best') || 0)),
-      { size: F.label, color: T.gold, originX: 0.5, originY: 0, depth: 3 });
-    this.add.rectangle(sx + bestW + 34, sy + sh - 44, 1, 34, 0xd6a45a, 0.28).setOrigin(0.5).setDepth(3);
+    /* ---------------- the plate ---------------- */
+    chromeBar(this, W, HUD_H);
+    const g = this.add.graphics().setDepth(21);
 
-    // combo chip
-    this.comboChip = this.add.container(sx + S.lg + 26, sy + 44).setDepth(4).setAlpha(0);
-    const chipBg = this.add.graphics();
-    chipBg.fillStyle(0xd6a45a, 0.96); chipBg.fillRoundedRect(-27, -14, 54, 28, 14);
-    chipBg.lineStyle(1.2, 0xf0c878, 0.9); chipBg.strokeRoundedRect(-27, -14, 54, 28, 14);
-    this.comboT = this.add.text(0, 1, '×٢', { fontFamily: FONT_DISP, fontSize: '21px', color: '#20160c' })
-      .setOrigin(0.5);
-    this.comboChip.add([chipBg, this.comboT]);
+    const SY = 8, SH = 40;
+    const L = {
+      score: { x: 14, w: 150 },
+      lives: { x: 192, w: 120 },
+      prog: { x: 340, w: 420 },
+      mega: { x: 788, w: 104 },
+      armour: { x: 920, w: 160 },
+      menu: { x: 1108, w: 158 }
+    };
+    Object.keys(L).forEach((k) => hudSlot(g, L[k].x, SY, L[k].w, SH));
+    [178, 326, 774, 906, 1094].forEach((x) => rivet(g, x, SY + SH / 2));
 
-    /* ---------------- armour + weapon plate (top left) ---------------- */
-    const aw = 306, ax = S.xl, ay = S.lg;
-    this.armorPanel = UI.panel(this, ax, ay, aw, sh, { fillAlpha: 0.97, strokeAlpha: 0.6 });
-    this.armorPanel.container.setDepth(2);
-    this.add.rectangle(ax + aw / 2, ay + 9, aw - 30, 2, 0xd6a45a, 0.55).setOrigin(0.5).setDepth(3);
-    UI.text(this, ax + aw - S.lg, ay + 16, 'الدرع', { size: F.caption, color: T.textMute, originY: 0, depth: 3 });
-    this.pips = [];
-    for (let i = 0; i < 5; i++) {
-      const px = ax + aw - S.lg - 17 - i * 33;
-      const bar = this.add.rectangle(px, ay + 44, 27, 16, 0x3a2b18).setOrigin(0.5)
-        .setStrokeStyle(1.2, 0xd6a45a, 0.5).setDepth(3);
-      const glow = this.add.rectangle(px, ay + 44, 21, 4, 0xffffff, 0.12).setOrigin(0.5).setDepth(4);
-      this.pips.push(bar); this.pipGlow = this.pipGlow || []; this.pipGlow.push(glow);
-    }
-    UI.text(this, ax + aw - S.lg, ay + 64, 'السلاح', { size: F.caption, color: T.textMute, originY: 0, depth: 3 });
-    this.weapT = UI.text(this, ax + aw - S.lg - 46, ay + 82, 'مدفع عادي',
-      { size: F.label, color: T.textMute, originY: 0, depth: 3 });
-    this.add.rectangle(ax + aw - S.lg - 24, ay + 88, 9, 9, 0xd6a45a).setOrigin(0.5).setAngle(45).setDepth(3);
+    /* ---------------- 1. score ---------------- */
+    this.ledScore = ledString(this, L.score.x + 14, SY + 7, { digitW: 16, digitH: 26, gap: 4 });
+    this.ledScore.set('000000');
 
-    /* ---------------- pause / mute (top centre) ---------------- */
-    // on a phone the canvas is only ~390 css px tall, so the thumb targets grow
-    const small = (window.innerHeight || 900) < 560;
-    this.icoR = small ? 27 : 20;
-    this.icoGap = small ? 88 : 96;
-    const icoY = small ? 34 : 26;
-    // four controls, each with its own name under it so the two audio switches
-    // can never be mistaken for duplicates: one is effects, one is music
-    const slots = [-1.5, -0.5, 0.5, 1.5];
-    const ix = (i) => GAME_W / 2 + slots[i] * this.icoGap;
-    this.iconBtn(ix(0), icoY, '❙❙', () => this.g.togglePause(), 'إيقاف');
-    this.muteBtn = this.iconBtn(ix(1), icoY, this.muted ? '🔇' : '🔊',
-      () => this.g.toggleMute(), 'مؤثرات');
-    this.musicOn = this.g.musicOn ? this.g.musicOn() : true;
-    this.musicBtn = this.iconBtn(ix(2), icoY, this.musicOn ? '♫' : '♪',
-      () => this.g.toggleMusic(), 'موسيقى');
-    this.fsBtn = this.iconBtn(ix(3), icoY, '', () => this.g.toggleFullscreen(), 'شاشة كاملة',
-      (gfx, cx, cy, R, hot) => {
-        const a = R * 0.42, o = R * 0.10;
-        gfx.lineStyle(R > 22 ? 2.4 : 1.8, hot ? 0xffffff : 0xc9b48e, hot ? 1 : 0.9);
-        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
-          gfx.beginPath();
-          gfx.moveTo(cx + sx * a, cy + sy * (a - o));
-          gfx.lineTo(cx + sx * a, cy + sy * a);
-          gfx.lineTo(cx + sx * (a - o), cy + sy * a);
-          gfx.strokePath();
-        });
-      });
-    this.g.events.on('hud:music', (on) => {
-      this.musicOn = on;
-      if (this.musicBtn && this.musicBtn.setText) this.musicBtn.setText(on ? '♫' : '♪');
-      if (this.musicBtn && this.musicBtn.setAlpha) this.musicBtn.setAlpha(on ? 1 : 0.45);
+    /* ---------------- 2. lives ---------------- */
+    this.livesG = this.add.graphics().setDepth(23);
+    this.drawLives(3);
+
+    /* ---------------- 3. progress ridge ---------------- */
+    const px = L.prog.x + 8, pw = L.prog.w - 16;
+    const pTop = SY + 6, pBase = SY + SH - 5;
+    this.progG = this.add.graphics().setDepth(22);
+    this.prog = { x: px, w: pw, top: pTop, base: pBase, n: Math.floor(pw / 4) };
+    this.prog.profile = ridgeProfile(this.prog.n, 41);
+    this.drawProgress(0);
+
+    /* ---------------- 4. mega-weapon level ---------------- */
+    this.megaT = this.add.text(L.mega.x + 16, SY + 7, 'M', {
+      fontFamily: 'monospace', fontStyle: 'bold', fontSize: '26px', color: '#4dff6a'
+    }).setOrigin(0, 0).setDepth(23);
+    this.megaT.setShadow(0, 0, '#1f7a34', 8, false, true);
+    this.ledMega = ledString(this, L.mega.x + 52, SY + 7, { digitW: 18, digitH: 26, gap: 4 });
+    this.ledMega.set('1');
+
+    /* ---------------- 5. armour pips ---------------- */
+    this.pipsG = this.add.graphics().setDepth(23);
+    this.drawArmour(5, 5);
+
+    /* ---------------- 6. MENU pill ---------------- */
+    const mp = { x: L.menu.x + 8, y: SY + 4, w: L.menu.w - 16, h: SH - 8 };
+    const pill = this.add.graphics().setDepth(22);
+    const drawPill = (hot) => {
+      pill.clear();
+      pill.fillStyle(0x000000, 0.5).fillRoundedRect(mp.x + 1, mp.y + 2, mp.w, mp.h, mp.h / 2);
+      pill.fillStyle(hot ? 0x2b3324 : 0x161a12, 1).fillRoundedRect(mp.x, mp.y, mp.w, mp.h, mp.h / 2);
+      pill.lineStyle(2, hot ? 0x9de8a4 : 0x6d7164, 1).strokeRoundedRect(mp.x, mp.y, mp.w, mp.h, mp.h / 2);
+      pill.fillStyle(0xffffff, hot ? 0.16 : 0.09)
+        .fillRoundedRect(mp.x + 6, mp.y + 2.5, mp.w - 12, mp.h * 0.34, mp.h * 0.17);
+    };
+    drawPill(false);
+    const menuT = this.add.text(mp.x + mp.w / 2, mp.y + mp.h / 2 + 1, 'MENU', {
+      fontFamily: 'monospace', fontStyle: 'bold', fontSize: '22px', color: '#5cff77'
+    }).setOrigin(0.5).setDepth(23);
+    menuT.setShadow(0, 0, '#1f7a34', 10, false, true);
+    const menuZone = this.add.zone(mp.x + mp.w / 2, mp.y + mp.h / 2, mp.w, mp.h)
+      .setInteractive({ useHandCursor: true }).setDepth(24);
+    menuZone.on('pointerover', () => drawPill(true));
+    menuZone.on('pointerout', () => drawPill(false));
+    menuZone.on('pointerdown', () => {
+      drawPill(true);
+      this.g.sound.play('sfx_buttondown', { volume: 0.3 });
+      this.g.togglePause();
     });
-    if (!this.musicOn && this.musicBtn && this.musicBtn.setAlpha) this.musicBtn.setAlpha(0.45);
+
+    /* ---------------- nuke charges, bottom-left ---------------- */
+    this.nukeG = this.add.graphics().setDepth(23);
+    this.nukeHot = this.add.graphics().setDepth(23);
+    this.drawNukes(0);
+    const nukeZone = this.add.zone(46, H - 48, 92, 108).setInteractive({ useHandCursor: true }).setDepth(24);
+    nukeZone.on('pointerdown', () => { if (this.g.fireNuke) this.g.fireNuke(); });
+
+    /* ---------------- score pops ---------------- */
+    this.pops = [];
 
     /* ---------------- wave banner ---------------- */
-    this.waveBox = this.add.container(GAME_W / 2, -110).setDepth(8).setAlpha(0).setAngle(-1.1);
+    this.waveBox = this.add.container(W / 2, -110).setDepth(26).setAlpha(0).setAngle(-1.1);
     const wbg = this.add.graphics();
-    // a stencilled board that drops off a truck, not another navy panel
     const WW = 580, WH = 74;
     wbg.fillStyle(0x000000, 0.42).fillRect(-WW / 2 + 6, -WH / 2 + 7, WW, WH);
     wbg.fillStyle(SC.sand, 1).fillRect(-WW / 2, -WH / 2, WW, WH);
@@ -114,13 +108,12 @@ class HudScene extends Phaser.Scene {
     SC.hazard(wbg, -WW / 2 + 3, -WH / 2 + 3, 30, WH - 6, 12, SC.ink, SC.hazard);
     SC.hazard(wbg, WW / 2 - 33, -WH / 2 + 3, 30, WH - 6, 12, SC.ink, SC.hazard);
     this.waveBox.add(wbg);
-    this.waveT = UI.text(this, 0, 2, '', { size: F.h1 - 2, color: '#20220f', display: true, originX: 0.5, originY: 0.5 });
+    this.waveT = UI.text(this, 0, 2, '', { size: T.f.h1 - 2, color: '#20220f', display: true, originX: 0.5, originY: 0.5 });
     this.waveBox.add(this.waveT);
 
     /* ---------------- boss bar ---------------- */
-    this.bossBox = this.add.container(GAME_W / 2, 200).setAlpha(0).setDepth(9);
-    // the name sits in its own band above the bar: the two must never overlap
-    this.bossLabel = UI.text(this, 0, -40, 'الزعيم', { size: F.h2, color: '#ffd9b4', display: true, originX: 0.5, originY: 0.5 });
+    this.bossBox = this.add.container(W / 2, 200).setAlpha(0).setDepth(27);
+    this.bossLabel = UI.text(this, 0, -40, 'الزعيم', { size: T.f.h2, color: '#ffd9b4', display: true, originX: 0.5, originY: 0.5 });
     const bFrame = this.add.graphics();
     UI.surface(bFrame, -320, -10, 640, 26, { fill: 0x241d12, fillAlpha: 0.92, radius: 3, stroke: SC.sand, strokeAlpha: 0.8 });
     this.bossFill = this.add.rectangle(316, 3, 628, 16, 0xc8392b).setOrigin(1, 0.5);
@@ -132,15 +125,14 @@ class HudScene extends Phaser.Scene {
 
     /* ---------------- touch controls ---------------- */
     if (this.g.isTouch) {
-      this.stickBase = this.add.circle(132, 660, 58, 0xffffff, 0.05)
+      this.stickBase = this.add.circle(132, H - 60, 58, 0xffffff, 0.05)
         .setStrokeStyle(2, 0xffffff, 0.14).setDepth(2);
-      this.stickRing = this.add.circle(132, 660, 28, 0xffffff, 0.03)
+      this.stickRing = this.add.circle(132, H - 60, 28, 0xffffff, 0.03)
         .setStrokeStyle(1, 0xffffff, 0.10).setDepth(2);
-      this.stickDot = this.add.circle(132, 660, 24, 0xd6a45a, 0.30).setDepth(3);
-      UI.text(this, 132, 600, "تحريك", { size: F.caption, color: T.textMute, originX: 0.5, originY: 0.5, depth: 3 });
-      this.aimHint = UI.text(this, GAME_W - 132, 660, 'صوّب\nواضرب',
-        { size: F.label, color: T.textMute, originX: 0.5, originY: 0.5, align: 'center', depth: 3 });
-      this.aimRing = this.add.circle(GAME_W - 132, 660, 58, 0xffffff, 0.03)
+      this.stickDot = this.add.circle(132, H - 60, 24, 0xd6a45a, 0.30).setDepth(3);
+      this.aimHint = UI.text(this, W - 132, H - 60, 'صوّب\nواضرب',
+        { size: T.f.label, color: T.textMute, originX: 0.5, originY: 0.5, align: 'center', depth: 3 });
+      this.aimRing = this.add.circle(W - 132, H - 60, 58, 0xffffff, 0.03)
         .setStrokeStyle(1.6, 0xffffff, 0.10).setDepth(2);
       this.tweens.add({ targets: [this.aimRing, this.aimHint], alpha: 0.35, duration: 1400, yoyo: true, repeat: -1 });
     }
@@ -158,26 +150,25 @@ class HudScene extends Phaser.Scene {
     this._clearUI = SC.stageClear(this, { onNext: () => this.g.advanceStage() });
     this.clearBox = this._clearUI.container;
 
+    /* ---------------- mission tracker ---------------- */
+    this._missionUI = SC.missionTracker(this);
+
     /* ---------------- wiring ---------------- */
+    this.g.events.on('hud:mission:title', (d) => SC.missionTitle(this, d));
+    this.g.events.on('hud:mission', (d) => { this._missionUI.show(d); });
+    this.g.events.on('hud:mission:progress', (p) => this._missionUI.progress(p));
+    this.g.events.on('hud:mission:done', (d) => this._missionUI.done(d));
     this.g.events.on('hud:stageclear', (d) => this._clearUI.show(d));
-    this.g.events.on('hud:pause', (p) => {
-      this._pauseUI.show(p);
-      // the pause slip carries its own music switch, so the HUD one stands down
-      // while it is open: one control per setting on screen at a time
-      this.showMusicIcon(!p);
-    });
+    this.g.events.on('hud:pause', (p) => this._pauseUI.show(p));
     this.g.events.on('hud:bossbanner', () => SC.bossBanner(this, 'الزعيم جااااااااي'));
-    this.g.events.on('hud:mute', (m) => {
-      this.muted = m;
-      if (this.muteBtn && this.muteBtn.setText) this.muteBtn.setText(m ? '🔇' : '🔊');
-    });
+    this.g.events.on('hud:pop', (x, y, amount) => this.pop(x, y, amount));
+    this.g.events.on('hud:nukes', (n) => this.drawNukes(n));
+    this.g.events.on('hud:lives', (n) => this.drawLives(n));
     this.g.events.on('hud:wave', (name, big) => this.wave(name, big));
     this.g.events.on('hud:boss', (on, hp, max) => {
       if (on) {
         if (!this._bossShown) {
           this._bossShown = true;
-          // let the "الزعيم جاي" banner clear before the bar arrives, so the
-          // two never sit on top of each other
           this.time.delayedCall(2400, () => { if (this._bossShown) this.boss(true); });
         }
         this.bossHP(hp, max);
@@ -189,92 +180,134 @@ class HudScene extends Phaser.Scene {
     this.g.events.emit('hud:ready');
   }
 
-  showMusicIcon(on) {
-    const b = this.musicBtn;
-    if (!b || !b.parts) return;
-    b.parts.forEach((o) => { if (o && o.setVisible) o.setVisible(on); });
-    if (b.zone) { if (on) b.zone.setInteractive({ useHandCursor: true }); else b.zone.disableInteractive(); }
+  /* ------------------------------------------------------------ the slots */
+  drawLives(n) {
+    const L = { x: 192, w: 120 };
+    const g = this.livesG;
+    if (!g) return;
+    g.clear();
+    for (let i = 0; i < 3; i++) {
+      const x = L.x + 12 + i * 34, y = 16;
+      if (i < n) tankGlyph(g, x, y, 30, 24, 0x4dff6a);
+      else {
+        g.fillStyle(0x0f2a17, 0.85);
+        g.fillRect(x + 3, y + 9, 24, 7);
+        g.fillRect(x + 10, y + 3, 9, 6);
+        g.fillRect(x + 1, y + 17, 26, 5);
+      }
+    }
   }
 
-  iconBtn(x, y, glyph, cb, label, drawGlyph) {
-    const R = this.icoR || 20;
-    const g = this.add.graphics().setDepth(2);
-    const g2 = drawGlyph ? this.add.graphics().setDepth(3) : null;
-    const draw = (hot) => {
-      g.clear();
-      g.fillStyle(T.bg1, hot ? 0.95 : 0.72);
-      g.fillCircle(x, y, R);
-      g.lineStyle(R > 22 ? 2 : 1.1, T.accent, hot ? 0.85 : 0.4);
-      g.strokeCircle(x, y, R);
-      if (g2) { g2.clear(); drawGlyph(g2, x, y, R, hot); }
-      if (cap) cap.setAlpha(hot ? 1 : 0.72).setScale(hot ? 1.06 : 1);
-    };
-    const t = this.add.text(x, y + 1, glyph, {
-      fontFamily: FONT_UI, fontSize: (R > 22 ? 23 : 17) + 'px', color: '#c9b48e'
-    }).setOrigin(0.5).setDepth(3);
-    // the name of the control, always readable, brighter under the finger
-    const cap = label ? this.add.text(x, y + R + (R > 22 ? 15 : 12), label, {
-      fontFamily: FONT_UI, fontSize: (R > 22 ? 13 : 12) + 'px', color: '#e6d6b4'
-    }).setOrigin(0.5, 0).setDepth(3).setAlpha(0.8) : null;
-    if (cap) cap.setShadow(0, 1, 'rgba(0,0,0,.9)', 4, false, true);
-    draw(false);
-    const hitSize = R * 2.4;
-    const z = this.add.zone(x, y, hitSize, hitSize).setInteractive({ useHandCursor: true }).setDepth(4);
-    z.on('pointerover', () => draw(true));
-    z.on('pointerout', () => draw(false));
-    z.on('pointerdown', () => { draw(true); this.g.sound.play('sfx_buttondown', { volume: 0.3 }); cb(); });
-    z.on('pointerup', () => draw(false));
-    t.caption = cap;
-    t.parts = g2 ? [g, g2, t, z].concat(cap ? [cap] : []) : [g, t, z].concat(cap ? [cap] : []);
-    t.zone = z;
-    return t;
+  drawProgress(p) {
+    const g = this.progG, P = this.prog;
+    if (!g) return;
+    const frac = clamp(p, 0, 1);
+    g.clear();
+    // the ridge itself: dim ahead, lit behind the tank
+    const cw = 4;
+    for (let i = 0; i < P.n; i++) {
+      const hgt = P.profile[i] * (P.base - P.top);
+      const x = P.x + i * cw;
+      const lit = (i + 0.5) / P.n <= frac;
+      g.fillStyle(lit ? 0x3ee85f : 0x1b5c2c, 1);
+      g.fillRect(x, P.base - hgt, cw - 1, hgt);
+      if (lit) {
+        g.fillStyle(0x9dff9d, 0.45);
+        g.fillRect(x, P.base - hgt, cw - 1, 2);
+      }
+    }
+    // ground line under the range
+    g.fillStyle(0x1f6b30, 1).fillRect(P.x, P.base, P.w, 2);
+    // the flag pinned at the left edge
+    g.fillStyle(0xffe14a, 1);
+    g.fillTriangle(P.x + 3, P.top - 1, P.x + 21, P.top + 6, P.x + 3, P.top + 13);
+    g.fillRect(P.x + 1, P.top - 1, 2, P.base - P.top + 3);
+    // the needle at the current position
+    const nx = Math.round(P.x + frac * P.w);
+    g.fillStyle(0x1a1400, 0.8).fillRect(nx - 2, P.top - 2, 5, P.base - P.top + 5);
+    g.fillStyle(0xffe14a, 1).fillRect(nx - 1, P.top - 2, 2, P.base - P.top + 5);
+    this.last.prog = frac;
   }
 
+  drawArmour(n, max) {
+    const g = this.pipsG;
+    if (!g) return;
+    const m = max || 5;
+    g.clear();
+    for (let i = 0; i < m; i++) {
+      const x = 936 + i * 28, y = 19;
+      const on = i < n;
+      g.fillStyle(0x000000, 0.5).fillRect(x + 1, y + 2, 18, 18);
+      g.fillStyle(on ? 0x4dff6a : 0x102518, 1).fillRect(x, y, 18, 18);
+      g.lineStyle(1.2, on ? 0x9dff9d : 0x2a3b2c, 0.9).strokeRect(x, y, 18, 18);
+      if (on) { g.fillStyle(0xffffff, 0.25).fillRect(x + 2, y + 2, 14, 4); }
+    }
+  }
+
+  drawNukes(n) {
+    const g = this.nukeG;
+    if (!g) return;
+    g.clear();
+    const H = GAME_H;
+    for (let i = 0; i < 2; i++) {
+      const y = H - 48 - i * 56;
+      if (i < n) {
+        g.fillStyle(0x000000, 0.5).fillCircle(48, y + 3, 26);
+        trefoil(g, 46, y, 21, 0xe23a2a);
+      } else {
+        g.fillStyle(0x000000, 0.22).fillCircle(46, y, 21);
+      }
+    }
+  }
+
+  pop(x, y, amount) {
+    const t = this.add.text(x, y, '+' + fmtScore(amount || 0), {
+      fontFamily: 'monospace', fontStyle: 'bold', fontSize: '20px', color: '#f2f2ea'
+    }).setOrigin(0.5).setDepth(30);
+    t.setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
+    this.tweens.add({
+      targets: t, y: y - 46, alpha: 0, duration: 760, ease: 'Quad.easeOut',
+      onComplete: () => t.destroy()
+    });
+  }
+
+  /* ------------------------------------------------------------ per frame */
   update() {
     const g = this.g;
     if (!g || !g.scene.isActive()) return;
 
     if (this.last.score !== g.score) {
       this.last.score = g.score;
-      this.scoreT.setText(fmtScore(g.score));
-      this.tweens.add({ targets: this.scoreT, scaleX: 1.06, scaleY: 1.06, duration: 70, yoyo: true });
+      this.ledScore.set(String(Math.max(0, Math.round(g.score))).padStart(6, '0'));
     }
-    const combo = g.combo > 1 ? '×' + fmtScore(g.combo) : '';
-    if (this.last.combo !== combo) {
-      this.last.combo = combo;
-      this.comboT.setText(combo || '×١');
-      this.tweens.killTweensOf(this.comboChip);
-      if (combo) {
-        this.comboChip.setAlpha(1).setScale(0.7);
-        this.tweens.add({ targets: this.comboChip, scaleX: 1, scaleY: 1, duration: 220, ease: 'Back.easeOut' });
-      } else {
-        this.tweens.add({ targets: this.comboChip, alpha: 0, duration: 180 });
-      }
-    }
-    const mile = g.score % 5000;
-    if (this.last.mile !== mile) {
-      this.last.mile = mile;
-      this.mileFill.width = Math.max(0, (this.mileTrack.width) * (mile / 5000));
+    if (this.last.lives !== g.lives) {
+      this.last.lives = g.lives;
+      this.drawLives(g.lives || 0);
     }
     if (this.last.armor !== g.armor) {
       this.last.armor = g.armor;
-      this.pips.forEach((p, i) => {
-        const on = i < g.armor;
-        p.setFillStyle(on ? 0xe0a44a : 0x3a2b18, on ? 1 : 0.95);
-        if (on) {
-          p.setScale(1.22, 1.22);
-          this.tweens.add({ targets: p, scaleX: 1, scaleY: 1, duration: 180, ease: T.m.ease });
-        }
-      });
+      this.drawArmour(g.armor, g.maxArmor || 5);
     }
-    let wlabel = 'مدفع عادي';
-    if (g.weaponTier === 1) wlabel = 'ضرب سريع';
-    else if (g.weaponTier === 2) wlabel = 'ليزر';
-    if (g.weaponTier > 0) wlabel += ' · ' + Math.max(0, g.weaponUntil - g.time0).toFixed(1) + 'ث';
-    if (this.last.weap !== wlabel) {
-      this.last.weap = wlabel;
-      this.weapT.setText(wlabel);
-      this.weapT.setColor(g.weaponTier === 2 ? T.cool : g.weaponTier === 1 ? T.goldHi : T.textMute);
+    if (this.last.nukes !== g.nukes) {
+      this.last.nukes = g.nukes;
+      this.drawNukes(g.nukes || 0);
+    }
+    if (this.last.mega !== g.weaponTier) {
+      this.last.mega = g.weaponTier;
+      this.ledMega.set(String(g.weaponTier > 0 ? 2 : 1));
+      this.megaT.setColor(g.weaponTier > 0 ? '#ffe14a' : '#4dff6a');
+    }
+    const pr = g.stageProgress ? g.stageProgress() : 0;
+    if (this.last.prog === undefined || Math.abs(pr - this.last.prog) > 0.004) this.drawProgress(pr);
+
+    const m = g.mission;
+    if (m && m.state === 'active' && this._missionUI && m.def.kind === 'kills' && m.t0) {
+      const left = m.def.time - (g.time0 - m.t0);
+      const kk = Math.ceil(left);
+      if (this.last.mt !== kk) {
+        this.last.mt = kk;
+        this._missionUI.progress({ got: m.got, target: m.def.target, timeLeft: left, total: m.def.time });
+      }
     }
     if (this.stickDot && g.stick) {
       this.stickDot.x = 168 + clamp((g.stick.active ? g.stick.x - g.stick.x0 : 0) * 0.8, -52, 52);
@@ -285,12 +318,12 @@ class HudScene extends Phaser.Scene {
     this.waveT.setText(name);
     this.waveBox.y = -110;
     this.tweens.killTweensOf(this.waveBox);
-    const restY = big ? 92 : 162;      // clear of the top panels
+    const restY = big ? 100 : 168;
     this.tweens.add({
       targets: this.waveBox, y: restY, alpha: 1, duration: 380, ease: 'Back.easeOut',
       onComplete: () => {
         this.tweens.add({
-          targets: this.waveBox, alpha: 0, y: 96, delay: big ? 1500 : 1200, duration: 420,
+          targets: this.waveBox, alpha: 0, y: 100, delay: big ? 1500 : 1200, duration: 420,
           onComplete: () => { this.waveBox.y = -110; }
         });
       }
@@ -298,7 +331,6 @@ class HudScene extends Phaser.Scene {
   }
 
   boss(on) {
-    // never let a banner sit under the bar: clear it as the bar arrives
     this.tweens.killTweensOf(this.waveBox);
     this.waveBox.setAlpha(0).setY(-110);
     if (on) {

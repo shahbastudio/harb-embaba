@@ -44,15 +44,17 @@ class TitleScene extends Phaser.Scene {
 
     // ---- menu ----------------------------------------------------------
     const items = [
-      { label: 'ابدأ الحرب', sub: 'Enter', act: () => this.startGame() },
+      { label: 'الحرب', sub: 'Enter', act: () => this.startGame() },
+      { label: 'المهمات', sub: 'خريطة مصر', act: () => this.openMissions() },
+      { label: 'الدبابة', act: () => this.openTank() },
       { label: 'التحكم', act: () => this.showControls() },
       { label: 'عن اللعبة', act: () => this.showAbout() }
     ];
     // on a phone the plates have to be thumb-sized, not desktop-sized
     const smallScreen = (window.innerHeight || 900) < 560;
-    const plateH = smallScreen ? 78 : 58;
-    const plateStep = smallScreen ? 88 : 70;
-    const plateTop = smallScreen ? 300 : 308;
+    const plateH = smallScreen ? 70 : 52;
+    const plateStep = smallScreen ? 78 : 62;
+    const plateTop = smallScreen ? 268 : 274;
     this.buttons = items.map((it, i) => SC.menuBtn(this, {
       x: rx - 18, y: plateTop + i * plateStep, w: smallScreen ? 372 : 348, h: plateH,
       label: it.label, sub: it.sub, primary: i === 0, onClick: it.act
@@ -350,6 +352,18 @@ class TitleScene extends Phaser.Scene {
         if (this._pendingStart) this.startGame();
       }
     });
+  }
+
+  openMissions() {
+    this.sound.play('sfx_buttondown');
+    veilOut(this, 260);
+    this.time.delayedCall(280, () => this.scene.start('Map'));
+  }
+
+  openTank() {
+    this.sound.play('sfx_buttondown');
+    veilOut(this, 260);
+    this.time.delayedCall(280, () => this.scene.start('Select', { level: 0, fromMenu: true }));
   }
 
   startGame() {

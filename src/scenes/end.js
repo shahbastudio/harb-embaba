@@ -34,7 +34,10 @@ class EndScene extends Phaser.Scene {
     this.add.image(0, 0, 'vignette').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(3);
 
     /* ---------------- the screen itself ---------------- */
-    if (d.won) SC.win(this, d); else SC.lose(this, d);
+    if (d.missionResult) {
+      d.retry = window.__lastMission || null;
+      SC.missionResult(this, d);
+    } else if (d.won) SC.win(this, d); else SC.lose(this, d);
 
   }
 }

@@ -61,7 +61,7 @@ function queueGameAssets(scene, opts) {
       if (!scene.textures.exists(key)) scene.load.image(key, 'assets/vehicles/' + key + '.webp');
     });
   }
-  ['tank_hull', 'tank_turret', 'heli', 'rotor', 'jet', 'bomber', 'bomb'].forEach(k => {
+  ['tank_hull', 'tank_turret', 'heli', 'rotor', 'jet', 'bomber', 'bomb', 'ambulance'].forEach(k => {
     if (!scene.textures.exists('v_' + k)) scene.load.image('v_' + k, 'assets/vehicles/' + k + '.webp');
   });
   ['art_boss:boss_orig', 'art_rotor:rotor'].forEach(pair => {
