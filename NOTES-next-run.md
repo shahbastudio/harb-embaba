@@ -8,9 +8,10 @@
    frame times, old clamp 40: 16.6ms 4.67 | 50ms 3.83 | 100ms 1.83 | 200ms 1.00.
    After the fix (clamp 100 + cooldown carries its overshoot): 4.67 at every frame
    time down to 10 fps. Rig: /tmp/pptr/dt2.js (calls g.update with synthetic deltas).
-2. GROUND VEHICLES OUT: no enemy truck/car, no friendly vehicle. Enemies are aircraft
-   + bosses only. Mission 1 objective -> shoot down aircraft; ENEMY INTEL -> the real
-   aircraft with weapon/armor/score. Escort/ambulance stays out of live missions.
+2. GROUND VEHICLES OUT - DONE (7f32923). GROUND_TO_AIR in game.js redirects every
+   ground spawn to air (truck>jet, dozer>copter, tank>bomber); mission objectives and
+   ENEMY INTEL speak of aircraft on all six stations. Escort/ambulance is not in any
+   live mission.
 3. FREE STATION PICKER from the normal start: all six stations playable immediately,
    difficulty still ramps, played stations keep their badge, missions inside a
    station stay in order.
