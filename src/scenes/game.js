@@ -384,29 +384,17 @@ class GameScene extends Phaser.Scene {
     this.sky = this.add.rectangle(0, 0, GAME_W, GAME_H, sky).setOrigin(0).setDepth(0);
 
     this.plateLayers = [];
-    if (P.plates && P.plates.length > 1) {
-      // two street plates, side by side in a ring: as one scrolls off the left it
-      // wraps to the right end, takes the other plate's texture and flips, so the
-      // road changes every screen-and-a-bit and no plate repeats unmirrored
-      const img0 = this.textures.get(P.plates[0]).getSourceImage();
-      const w = img0.width, h = img0.height;
+    if (P.plates && P.plates.length) {
+      // one plate per run, looping into itself: the wrap dissolve is baked into
+      // the texture's head, so the street never meets a different scene
+      const idx = (this.missionData && this.missionData.index ? 1 : 0) % P.plates.length;
+      const key = P.plates[idx];
+      const img0 = this.textures.get(key).getSourceImage();
+      const h = img0.height;
       const top = Math.round((GAME_H - h) / 2);
-      // the ring is A, B, A, B. The boards carry Arabic shop names, so nothing is
-      // ever mirrored: the join is smoothed by the baked cross-fade on each
-      // plate's left edge instead.
-      const seq = [];
-      P.plates.forEach((k, pi) => {
-        seq.push({ k: k, dy: (P.offsets && P.offsets[pi]) || 0 });
-      });
-      this.plateBand = { w: w, top: top, next: 2, seq: seq, imgs: [] };
-      for (let i = 0; i < 2; i++) {
-        const s0 = seq[i % seq.length];
-        const dy = s0.dy || 0;
-        const im = this.add.image(i * w, top + dy, s0.k)
-          .setOrigin(0, 0).setDepth(1);
-        this.plateBand.imgs.push(im);
-      }
-      this.far = this.blocks = this.street = this.ground = this.fg = this.plateBand.imgs[0];
+      const t = this.add.tileSprite(0, top, GAME_W, h, key).setOrigin(0, 0).setDepth(1);
+      this.plateLoop = t;
+      this.far = this.blocks = this.street = this.ground = this.fg = t;
     } else if (P.layers.flat) {
       // one uninterrupted plate: sky, buildings, pavement and road are the same
       // texture at one scale, so no band can drift against its neighbour
@@ -689,19 +677,8 @@ class GameScene extends Phaser.Scene {
   updateWorld(dt, vx) {
     const spd = this.groundSpeed + vx * 0.55;
     this.scroll += spd * dt;
-    if (this.plateBand) {
-      const B = this.plateBand;
-      for (const im of B.imgs) {
-        im.x -= spd * dt;
-        if (im.x + B.w <= 0) {
-          // wrap to the right end, take the next plate, mirror every other lap
-          im.x += B.w * 2;
-          const s = B.seq[B.next % B.seq.length];
-          im.setTexture(s.k);
-          im.y = B.top + (s.dy || 0);
-          B.next += 1;
-        }
-      }
+    if (this.plateLoop) {
+      this.plateLoop.tilePositionX += spd * dt;
       this.grain.tilePositionX = (this.grain.tilePositionX + 8 * dt) % 128;
       return;
     }

@@ -1,7 +1,7 @@
-/* the owner's named street plates: two per station, alternated as the level
-   scrolls. The boards carry Arabic shop names, so the plates are never mirrored.
-   Every plate is baked with its kerb on the same row, tone-matched to its partner
-   and given a 120 px cross-fade on its left edge, so the A|B join has no cut. */
+/* the owner's named street plates. Each plate is its own self-looping street:
+   kerb-aligned, tone-matched to its partner, pushed back so the tank reads first,
+   and given a 200 px wrap dissolve in its head so it meets itself with no seam.
+   A station's two plates are two missions, never two halves of one road. */
 window.PLATES = {
  "active": true,
  "scale": 1,
@@ -12,10 +12,6 @@ window.PLATES = {
    "plates": [
     "pl_alex_1",
     "pl_alex_2"
-   ],
-   "offsets": [
-    0,
-    0
    ],
    "layers": {
     "flat": {
@@ -38,10 +34,6 @@ window.PLATES = {
     "pl_portsaid_1",
     "pl_portsaid_2"
    ],
-   "offsets": [
-    0,
-    0
-   ],
    "layers": {
     "flat": {
      "key": "pl_portsaid_1",
@@ -62,10 +54,6 @@ window.PLATES = {
    "plates": [
     "pl_cairo_1",
     "pl_cairo_2"
-   ],
-   "offsets": [
-    0,
-    0
    ],
    "layers": {
     "flat": {
@@ -88,10 +76,6 @@ window.PLATES = {
     "pl_giza_1",
     "pl_giza_2"
    ],
-   "offsets": [
-    0,
-    0
-   ],
    "layers": {
     "flat": {
      "key": "pl_giza_1",
@@ -112,10 +96,6 @@ window.PLATES = {
    "plates": [
     "pl_luxor_1",
     "pl_luxor_2"
-   ],
-   "offsets": [
-    0,
-    0
    ],
    "layers": {
     "flat": {
@@ -138,10 +118,6 @@ window.PLATES = {
     "pl_aswan_1",
     "pl_aswan_2"
    ],
-   "offsets": [
-    0,
-    0
-   ],
    "layers": {
     "flat": {
      "key": "pl_aswan_1",
@@ -162,10 +138,6 @@ window.PLATES = {
    "plates": [
     "pl_giza_1",
     "pl_giza_2"
-   ],
-   "offsets": [
-    0,
-    0
    ],
    "layers": {
     "flat": {
