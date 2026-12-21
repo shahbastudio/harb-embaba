@@ -8,8 +8,8 @@
 const SKINS = [
   { key: 'default', name: 'الأصلي ٢٠٠٥', note: 'زي ما هو' },
   { key: 'kitty',   name: 'كيتي',        note: 'وردي وأبيض' },
-  { key: 'batman',  name: 'الخفاش',      note: 'أسود وذهبي' },
-  { key: 'spider',  name: 'العنكبوت',    note: 'أحمر وأزرق' }
+  { key: 'batman',  name: 'باتمان',      note: 'أسود وذهبي' },
+  { key: 'spider',  name: 'سبايدرمان',  note: 'أحمر وأزرق' }
 ];
 
 function currentSkin() {
