@@ -37,6 +37,11 @@ function missionIndex(city, i) {
   return n + i;
 }
 
+function arNum(n) {
+  const d = '٠١٢٣٤٥٦٧٨٩';
+  return String(n).replace(/[0-9]/g, (c) => d[+c]);
+}
+
 class MapScene extends Phaser.Scene {
   constructor() { super('Map'); }
 
@@ -196,9 +201,7 @@ class MapScene extends Phaser.Scene {
     const nasser = [[748, 795], [762, 832], [757, 884], [745, 930], [731, 930], [738, 876], [744, 832]];
     water.fillStyle(0x2f5f62, 0.95);
     water.fillPoints(nasser.map(([x, y]) => P(x, y)), true);
-    const qp = P(556, 252);
-    water.fillStyle(0x2f5f62, 0.95).fillEllipse(qp.x, qp.y, 26 * k, 15 * k);
-    water.lineStyle(1.2, 0x6ba7a2, 0.35).strokeEllipse(qp.x, qp.y, 26 * k, 15 * k);
+
 
     const seaLbl = (x, y, t, ang) => {
       const q = { x: x, y: y };
@@ -207,6 +210,7 @@ class MapScene extends Phaser.Scene {
       if (ang) s2.setAngle(ang);
     };
     seaLbl(bx + bw * 0.90, by + bh * 0.56, 'البحر الأحمر', -64);
+    seaLbl(bx + bw * 0.83, by + 26, 'البحر المتوسط');
 
     /* ---------------- the route, in the order the country is taken ---------------- */
     const anchors = (window.EGY && window.EGY.cities) || {};
@@ -270,7 +274,7 @@ class MapScene extends Phaser.Scene {
       panel.add(this.add.text(px + pw - 22, by + 66, c.sub, {
         fontFamily: FONT_UI, fontSize: '16px', color: '#cdbb9b', rtl: true
       }).setOrigin(1, 0));
-      panel.add(this.add.text(px + 22, by + 66, done + ' / ' + total, {
+      panel.add(this.add.text(px + 22, by + 66, arNum(done) + ' من ' + arNum(total), {
         fontFamily: FONT_UI, fontSize: '16px', color: '#e8c98a'
       }).setOrigin(0, 0));
 
@@ -352,7 +356,7 @@ class MapScene extends Phaser.Scene {
         'المعلم · ' + c.landmark,
         'الأحياء · ' + (c.districts || []).join(' · '),
         'المهمة · ' + m0.title + ' — ' + m0.line,
-        'المكافأة · ' + (rw.kind === 'weapon' ? 'سلاح جديد' : (rw.amount || 0) + ' نقطة')
+        'المكافأة · ' + (rw.kind === 'weapon' ? 'سلاح جديد' : arNum(rw.amount || 0) + ' نقطة')
       ];
       const wrapW = barW - 32;
       const texts = rows.map((t, i2) => this.add.text(px + pw - 30, iy + 44 + i2 * 26, t, {
@@ -427,7 +431,7 @@ class MapScene extends Phaser.Scene {
           alex: { dir: 'below', dx: -35, gap: 22, inline: null },
           cairo: { dir: 'below', dx: -30, gap: 30, inline: 'west' },
           embaba: { dir: 'above', dx: 0, gap: 30, inline: 'east' },
-          portsaid: { dir: 'above', dx: 0, gap: 20, inline: 'east' }
+          portsaid: { dir: 'east', dy: 16, gap: 15, inline: 'east' }
         };
         if (VPOS[c.id]) {
           const v = VPOS[c.id];
@@ -437,12 +441,17 @@ class MapScene extends Phaser.Scene {
             color: done ? '#dfe8cf' : open ? '#f6e6bd' : '#b9b3a0', rtl: true
           }).setOrigin(0.5, 0.5).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true);
           const gap = v.gap || 22;
-          const ly2 = below
-            ? Math.min(p.y + R + gap, by + bh - 42)
-            : Math.max(p.y - R - gap, by + 13);
-          const cx = clamp(p.x + (v.dx || 0), bx + 14 + lb.width / 2, bx + bw - 14 - lb.width / 2);
-          lb.setPosition(cx, ly2);
-          const txt = clearedIn(c) + ' / ' + c.missions.length;
+          const east = v.dir === 'east';
+          const ly2 = east
+            ? p.y + (v.dy || 0)
+            : below
+              ? Math.min(p.y + R + gap, by + bh - 42)
+              : Math.max(p.y - R - gap, by + 13);
+          const cx = east
+            ? p.x + R + gap
+            : clamp(p.x + (v.dx || 0), bx + 14 + lb.width / 2, bx + bw - 14 - lb.width / 2);
+          lb.setOrigin(east ? 0 : 0.5, 0.5).setPosition(cx, ly2);
+          const txt = arNum(clearedIn(c)) + ' من ' + arNum(c.missions.length);
           const fr = this.add.text(0, 0, txt, {
             fontFamily: FONT_UI, fontSize: '13px',
             color: done ? '#9fd49a' : open ? '#e8c98a' : '#8f8877'
@@ -452,7 +461,8 @@ class MapScene extends Phaser.Scene {
             fr.setOrigin(1, 0.5).setPosition(cx - lb.width / 2 - 12, ly2);
             mx = fr.x - fr.width - 10;
           } else if (v.inline === 'east') {
-            fr.setOrigin(0, 0.5).setPosition(cx + lb.width / 2 + 12, ly2);
+            const fx2 = east ? cx + lb.width + 12 : cx + lb.width / 2 + 12;
+            fr.setOrigin(0, 0.5).setPosition(fx2, ly2);
             mx = fr.x + fr.width + 10;
           } else {
             fr.setOrigin(0.5, 0.5).setPosition(cx, ly2 + 18);
@@ -543,7 +553,7 @@ class MapScene extends Phaser.Scene {
     this.add.text(34, 26, '‹ رجوع', { fontFamily: FONT_UI, fontSize: '18px', color: '#cdbb9b', rtl: true })
       .setOrigin(0, 0).setInteractive({ useHandCursor: true })
       .on('pointerup', () => this.scene.start('Title'));
-    this.add.text(W / 2, 28, 'خلصت ' + prog + ' من ' + chain.length + ' مهمة', {
+    this.add.text(W / 2, 28, 'خلصت ' + arNum(prog) + ' من ' + arNum(chain.length) + ' مهام', {
       fontFamily: FONT_UI, fontSize: '17px', color: '#cdbb9b', rtl: true
     }).setOrigin(0.5, 0);
 
@@ -557,11 +567,13 @@ class MapScene extends Phaser.Scene {
     });
     // the sea is named here, not in the water: the strip above Alexandria is 20 px
     const sw = this.add.graphics();
-    sw.fillStyle(0x1d4451, 1).fillRect(44, H - 31, 16, 10);
-    sw.lineStyle(1, 0x3d7a86, 0.9).strokeRect(44, H - 31, 16, 10);
-    this.add.text(68, H - 26, 'البحر المتوسط', {
-      fontFamily: FONT_UI, fontSize: '15px', color: '#7fb6c8', rtl: true
-    }).setOrigin(0, 0.5).setAlpha(0.85);
+    [['البحر المتوسط', 44], ['البحر الأحمر', 214]].forEach(([t, x]) => {
+      sw.fillStyle(0x1d4451, 1).fillRect(x, H - 31, 16, 10);
+      sw.lineStyle(1, 0x3d7a86, 0.9).strokeRect(x, H - 31, 16, 10);
+      this.add.text(x + 24, H - 26, t, {
+        fontFamily: FONT_UI, fontSize: '15px', color: '#7fb6c8', rtl: true
+      }).setOrigin(0, 0.5).setAlpha(0.85);
+    });
     this.add.text(W - 560, H - 26, 'دوس على المحطة عشان تفتح مهماتها', {
       fontFamily: FONT_UI, fontSize: '15px', color: '#9a927e', rtl: true
     }).setOrigin(1, 0.5).setAlpha(0.85);

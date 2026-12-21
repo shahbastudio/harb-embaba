@@ -15,15 +15,18 @@ class BriefScene extends Phaser.Scene {
     applyRS(this);
     const W = GAME_W, H = GAME_H, job = this.job;
     if (!job || !job.def) { this.scene.start('Map'); return; }
-    const city = job.city, m = job.def, flat = job.flat;
+    const city = job.city, m = job.def;
+    const flat = (job.flat === undefined || job.flat === null)
+      ? missionIndex(city, job.index || 0) : job.flat;
     const seen = missionSeen(flat);
 
     this.add.rectangle(0, 0, W, H, 0x05090d, 1).setOrigin(0);
 
     /* ---------------- header ---------------- */
-    const n = this.add.text(W / 2, 34, 'MISSION ' + (flat + 1), {
-      fontFamily: FONT_UI, fontStyle: 'bold', fontSize: '58px', color: '#ff8c1a',
-      stroke: '#3a1503', strokeThickness: 9
+    const N = (v) => (typeof arNum === 'function' ? arNum(v) : String(v));
+    const n = this.add.text(W / 2, 30, 'المهمة ' + N(flat + 1), {
+      fontFamily: FONT_UI, fontStyle: 'bold', fontSize: '52px', color: '#ff8c1a',
+      stroke: '#3a1503', strokeThickness: 9, rtl: true
     }).setOrigin(0.5, 0).setDepth(4);
     n.setShadow(0, 5, '#000', 16, true, true);
     const station = this.add.text(W / 2, 96, city.name, {
@@ -32,7 +35,7 @@ class BriefScene extends Phaser.Scene {
     }).setOrigin(0.5, 0).setDepth(4);
 
     /* ---------------- the map of the station's ground ---------------- */
-    const MX = 20, MY = 140, MW = 838, MH = H - MY - 16;
+    const MX = 20, MY = 140, MW = 838, MH = H - MY - 84;
     const panel = this.add.graphics().setDepth(1);
     panel.fillStyle(0x0a141b, 1).fillRect(MX, MY, MW, MH);
     panel.lineStyle(2, 0x3d5a5f, 0.9).strokeRect(MX, MY, MW, MH);
@@ -62,90 +65,123 @@ class BriefScene extends Phaser.Scene {
       fontFamily: FONT_UI, fontSize: '17px', color: '#6fa8c4', rtl: true
     }).setOrigin(0.5).setAngle(-90).setDepth(4).setAlpha(0.9);
 
-    // four districts: the mission's own at the bottom right, the neighbours around it
-    const xs = [LFT, midX + J(70), RGT];
-    const ys = [TOP, midY + J(56), BOT];
-    const P00 = { x: xs[0], y: ys[0] }, P01 = { x: xs[1] + J(), y: ys[0] + J(10) }, P02 = { x: xs[2], y: ys[0] };
-    const P10 = { x: xs[0], y: ys[1] + J() }, P11 = { x: xs[1] + J(), y: ys[1] + J() }, P12 = { x: xs[2], y: ys[1] + J() };
-    const P20 = { x: xs[0], y: ys[2] }, P21 = { x: xs[1] + J(), y: ys[2] }, P22 = { x: xs[2], y: ys[2] };
-    const cells = [
-      [P00, P01, P11, P10],   // 0 top left
-      [P01, P02, P12, P11],   // 1 top right
-      [P10, P11, P21, P20],   // 2 bottom left
-      [P11, P12, P22, P21]    // 3 bottom right: the mission's own district
-    ];
+    /* ---------------- the street plan ---------------- */
+    // a street grid, not four quadrants: the ground is blocks between roads, the
+    // roads carry the names, and the districts are tinted areas with a label
+    const COLS = 6, ROWS = 4;
+    const vx = [], hy = [];
+    for (let i = 0; i <= COLS; i++) vx.push(LFT + (RGT - LFT) * (i / COLS) + (i > 0 && i < COLS ? J(16) : 0));
+    for (let j = 0; j <= ROWS; j++) hy.push(TOP + (BOT - TOP) * (j / ROWS) + (j > 0 && j < ROWS ? J(14) : 0));
+
+    const clip = this.make.graphics({ x: 0, y: 0, add: false });
+    clip.fillRect(MX, MY, MW, MH);
+    const clipMask = clip.createGeometryMask();
+
+    // 0 top left, 1 top right, 2 bottom left, 3 bottom right: the mission's own
     const HERE = 3;
+    const cellDistrict = (ci, rj) => (rj < ROWS / 2 ? 0 : 2) + (ci < COLS / 2 ? 0 : 1);
 
-    const blocks = this.add.graphics().setDepth(2);
-    const blockMask = this.make.graphics({ x: 0, y: 0, add: false });
-    blockMask.fillRect(MX, MY, MW, MH);
-    blocks.setMask(blockMask.createGeometryMask());
-    cells.forEach((poly, i) => {
-      blocks.fillStyle(i === HERE ? 0x1b3a2c : 0x1b2a31, 1).fillPoints(poly, true);
-      // a few built-up blocks inside each district, so it reads as a city quarter
-      let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
-      poly.forEach((q) => { mnx = Math.min(mnx, q.x); mxx = Math.max(mxx, q.x); mny = Math.min(mny, q.y); mxy = Math.max(mxy, q.y); });
-      for (let b = 0; b < 16; b++) {
-        const bw = 14 + rnd() * 34, bh = 10 + rnd() * 22;
-        const bx = mnx + 10 + rnd() * Math.max(4, (mxx - mnx) - bw - 20);
-        const by = mny + 10 + rnd() * Math.max(4, (mxy - mny) - bh - 20);
-        blocks.fillStyle(i === HERE ? 0x24503a : 0x223640, 1).fillRect(bx, by, bw, bh);
+    const ground = this.add.graphics().setDepth(2);
+    ground.setMask(clipMask);
+    for (let ci = 0; ci < COLS; ci++) {
+      for (let rj = 0; rj < ROWS; rj++) {
+        const x0 = vx[ci] + 5, x1 = vx[ci + 1] - 5, y0 = hy[rj] + 5, y1 = hy[rj + 1] - 5;
+        const hereCell = cellDistrict(ci, rj) === HERE;
+        ground.fillStyle(hereCell ? 0x172a22 : 0x121c22, 1).fillRect(x0, y0, x1 - x0, y1 - y0);
+        const nb = 2 + Math.floor(rnd() * 4);
+        for (let b = 0; b < nb; b++) {
+          const bw = 10 + rnd() * Math.min(46, (x1 - x0) * 0.5);
+          const bh = 8 + rnd() * Math.min(34, (y1 - y0) * 0.5);
+          const bx = x0 + 4 + rnd() * Math.max(2, (x1 - x0) - bw - 8);
+          const by = y0 + 4 + rnd() * Math.max(2, (y1 - y0) - bh - 8);
+          ground.fillStyle(hereCell ? 0x24503a : 0x1a2730, 1).fillRect(bx, by, bw, bh);
+          ground.fillStyle(0xffffff, 0.045).fillRect(bx, by, bw, 2);
+        }
       }
-    });
+    }
 
-    // the ground this mission is fought over, filled green over its district
-    const terr = this.add.graphics().setDepth(3);
-    terr.setMask(blockMask.createGeometryMask());
-    terr.fillStyle(0x22c247, 0.30).fillPoints(cells[HERE], true);
-    terr.lineStyle(2.4, 0x66f07a, 0.95).strokePoints(cells[HERE], true);
-
-    // the streets between the districts
+    // the roads, two of them arterials
     const roads = this.add.graphics().setDepth(4);
-    roads.setMask(blockMask.createGeometryMask());
-    roads.lineStyle(11, 0x0c161c, 1);
-    cells.forEach((poly) => roads.strokePoints(poly, true));
-    roads.lineStyle(2, 0x2c4753, 0.5);
-    cells.forEach((poly) => roads.strokePoints(poly, true));
+    roads.setMask(clipMask);
+    for (let i = 0; i <= COLS; i++) {
+      const w = (i === 3 || i === 0) ? 14 : 8;
+      roads.lineStyle(w, 0x22313a, 1).lineBetween(vx[i], TOP, vx[i], BOT);
+      roads.lineStyle(1.3, 0x33474f, 0.5).lineBetween(vx[i], TOP, vx[i], BOT);
+    }
+    for (let j = 0; j <= ROWS; j++) {
+      const w = (j === 2 || j === 0) ? 14 : 8;
+      roads.lineStyle(w, 0x22313a, 1).lineBetween(LFT, hy[j], RGT, hy[j]);
+      roads.lineStyle(1.3, 0x33474f, 0.5).lineBetween(LFT, hy[j], RGT, hy[j]);
+    }
 
-    // district labels at the heart of each quarter
-    const centre = (poly) => {
-      const x = poly.reduce((a, q) => a + q.x, 0) / poly.length;
-      const y = poly.reduce((a, q) => a + q.y, 0) / poly.length;
-      return { x, y };
+    // the ground this mission is fought over: a green wash over its own district,
+    // with a dashed line along the streets that bound it
+    const terr = this.add.graphics().setDepth(3);
+    terr.setMask(clipMask);
+    terr.fillStyle(0x22c247, 0.10);
+    for (let ci = COLS / 2; ci < COLS; ci++) {
+      for (let rj = ROWS / 2; rj < ROWS; rj++) {
+        terr.fillRect(vx[ci] + 4, hy[rj] + 4, vx[ci + 1] - vx[ci] - 8, hy[rj + 1] - hy[rj] - 8);
+      }
+    }
+    const dash = (x0, y0, x1, y1) => {
+      const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(len / 18));
+      for (let k = 0; k < n; k++) {
+        const t0 = k / n, t1 = t0 + 0.62 / n;
+        terr.lineStyle(3, 0x66f07a, 0.95)
+          .lineBetween(x0 + (x1 - x0) * t0, y0 + (y1 - y0) * t0, x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1);
+      }
     };
+    dash(vx[3], hy[2], vx[COLS], hy[2]);
+    dash(vx[3], hy[ROWS], vx[COLS], hy[ROWS]);
+    dash(vx[3], hy[2], vx[3], hy[ROWS]);
+    dash(vx[COLS], hy[2], vx[COLS], hy[ROWS]);
+
+    // the districts, as tinted areas with a name, never as frames
     const names = (city.districts && city.districts.length) ? city.districts.slice() : [city.name];
-    const order = [1, 0, 2, 3];
-    order.forEach((ci, k) => {
-      const nm = names[(k + 1) % names.length];
-      const c = centre(cells[ci]);
-      const here = ci === HERE;
-      this.add.text(c.x, c.y + (here ? 26 : 0), here ? (names[0] || city.name) : nm, {
-        fontFamily: FONT_UI, fontSize: here ? '19px' : '16px',
-        color: here ? '#b6ffb0' : '#8fb8c8', rtl: true
-      }).setOrigin(0.5).setDepth(6).setAlpha(here ? 1 : 0.88)
+    const quadCentre = (q) => {
+      const ci = q % 2 ? 3 : 0, rj = q > 1 ? 2 : 0;
+      return { x: (vx[ci] + vx[ci + 3]) / 2, y: (hy[rj] + hy[rj + 2]) / 2 };
+    };
+    [[0, 1], [1, 2], [2, 3], [3, 0]].forEach(([q, ni]) => {
+      const c = quadCentre(q);
+      const nm = names[ni] || city.name;
+      const hereQ = q === HERE;
+      this.add.text(c.x, c.y + (hereQ ? 26 : 0), nm, {
+        fontFamily: FONT_UI, fontSize: hereQ ? '18px' : '17px',
+        color: hereQ ? '#b6ffb0' : '#8fb8c8', rtl: true
+      }).setOrigin(0.5).setDepth(6).setAlpha(hereQ ? 1 : 0.85)
         .setShadow(0, 2, 'rgba(0,0,0,.95)', 5, false, true);
     });
 
-    // the landmark the station is named for
-    const here = centre(cells[HERE]);
-    const lm = { x: here.x + 34, y: here.y - 46 };
+    // the street names: the two arterials carry the districts they run through
+    this.add.text((vx[1] + vx[2]) / 2, hy[2] - 11, 'شارع ' + (names[1] || city.name), {
+      fontFamily: FONT_UI, fontSize: '13px', color: '#8fb3c0', rtl: true
+    }).setOrigin(0.5).setDepth(6).setAlpha(0.85).setShadow(0, 1, 'rgba(0,0,0,.9)', 3, false, true);
+    this.add.text(vx[3] - 11, (hy[0] + hy[1]) / 2, 'شارع ' + (names[2] || city.sub), {
+      fontFamily: FONT_UI, fontSize: '13px', color: '#8fb3c0', rtl: true
+    }).setOrigin(0.5).setDepth(6).setAlpha(0.85).setAngle(90).setShadow(0, 1, 'rgba(0,0,0,.9)', 3, false, true);
+
+    // the landmark the station is named for, drawn where it stands
+    const here = quadCentre(HERE);
+    const lm = { x: here.x + 46, y: here.y - 40 };
     const lmG = this.add.graphics().setDepth(6);
-    lmG.fillStyle(0xffb04a, 1);
-    lmG.fillTriangle(lm.x, lm.y - 11, lm.x - 8, lm.y + 3, lm.x + 8, lm.y + 3);
-    lmG.fillStyle(0x2a1004, 1).fillCircle(lm.x, lm.y - 2, 3.2);
-    this.add.text(lm.x, lm.y + 8, city.landmark || city.name, {
+    lmG.fillStyle(0x0b0f0a, 0.7).fillEllipse(lm.x, lm.y + 8, 34, 12);
+    lmG.fillStyle(0xffb04a, 1).fillTriangle(lm.x, lm.y - 12, lm.x - 9, lm.y + 4, lm.x + 9, lm.y + 4);
+    lmG.fillStyle(0xffe6a8, 1).fillRect(lm.x - 1.6, lm.y - 8, 3.2, 12);
+    this.add.text(lm.x, lm.y + 10, city.landmark || city.name, {
       fontFamily: FONT_DISP, fontSize: '17px', color: '#ffd79a', rtl: true
     }).setOrigin(0.5, 0).setDepth(6).setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true);
 
     // north and a scale, the way a printed map signs itself
-    this.add.text(MX + MW - 30, MY + MH - 54, 'ش', {
+    this.add.text(MX + MW - 46, MY + MH - 74, 'ش', {
       fontFamily: FONT_DISP, fontSize: '22px', color: '#cdbb9b', rtl: true
     }).setOrigin(0.5).setDepth(6).setAlpha(0.85);
     const arrow = this.add.graphics().setDepth(6);
-    arrow.fillStyle(0xcdbb9b, 0.85).fillTriangle(MX + MW - 30, MY + MH - 84, MX + MW - 37, MY + MH - 66, MX + MW - 23, MY + MH - 66);
+    arrow.fillStyle(0xcdbb9b, 0.85).fillTriangle(MX + MW - 46, MY + MH - 104, MX + MW - 53, MY + MH - 86, MX + MW - 39, MY + MH - 86);
     const bar = this.add.graphics().setDepth(6);
-    bar.lineStyle(2, 0xcdbb9b, 0.7).lineBetween(MX + 24, MY + MH - 24, MX + 94, MY + MH - 24);
-    this.add.text(MX + 59, MY + MH - 44, '٥٠٠ م', {
+    bar.lineStyle(2, 0xcdbb9b, 0.7).lineBetween(MX + 250, MY + MH - 30, MX + 330, MY + MH - 30);
+    this.add.text(MX + 290, MY + MH - 50, '٥٠٠ م', {
       fontFamily: FONT_UI, fontSize: '12px', color: '#cdbb9b', rtl: true
     }).setOrigin(0.5).setDepth(6).setAlpha(0.75);
 
@@ -192,39 +228,51 @@ class BriefScene extends Phaser.Scene {
       return t;
     };
 
-    let y = CY + 56;
-    lrow(y, 'Population:', fmtScore(it.pop || 0)); y += 28;
-    row(y, 'Primary:', it.what || '', true); y += 28;
-    row(y, 'Objective:', it.obj || m.line || '', true);
+    let y = CY + 52;
+    // a fact reads label over value, both right-aligned: two scripts never
+    // share a line, so bidi cannot scramble the row
+    const fact = (yy, label, value, size) => {
+      this.add.text(LX, yy, label, {
+        fontFamily: FONT_UI, fontSize: '13px', color: '#5fc47a', rtl: true
+      }).setOrigin(1, 0).setDepth(3).setAlpha(0.92);
+      const t = this.add.text(LX, yy + 17, String(value), {
+        fontFamily: FONT_UI, fontSize: (size || 18) + 'px', color: '#9dffb0', rtl: true
+      }).setOrigin(1, 0).setDepth(3);
+      if (t.width > CW - 34) t.setScale(Math.max(0.7, (CW - 34) / t.width));
+      return yy + 44;
+    };
+
+    y = fact(y, 'الهدف', it.obj || m.line || '');
+    if (city.landmark) y = fact(y, 'المعلم', city.landmark);
 
     // ENEMY INTEL
-    const eHead = this.add.text(CX + CW / 2, CY + 186, 'ENEMY INTEL', {
-      fontFamily: FONT_UI, fontStyle: 'bold', fontSize: '28px', color: '#ff8c1a',
-      stroke: '#2a1004', strokeThickness: 6
+    const eHead = this.add.text(CX + CW / 2, CY + 190, 'استخبارات العدو', {
+      fontFamily: FONT_DISP, fontStyle: 'bold', fontSize: '30px', color: '#ff8c1a',
+      stroke: '#2a1004', strokeThickness: 6, rtl: true
     }).setOrigin(0.5, 0).setDepth(3);
     eHead.setShadow(0, 4, '#000', 10, true, true);
-    col.lineStyle(1.5, 0xff8c1a, 0.5).lineBetween(CX + 16, CY + 226, LX, CY + 226);
+    col.lineStyle(1.5, 0xff8c1a, 0.5).lineBetween(CX + 16, CY + 232, LX, CY + 232);
 
     const en = job.def.enemy || {};
     const sheet = en.sheet || 'truck';
     if (this.textures.exists(sheet)) {
       const fr = this.textures.getFrame(sheet, 0);
-      const sp = this.add.sprite(CX + CW / 2, CY + 286, sheet, 0).setDepth(3);
+      const sp = this.add.sprite(CX + CW / 2, CY + 288, sheet, 0).setDepth(3);
       const maxW = CW - 70;
       if (fr && fr.width) sp.setScale(Math.min(1.7, maxW / fr.width));
     }
 
-    let ey = CY + 344;
-    row(ey, 'Weapon:', en.weapon || '—', true); ey += 26;
-    lrow(ey, 'Armor:', en.armor || 0); ey += 26;
-    lrow(ey, 'Score:', fmtScore(en.score || 0)); ey += 34;
+    let ey = CY + 330;
+    ey = fact(ey, 'السلاح', en.weapon || '—');
+    ey = fact(ey, 'الدرع', N(en.armor || 0), 17);
+    ey = fact(ey, 'النقاط', N(en.score || 0), 17);
 
     const rw = m.reward || {};
     const rline = rw.kind === 'weapon'
-      ? 'المكافأة: سلاح ' + (rw.tier === 2 ? 'ليزر' : 'سريع') + ' ' + Math.round((rw.ms || 0) / 1000) + ' ثانية'
-      : 'المكافأة: ' + fmtScore(rw.amount || 0) + ' نقطة';
-    col.lineStyle(1.2, 0x3ee85f, 0.3).lineBetween(CX + 16, ey - 14, LX, ey - 14);
-    const rl = this.add.text(LX, ey, rline, {
+      ? 'المكافأة: سلاح ' + (rw.tier === 2 ? 'ليزر' : 'سريع') + ' ' + N(Math.round((rw.ms || 0) / 1000)) + ' ثانية'
+      : 'المكافأة: ' + N(rw.amount || 0) + ' نقطة';
+    col.lineStyle(1.2, 0x3ee85f, 0.3).lineBetween(CX + 16, ey - 6, LX, ey - 6);
+    const rl = this.add.text(LX, ey + 8, rline, {
       fontFamily: FONT_UI, fontSize: '16px', color: '#9dffb0', rtl: true
     }).setOrigin(1, 0).setDepth(3);
     if (rl.width > CW - 34) rl.setScale(Math.max(0.66, (CW - 34) / rl.width));
