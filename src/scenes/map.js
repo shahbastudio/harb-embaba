@@ -40,6 +40,10 @@ function missionIndex(city, i) {
 class MapScene extends Phaser.Scene {
   constructor() { super('Map'); }
 
+  preload() {
+    if (!this.textures.exists('egy_outline')) this.load.image('egy_outline', 'assets/egy-outline.png');
+  }
+
   create() {
     applyRS(this);
     const W = GAME_W, H = GAME_H;
@@ -71,14 +75,20 @@ class MapScene extends Phaser.Scene {
     const ox = bx + (bw - vw * k) / 2, oy = by + (bh - vh * k) / 2;
     const P = (x, y) => ({ x: ox + x * k, y: oy + y * k });
 
-    const land = this.add.graphics();
-    land.fillStyle(0x8f7f4e, 1);
-    land.lineStyle(1.6, 0x241f11, 0.95);
-    const subs = window.EGY ? parsePath(window.EGY.path) : [];
-    subs.forEach((sub) => {
-      const pts = sub.map(([x, y]) => P(x, y));
-      if (pts.length > 2) { land.fillPoints(pts, true); land.strokePoints(pts, true); }
-    });
+    // the owner's own boundary path, rasterised once at 2x and tinted here: the
+    // northwest coast, the isthmus and the Gulf of Suez are exactly as he drew them
+    if (this.textures.exists('egy_outline')) {
+      this.add.image(ox, oy, 'egy_outline').setOrigin(0)
+        .setDisplaySize(vw * k, vh * k).setTint(0x8a7c4c).setAlpha(0.96);
+    } else {
+      const land = this.add.graphics();
+      land.fillStyle(0x9a8a58, 1);
+      land.lineStyle(1.6, 0x241f11, 0.95);
+      (window.EGY ? parsePath(window.EGY.path) : []).forEach((sub) => {
+        const pts = sub.map(([x, y]) => P(x, y));
+        if (pts.length > 2) { land.fillPoints(pts, true); land.strokePoints(pts, true); }
+      });
+    }
 
     const seaLbl = (x, y, t, ang) => {
       const s = this.add.text(x, y, t, { fontFamily: FONT_UI, fontSize: '13px', color: '#7fb6c8', rtl: true })
@@ -91,9 +101,14 @@ class MapScene extends Phaser.Scene {
     /* ---------------- the route, in the order the country is taken ---------------- */
     const anchors = (window.EGY && window.EGY.cities) || {};
     const norm = (s) => String(s || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').trim();
+    // القاهرة and الجيزة are six units apart on the real map, which is under three
+    // pixels here: the pair is nudged apart so both nodes and numbers are visible
+    const NUDGE = { cairo: [-11, -11], embaba: [11, 11] };
     const node = MISSION_CITIES.map((c) => {
       const a = anchors[norm(CITY_ANCHOR[c.id])] || [600, 300];
-      return { city: c, p: P(a[0], a[1]) };
+      const n = NUDGE[c.id] || [0, 0];
+      const p = P(a[0], a[1]);
+      return { city: c, p: { x: p.x + n[0], y: p.y + n[1] } };
     });
 
     const route = this.add.graphics();
@@ -110,6 +125,18 @@ class MapScene extends Phaser.Scene {
         route.lineBetween(a.x + dx * t0, a.y + dy * t0, a.x + dx * t1, a.y + dy * t1);
       }
     }
+
+    /* ---------------- where each station's label sits ---------------- */
+    // hand-placed, side and offset per station: القاهرة and الجيزة are six units
+    // apart on the real map, so they can only be readable on opposite sides
+    const LABEL = {
+      alex: { side: 'right', dx: 16, dy: -2 },
+      portsaid: { side: 'right', dx: 16, dy: -2 },
+      cairo: { side: 'left', dx: -16, dy: -14 },
+      embaba: { side: 'right', dx: 16, dy: 16 },
+      luxor: { side: 'left', dx: -16, dy: -2 },
+      aswan: { side: 'right', dx: 16, dy: 4 }
+    };
 
     /* ---------------- the stations ---------------- */
     let selected = (nextJob && nextJob.city) || MISSION_CITIES[0];
@@ -130,15 +157,22 @@ class MapScene extends Phaser.Scene {
       panel.add(this.add.text(px + pw - 22, by + 18, c.name, {
         fontFamily: FONT_DISP, fontSize: '40px', color: '#f6e6bd', rtl: true
       }).setOrigin(1, 0));
-      panel.add(this.add.text(px + pw - 22, by + 66, c.sub + ' — ' + done + ' من ' + total + ' خلصت', {
+      panel.add(this.add.text(px + pw - 22, by + 66, c.sub, {
         fontFamily: FONT_UI, fontSize: '16px', color: '#cdbb9b', rtl: true
       }).setOrigin(1, 0));
+      panel.add(this.add.text(px + 22, by + 66, done + ' / ' + total, {
+        fontFamily: FONT_UI, fontSize: '16px', color: '#e8c98a'
+      }).setOrigin(0, 0));
 
       // a progress bar, so the station's state reads without reading the words
       const barW = pw - 44;
       const bar = this.add.graphics();
-      bar.fillStyle(0x22301f, 1).fillRect(px + 22, by + 96, barW, 8);
-      bar.fillStyle(0x8fe08a, 1).fillRect(px + 22 + barW * (1 - done / total), by + 96, barW * (done / total), 8);
+      bar.fillStyle(0x4a4230, 1).fillRect(px + 22, by + 96, barW, 10);
+      bar.fillStyle(0xf6e6bd, 0.25).fillRect(px + 22, by + 96, barW, 10);
+      if (done > 0) {
+        bar.fillStyle(0x9dffb0, 1).fillRect(px + 22 + barW * (1 - done / total), by + 96, barW * (done / total), 10);
+      }
+      bar.lineStyle(1.5, 0x6b5527, 0.9).strokeRect(px + 22, by + 96, barW, 10);
       panel.add(bar);
 
       const cy0 = by + 132, step = 84;
@@ -185,7 +219,35 @@ class MapScene extends Phaser.Scene {
       });
     };
 
-    const nodeGfx = this.add.graphics();
+    // six labels, two columns, stacked in map order with a minimum gap: no two
+    // can collide however close the real coordinates are
+    const labelSpot = (() => {
+      const order = node.map((n, i) => ({ id: n.city.id, y: n.p.y, x: n.p.x }))
+        .sort((a, b) => a.y - b.y);
+      const spots = {};
+      const leftX = bx + 196, rightX = bx + bw - 26;
+      let lastL = -1e9, lastR = -1e9;
+      order.forEach((n, i) => {
+        const right = i % 2 === 1;
+        const minY = right ? lastR + 46 : lastL + 46;
+        const y = Math.max(n.y, minY);
+        if (right) { lastR = y; spots[n.id] = { side: 'right', x: rightX, y: y }; }
+        else { lastL = y; spots[n.id] = { side: 'left', x: leftX, y: y }; }
+      });
+      return spots;
+    })();
+
+    const nodeGfx = this.add.graphics().setDepth(3);
+    const drawLock = (g, x, y) => {
+      // a lock drawn as a shape: the UI font has no padlock glyph
+      g.fillStyle(0xcfd6c8, 0.9);
+      g.fillRoundedRect(x - 5, y - 1, 10, 8, 1.5);
+      g.lineStyle(1.6, 0xcfd6c8, 0.9);
+      g.beginPath();
+      g.arc(x, y - 2, 3.4, Math.PI, 0);
+      g.strokePath();
+    };
+
     const drawNodes = () => {
       nodeGfx.clear();
       rings.forEach((r) => r.destroy());
@@ -195,39 +257,56 @@ class MapScene extends Phaser.Scene {
         const done = isDone(c), open = canOpen(c);
         const isNext = nextJob && c.id === nextJob.city.id;
         const isSel = selected.id === c.id;
-        const R = isNext ? 13 : 9;
+        const R = isNext ? 14 : 11;
 
         nodeGfx.fillStyle(0x000000, 0.55).fillCircle(p.x + 2, p.y + 3, R + 2);
-        nodeGfx.fillStyle(done ? 0x8fe08a : open ? 0xe08a3c : 0x2e3a30, 1).fillCircle(p.x, p.y, R);
+        nodeGfx.fillStyle(done ? 0x8fe08a : open ? 0xe08a3c : 0x3a4a3c, 1).fillCircle(p.x, p.y, R);
         nodeGfx.lineStyle(2.5, 0x0b0f0a, 1).strokeCircle(p.x, p.y, R);
-        if (isSel) {
-          nodeGfx.lineStyle(2.5, 0xffe6a8, 0.95).strokeCircle(p.x, p.y, R + 7);
-        }
+        if (isSel) nodeGfx.lineStyle(2.5, 0xffe6a8, 0.95).strokeCircle(p.x, p.y, R + 7);
         if (isNext) {
           const ring = this.add.circle(p.x, p.y, R + 6).setStrokeStyle(2, 0xe08a3c, 0.9);
-          this.tweens.add({ targets: ring, radius: R + 20, alpha: 0, duration: 1500, repeat: -1, ease: 'Quad.easeOut' });
+          this.tweens.add({ targets: ring, radius: R + 22, alpha: 0, duration: 1500, repeat: -1, ease: 'Quad.easeOut' });
           rings.push(ring);
         }
-        // the mark that carries the state without the colour
-        const mark = done ? '✓' : (!open ? '🔒' : '');
+
+        // the order, on the node itself
+        this.add.text(p.x, p.y + 1, String(i + 1), {
+          fontFamily: FONT_DISP, fontSize: (isNext ? 17 : 15) + 'px',
+          color: done ? '#12300f' : open ? '#2a1400' : '#cfd6c8'
+        }).setOrigin(0.5).setDepth(7);
+
+        const L = labelSpot[c.id] || { side: 'right', x: p.x + 16, y: p.y };
+        const rightSide = L.side === 'right';
+        const lx = L.x, ly = L.y;
+        if (Math.abs(lx - p.x) > 26 || Math.abs(ly - p.y) > 8) {
+          // a leader line, so a moved label still belongs to its node
+          const lead = this.add.graphics().setDepth(4);
+          lead.lineStyle(1.4, 0x8d9a7a, 0.55);
+          lead.lineBetween(p.x + (rightSide ? R + 2 : -R - 2), p.y, lx + (rightSide ? -4 : 4), ly);
+          rings.push(lead);
+        }
+        const label = this.add.text(lx, ly, c.name, {
+          fontFamily: FONT_DISP, fontSize: isNext || isSel ? '25px' : '20px',
+          color: done ? '#dfe8cf' : open ? '#f6e6bd' : '#b9b3a0', rtl: true
+        }).setOrigin(rightSide ? 0 : 1, 0.5).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true);
+        // the fraction reads as one Latin-order string, so it cannot flip in RTL
+        const frac = this.add.text(lx, ly + 21, clearedIn(c) + ' / ' + c.missions.length, {
+          fontFamily: FONT_UI, fontSize: '14px',
+          color: done ? '#9fd49a' : open ? '#e8c98a' : '#8f8877'
+        }).setOrigin(rightSide ? 0 : 1, 0.5).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
+        const mark = done ? '✓' : (!open ? '' : '');
         if (mark) {
-          this.add.text(p.x, p.y, mark, {
-            fontFamily: FONT_DISP, fontSize: '13px',
-            color: done ? '#12300f' : '#cfd6c8'
-          }).setOrigin(0.5).setDepth(5);
+          this.add.text(lx + (rightSide ? 0 : -6), ly - 24, mark, {
+            fontFamily: FONT_DISP, fontSize: '17px', color: '#8fe08a'
+          }).setOrigin(rightSide ? 0 : 1, 0.5);
+        }
+        if (!open) {
+          const lg = this.add.graphics().setDepth(6);
+          drawLock(lg, lx + (rightSide ? 7 : -7), ly - 22);
+          rings.push(lg);
         }
 
-        const nameX = p.x - R - 10;
-        const label = this.add.text(nameX, p.y - (isNext ? 10 : 8), c.name, {
-          fontFamily: FONT_DISP, fontSize: isNext || isSel ? '25px' : '19px',
-          color: done ? '#dfe8cf' : open ? '#f6e6bd' : '#8f8a7a', rtl: true
-        }).setOrigin(1, 0.5).setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true);
-        const sub = this.add.text(nameX, p.y + (isNext ? 18 : 14),
-          open || done ? (clearedIn(c) + ' / ' + c.missions.length) : 'مقفولة', {
-            fontFamily: FONT_UI, fontSize: '13px', color: done ? '#9fd49a' : open ? '#e8c98a' : '#77705f', rtl: true
-          }).setOrigin(1, 0.5).setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
-
-        const hit = this.add.zone(p.x, p.y, 150, 62).setOrigin(0.5).setInteractive({ useHandCursor: open });
+        const hit = this.add.zone(p.x, p.y, 90, 54).setOrigin(0.5).setInteractive({ useHandCursor: open });
         hit.on('pointerup', () => {
           if (!open) { this.sound.play('sfx_buttonup', { volume: 0.2 }); return; }
           this.sound.play('sfx_buttondown', { volume: 0.22 });
@@ -235,7 +314,7 @@ class MapScene extends Phaser.Scene {
           drawNodes();
           drawPanel();
         });
-        rings.push(label, sub);
+        rings.push(label, frac);
       });
     };
 
@@ -251,12 +330,12 @@ class MapScene extends Phaser.Scene {
     this.add.text(34, 26, '‹ رجوع', { fontFamily: FONT_UI, fontSize: '18px', color: '#cdbb9b', rtl: true })
       .setOrigin(0, 0).setInteractive({ useHandCursor: true })
       .on('pointerup', () => this.scene.start('Title'));
-    this.add.text(W / 2, 28, prog + ' من ' + chain.length + ' مهمة خلصت', {
+    this.add.text(W / 2, 28, 'خلصت ' + prog + ' من ' + chain.length + ' مهمة', {
       fontFamily: FONT_UI, fontSize: '17px', color: '#cdbb9b', rtl: true
     }).setOrigin(0.5, 0);
 
     /* ---------------- the key ---------------- */
-    [['خلصت', '✓'], ['الجاية', '›'], ['مقفولة', '🔒']].forEach(([t, mark], i) => {
+    [['خلصت', '✓'], ['الجاية', '›'], ['مقفولة', '']].forEach(([t, mark], i) => {
       const x = W - 74 - i * 168;
       this.add.text(x, H - 26, mark, { fontFamily: FONT_DISP, fontSize: '17px', color: '#cdbb9b' })
         .setOrigin(0.5).setAlpha(0.9);
