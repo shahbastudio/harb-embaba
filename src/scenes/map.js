@@ -70,33 +70,59 @@ class MapScene extends Phaser.Scene {
     /* ---------------- Egypt, from the supplied path ---------------- */
     const VB = (window.EGY && window.EGY.viewBox || '0 0 1124 1000').split(/\s+/).map(Number);
     const vw = VB[2] || 1124, vh = VB[3] || 1000;
-    const pad = 22;
-    const k = Math.min((bw - pad * 2) / vw, (bh - pad * 2) / vh);
-    const ox = bx + (bw - vw * k) / 2, oy = by + (bh - vh * k) / 2;
+    const subs = window.EGY ? parsePath(window.EGY.path) : [];
+    // fit the land to the frame: the board is the map, not a picture of one, so the
+    // shape touches the edges with a small margin and the sea bleeds around it
+    let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
+    subs.forEach((sub) => sub.forEach(([x, y]) => {
+      mnx = Math.min(mnx, x); mxx = Math.max(mxx, x);
+      mny = Math.min(mny, y); mxy = Math.max(mxy, y);
+    }));
+    const pad = 14;
+    const k = Math.min((bw - pad * 2) / (mxx - mnx), (bh - pad * 2) / (mxy - mny));
+    const ox = bx + (bw - (mxx - mnx) * k) / 2 - mnx * k;
+    const oy = by + (bh - (mxy - mny) * k) / 2 - mny * k;
     const P = (x, y) => ({ x: ox + x * k, y: oy + y * k });
 
-    // the owner's own boundary path, rasterised once at 2x and tinted here: the
-    // northwest coast, the isthmus and the Gulf of Suez are exactly as he drew them
-    if (this.textures.exists('egy_outline')) {
-      this.add.image(ox, oy, 'egy_outline').setOrigin(0)
-        .setDisplaySize(vw * k, vh * k).setTint(0x8a7c4c).setAlpha(0.96);
-    } else {
-      const land = this.add.graphics();
-      land.fillStyle(0x9a8a58, 1);
-      land.lineStyle(1.6, 0x241f11, 0.95);
-      (window.EGY ? parsePath(window.EGY.path) : []).forEach((sub) => {
-        const pts = sub.map(([x, y]) => P(x, y));
-        if (pts.length > 2) { land.fillPoints(pts, true); land.strokePoints(pts, true); }
-      });
-    }
+    // the sea, edge to edge behind the land
+    const sea = this.add.graphics();
+    sea.fillStyle(0x0a1e26, 1).fillRect(bx + 2, by + 2, bw - 4, bh - 4);
+    sea.fillStyle(0x0d2833, 0.55).fillRect(bx + 2, by + 2, bw - 4, bh * 0.45);
 
+    const land = this.add.graphics();
+    land.fillStyle(0x8d7f4d, 1);
+    subs.forEach((sub) => {
+      const pts = sub.map(([x, y]) => P(x, y));
+      if (pts.length > 2) land.fillPoints(pts, true);
+    });
+    // a relief wash: the desert lighter, the Delta and the valley a shade deeper,
+    // laid inside the same shape so it reads as drawn ground rather than a flat cut
+    const relief = this.add.graphics();
+    subs.forEach((sub) => {
+      const pts = sub.map(([x, y]) => P(x, y));
+      if (pts.length > 2) {
+        relief.fillStyle(0xa2925c, 0.55).fillPoints(pts, true);
+      }
+    });
+    for (let i = 0; i < 14; i++) {
+      relief.fillStyle(0x6f6438, 0.02 + i * 0.012)
+        .fillRect(bx + 2, by + bh * (0.55 + i * 0.031), bw - 4, bh * 0.032);
+    }
+    // the coastline, drawn last so the edge is crisp
+    const coast = this.add.graphics();
+    coast.lineStyle(2.2, 0x241f11, 0.9);
+    subs.forEach((sub) => {
+      const pts = sub.map(([x, y]) => P(x, y));
+      if (pts.length > 2) coast.strokePoints(pts, true);
+    });
     const seaLbl = (x, y, t, ang) => {
-      const s = this.add.text(x, y, t, { fontFamily: FONT_UI, fontSize: '13px', color: '#7fb6c8', rtl: true })
-        .setOrigin(0.5).setAlpha(0.7);
-      if (ang) s.setAngle(ang);
+      const q = { x: x, y: y };
+      const s2 = this.add.text(q.x, q.y, t, { fontFamily: FONT_UI, fontSize: '13px', color: '#7fb6c8', rtl: true })
+        .setOrigin(0.5).setAlpha(0.65);
+      if (ang) s2.setAngle(ang);
     };
-    seaLbl(bx + bw * 0.36, by + 20, 'البحر المتوسط');
-    seaLbl(bx + bw * 0.74, by + bh * 0.42, 'البحر الأحمر', -64);
+    seaLbl(bx + bw * 0.80, by + 34, 'البحر المتوسط');
+    seaLbl(bx + bw * 0.90, by + bh * 0.56, 'البحر الأحمر', -64);
 
     /* ---------------- the route, in the order the country is taken ---------------- */
     const anchors = (window.EGY && window.EGY.cities) || {};
@@ -167,8 +193,7 @@ class MapScene extends Phaser.Scene {
       // a progress bar, so the station's state reads without reading the words
       const barW = pw - 44;
       const bar = this.add.graphics();
-      bar.fillStyle(0x4a4230, 1).fillRect(px + 22, by + 96, barW, 10);
-      bar.fillStyle(0xf6e6bd, 0.25).fillRect(px + 22, by + 96, barW, 10);
+      bar.fillStyle(0x14190f, 1).fillRect(px + 22, by + 96, barW, 10);
       if (done > 0) {
         bar.fillStyle(0x9dffb0, 1).fillRect(px + 22 + barW * (1 - done / total), by + 96, barW * (done / total), 10);
       }
@@ -200,7 +225,14 @@ class MapScene extends Phaser.Scene {
             fontFamily: FONT_DISP, fontSize: '28px', color: '#8fe08a'
           }).setOrigin(0.5));
         } else if (!isNext) {
-          panel.add(this.add.text(px + 44, y + 34, '🔒', { fontSize: '17px' }).setOrigin(0.5).setAlpha(0.6));
+          const lg = this.add.graphics();
+          lg.fillStyle(0x9aa392, 0.75);
+          lg.fillRoundedRect(px + 38, y + 32, 12, 10, 2);
+          lg.lineStyle(2, 0x9aa392, 0.75);
+          lg.beginPath();
+          lg.arc(px + 44, y + 32, 4.2, Math.PI, 0);
+          lg.strokePath();
+          panel.add(lg);
         } else {
           const zone = this.add.zone(px + 22 + barW / 2, y + 35, barW, 70).setOrigin(0.5)
             .setInteractive({ useHandCursor: true });
@@ -219,20 +251,22 @@ class MapScene extends Phaser.Scene {
       });
     };
 
-    // six labels, two columns, stacked in map order with a minimum gap: no two
-    // can collide however close the real coordinates are
+    // every label sits beside its own node, 8 px from the marker. Only القاهرة and
+    // الجيزة need a side, because they are six map units apart: Cairo's label goes
+    // east, Giza's west, and the crossing disappears.
+    const SIDE = { cairo: 'left', embaba: 'right', alex: 'left', portsaid: 'right',
+                   luxor: 'left', aswan: 'right' };
     const labelSpot = (() => {
-      const order = node.map((n, i) => ({ id: n.city.id, y: n.p.y, x: n.p.x }))
-        .sort((a, b) => a.y - b.y);
       const spots = {};
-      const leftX = bx + 196, rightX = bx + bw - 26;
-      let lastL = -1e9, lastR = -1e9;
-      order.forEach((n, i) => {
-        const right = i % 2 === 1;
-        const minY = right ? lastR + 46 : lastL + 46;
-        const y = Math.max(n.y, minY);
-        if (right) { lastR = y; spots[n.id] = { side: 'right', x: rightX, y: y }; }
-        else { lastL = y; spots[n.id] = { side: 'left', x: leftX, y: y }; }
+      node.forEach((n) => {
+        const side = SIDE[n.city.id] || 'right';
+        // keep the text inside the frame: if the node is near an edge, the label
+        // moves to the other side of its own marker rather than to a column
+        let sd = side;
+        if (sd === 'right' && n.p.x > bx + bw - 130) sd = 'left';
+        if (sd === 'left' && n.p.x < bx + 130) sd = 'right';
+        const gap = 10;
+        spots[n.city.id] = { side: sd, x: n.p.x + (sd === 'right' ? gap : -gap), y: n.p.y };
       });
       return spots;
     })();
@@ -277,8 +311,8 @@ class MapScene extends Phaser.Scene {
 
         const L = labelSpot[c.id] || { side: 'right', x: p.x + 16, y: p.y };
         const rightSide = L.side === 'right';
-        const lx = L.x, ly = L.y;
-        if (Math.abs(lx - p.x) > 26 || Math.abs(ly - p.y) > 8) {
+        const lx = L.x + (rightSide ? R + 4 : -R - 4), ly = L.y;
+        if (Math.abs(lx - p.x) > 34) {
           // a leader line, so a moved label still belongs to its node
           const lead = this.add.graphics().setDepth(4);
           lead.lineStyle(1.4, 0x8d9a7a, 0.55);
