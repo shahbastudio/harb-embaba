@@ -36,9 +36,5 @@ class EndScene extends Phaser.Scene {
     /* ---------------- the screen itself ---------------- */
     if (d.won) SC.win(this, d); else SC.lose(this, d);
 
-    /* ---------------- footer ---------------- */
-    UI.text(this, GAME_W - T.s.xl, GAME_H - 30,
-      'الأصل: حرب إمبابة ٢٠٠٥ — أحمد علي ستوديو · أرشيف: archive.org/details/7arp-embaba',
-      { size: F.caption, color: T.textMute, originX: 1, depth: 9 });
   }
 }
