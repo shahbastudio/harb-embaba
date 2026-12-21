@@ -17,56 +17,66 @@ class BootScene extends Phaser.Scene {
   }
 }
 
+/* everything the level needs, queued on whatever scene is on screen. The
+   title calls this so the street loads behind the menu instead of in front
+   of it. Keys already in the texture cache are skipped, so it is safe to run
+   more than once. */
+function queueGameAssets(scene) {
+  const m = scene.cache.json.get('manifest');
+  const S = m.sheets, U = m.ui, A = m.audio;
+  Object.keys(S).forEach(k => {
+    const e = S[k];
+    if (scene.textures.exists(k)) return;
+    if (e.frame_w) scene.load.spritesheet(k, 'assets/' + e.file, { frameWidth: e.frame_w, frameHeight: e.frame_h });
+    else scene.load.image(k, 'assets/' + e.file);
+  });
+  Object.keys(U).forEach(k => {
+    if (!scene.textures.exists('ui_' + k)) scene.load.image('ui_' + k, 'assets/' + U[k].file);
+  });
+  if (window.SPRITEPACK && window.SPRITEPACK.active) {
+    const P = window.SPRITEPACK;
+    ['hull', 'turret', 'heli'].forEach(k => {
+      if (!scene.textures.exists(P[k])) scene.load.image(P[k], 'assets/vehicles/' + P[k] + '.webp');
+    });
+  }
+  if (window.ENEMYPACK && window.ENEMYPACK.active) {
+    const E = window.ENEMYPACK;
+    ['boss', 'shell', 'rocket', 'bomb'].concat(E.tanks).forEach(k => {
+      const key = E[k] || k;
+      if (!scene.textures.exists(key)) scene.load.image(key, 'assets/vehicles/' + key + '.webp');
+    });
+  }
+  ['tank_hull', 'tank_turret', 'heli', 'rotor', 'jet', 'bomber', 'bomb'].forEach(k => {
+    if (!scene.textures.exists('v_' + k)) scene.load.image('v_' + k, 'assets/vehicles/' + k + '.webp');
+  });
+  ['art_boss:boss_orig', 'art_rotor:rotor'].forEach(pair => {
+    const [key, file] = pair.split(':');
+    if (!scene.textures.exists(key)) scene.load.image(key, 'assets/vehicles/' + file + '.webp');
+  });
+  if (window.PLATES && window.PLATES.stages) {
+    const st = window.PLATES.stages.embaba;
+    Object.keys(st.layers).forEach(k => {
+      const L = st.layers[k];
+      if (!scene.textures.exists(L.key)) scene.load.image(L.key, L.path);
+    });
+  }
+  A.sfx.forEach(k => { if (!scene.cache.audio.exists('sfx_' + k)) scene.load.audio('sfx_' + k, 'assets/audio/sfx/' + k + '.ogg'); });
+  A.voice.forEach(k => { if (!scene.cache.audio.exists('v_' + k)) scene.load.audio('v_' + k, 'assets/audio/voice/' + k + '.ogg'); });
+}
+
 class PreloadScene extends Phaser.Scene {
   constructor() { super('Preload'); }
 
   preload() {
     const m = this.cache.json.get('manifest');
-    const S = m.sheets, B = m.backgrounds, U = m.ui, A = m.audio;
-
-    Object.keys(S).forEach(k => {
-      const e = S[k];
-      if (e.frame_w) this.load.spritesheet(k, 'assets/' + e.file, { frameWidth: e.frame_w, frameHeight: e.frame_h });
-      else this.load.image(k, 'assets/' + e.file);
-    });
+    const B = m.backgrounds, A = m.audio, U = m.ui;
+    // the title needs almost nothing: its own backdrop, the small backgrounds
+    // the generated textures are baked from, and the music, so the menu is on
+    // screen in a couple of seconds. Everything else loads behind the menu.
     Object.keys(B).forEach(k => this.load.image('bg_' + k, 'assets/' + B[k].file));
-    Object.keys(U).forEach(k => this.load.image('ui_' + k, 'assets/' + U[k].file));
-    // the owner's own sprite sheet, cut by tools/build_sprite_pack.py
-    if (window.SPRITEPACK && window.SPRITEPACK.active) {
-      const P = window.SPRITEPACK;
-      ['hull', 'turret', 'heli'].forEach(k => this.load.image(P[k], 'assets/vehicles/' + P[k] + '.webp'));
-    }
-    // the owner's enemy sheet, cut by tools/build_enemy_pack.py
-    if (window.ENEMYPACK && window.ENEMYPACK.active) {
-      const E = window.ENEMYPACK;
-      ['boss', 'shell', 'rocket', 'bomb'].concat(E.tanks).forEach(k => {
-        const key = E[k] || k;
-        this.load.image(key, 'assets/vehicles/' + key + '.webp');
-      });
-    }
-    // the entry-screen backdrop: one of the owner's own streets, slow pan
     this.load.image('title_pan', 'assets/scenery/title/pan.webp');
-    // stage 1 from the owner's own plates (src/plates.js), when present
-    // stage 1's set here; every other stage loads its own when it starts
-    if (window.PLATES && window.PLATES.stages) {
-      const st = window.PLATES.stages.embaba;
-      Object.keys(st.layers).forEach(k =>
-        this.load.image(st.layers[k].key, st.layers[k].path));
-    }
-    // the old banded scenery is only a fallback now: with the owner's plates
-    // active it is never drawn, and it used to cost 6.4 MB on first load
-    if (!(window.PLATES && window.PLATES.active)) {
-      ['sky', 'far', 'blocks', 'street', 'ground', 'foreground', 'overhead'].forEach(k =>
-        this.load.image('sc_' + k, 'assets/scenery/' + k + '.png'));
-    }
-    // redrawn vehicles
-    ['tank_hull', 'tank_turret', 'heli', 'rotor', 'jet', 'bomber', 'bomb'].forEach(k =>
-      this.load.image('v_' + k, 'assets/vehicles/' + k + '.webp'));
-    // boss gunship + its rotor use their own keys ('v_' is taken by the voice lines)
-    this.load.image('art_boss', 'assets/vehicles/boss_orig.webp');
-    this.load.image('art_rotor', 'assets/vehicles/rotor.webp');
-    A.sfx.forEach(k => this.load.audio('sfx_' + k, 'assets/audio/sfx/' + k + '.ogg'));
-    A.voice.forEach(k => this.load.audio('v_' + k, 'assets/audio/voice/' + k + '.ogg'));
+    // the poster is cut from ui_title during create(), so the ui set comes too
+    Object.keys(U).forEach(k => this.load.image('ui_' + k, 'assets/' + U[k].file));
     A.music.forEach(k => this.load.audio('mus_' + k, 'assets/audio/music/' + k + '.ogg'));
 
     this.buildLoaderUI();
@@ -143,36 +153,66 @@ class PreloadScene extends Phaser.Scene {
       }
     });
 
-    // ---- sound: browsers block audio until a gesture, so the loader owns the tap
-    const gate = this.add.container(cx, 676).setDepth(6);
-    const gplate = this.add.graphics();
-    gplate.fillStyle(0x000000, 0.45).fillRect(-150, -21, 300, 42);
-    gplate.fillStyle(T.accent, 0.92).fillRect(-150, -21, 300, 42);
-    gplate.lineStyle(2, 0xf4e2bd, 0.7).strokeRect(-150, -21, 300, 42);
-    gate.add(gplate);
-    gate.add(UI.text(this, 0, 0, 'دوس عشان تسمع الموسيقى', { size: F.label, color: '#2a1d10', originX: 0.5, originY: 0.5 }));
-    this.tweens.add({ targets: gate, alpha: { from: 0.75, to: 1 }, duration: 1100, yoyo: true, repeat: -1 });
+    // ---- sound: browsers block audio until a gesture, so the FIRST tap
+    // anywhere on the page starts the music. No special button to find.
+    const hint = this.add.container(cx, 676).setDepth(6);
+    const hg = this.add.graphics();
+    hg.fillStyle(0x000000, 0.40).fillRect(-210, -18, 420, 36);
+    hg.lineStyle(1.4, 0xd6a45a, 0.55).strokeRect(-210, -18, 420, 36);
+    hint.add(hg);
+    hint.add(UI.text(this, 0, 0, 'دوس في أي حتة عشان تسمع الموسيقى', { size: F.label, color: '#e8d3ad', originX: 0.5, originY: 0.5 }));
+    this.tweens.add({ targets: hint, alpha: { from: 0.6, to: 1 }, duration: 1200, yoyo: true, repeat: -1 });
 
     const startMusic = () => {
       if (this.game.registry.get('music')) return;
-      if (!this.cache.audio.exists('mus_embaba-loop')) return;
-      const mm = this.sound.add('mus_embaba-loop', { loop: true, volume: 0 });
+      if (!this.cache.audio.exists('mus_love-theme')) return;
+      try { if (this.sound.context && this.sound.context.state === 'suspended') this.sound.context.resume(); } catch (e) {}
+      const mm = this.sound.add('mus_love-theme', { loop: true, volume: 0 });
       mm.play();
       if (localStorage.getItem('embaba.music') !== '0')
-        this.tweens.add({ targets: mm, volume: 0.24, duration: 1600 });
+        this.tweens.add({ targets: mm, volume: 0.26, duration: 1600 });
       this.game.registry.set('music', mm);
       if (this.game.registry.get('muted')) mm.setVolume(0);
     };
+    this._startMusic = startMusic;
     const unlock = () => {
-      if (this._sndOn) return;
-      this._sndOn = true;
-      try { if (this.sound.context && this.sound.context.state === 'suspended') this.sound.context.resume(); } catch (e) {}
-      gate.destroy();
-      if (this.cache.audio.exists('mus_embaba-loop')) startMusic();
-      else this.load.once('complete', startMusic);   // tapped before the ogg landed
+      document.removeEventListener('pointerdown', unlock);
+      document.removeEventListener('keydown', unlock);
+      if (this.cache.audio.exists('mus_love-theme')) startMusic();
+      else this.load.once('complete', startMusic);
+      if (hint.active) hint.destroy();
     };
-    this.input.on('pointerdown', unlock);
-    this.input.keyboard.on('keydown', unlock);
+    document.addEventListener('pointerdown', unlock);
+    document.addEventListener('keydown', unlock);
+
+    // ---- sound switch on the loader itself: same setting as the game's
+    const sOn0 = localStorage.getItem('embaba.music') !== '0';
+    const icoG = this.add.graphics().setDepth(7);
+    const drawIco = (on, hot) => {
+      icoG.clear();
+      icoG.fillStyle(0x14100a, hot ? 0.95 : 0.72).fillCircle(GAME_W - 46, 46, 22);
+      icoG.lineStyle(1.6, 0xd6a45a, on ? 0.85 : 0.32).strokeCircle(GAME_W - 46, 46, 22);
+    };
+    drawIco(sOn0, false);
+    const icoT = UI.text(this, GAME_W - 46, 47, sOn0 ? '♫' : '♪',
+      { size: 20, color: sOn0 ? '#e8d3ad' : '#8a7a63', originX: 0.5, originY: 0.5, depth: 8 });
+    const icoZ = this.add.zone(GAME_W - 46, 46, 50, 50).setInteractive({ useHandCursor: true }).setDepth(9);
+    icoZ.on('pointerover', () => drawIco(localStorage.getItem('embaba.music') !== '0', true));
+    icoZ.on('pointerout', () => drawIco(localStorage.getItem('embaba.music') !== '0', false));
+    const applyMusic = (on) => {
+      localStorage.setItem('embaba.music', on ? '1' : '0');
+      if (on) {
+        if (this.cache.audio.exists('mus_love-theme')) startMusic();
+        else this.load.once('complete', startMusic);
+      }
+      const m = this.game.registry.get('music');
+      if (m) m.setVolume(on ? 0.26 : 0);
+      drawIco(on, false);
+      icoT.setText(on ? '♫' : '♪');
+      icoT.setColor(on ? '#e8d3ad' : '#8a7a63');
+    };
+    icoZ.on('pointerup', () => applyMusic(localStorage.getItem('embaba.music') === '0'));
+    this._applyMusic = applyMusic;
 
     this.load.on('progress', p => {
       this.bar.clear();

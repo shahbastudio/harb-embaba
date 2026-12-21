@@ -27,6 +27,7 @@ class TitleScene extends Phaser.Scene {
 
     // ---- the UI column (RTL: starts on the right, runs left) -----------
     const rx = 592;
+    this.rx = rx;
     const kicker = UI.text(this, rx, 104, '٢٠٠٥  ←  ٢٠٢٦',
       { size: 16, color: T.gold, display: true, originX: 1, alpha: 0 });
     this.tweens.add({ targets: kicker, alpha: 1, x: 600, duration: 600, delay: 120, ease: T.m.out });
@@ -72,7 +73,7 @@ class TitleScene extends Phaser.Scene {
     // ---- credits -------------------------------------------------------
     // inspired-by line, the maker's name as a real link, and one honest line
     // about the sound. No archive links, no notes about the art.
-    const creditY = GAME_H - 108;
+    const creditY = GAME_H - 116;
     const c1 = txt(this, GAME_W - 34, creditY, 'مستوحاة من لعبة حرب امبابة الأصلية',
       15, '#b3a795', { originX: 1 }).setDepth(6);
     const madeBy = txt(this, GAME_W - 34, creditY + 22, 'أعاد بناءها',
@@ -85,6 +86,8 @@ class TitleScene extends Phaser.Scene {
     who.on('pointerup', () => window.open('https://x.com/abdelrhman_alli/', '_blank', 'noopener'));
     txt(this, GAME_W - 34, creditY + 46, 'الأصوات مستوحاة من لعبة حرب امبابة اللي كبرنا واحنا بنلعبها',
       14, '#a2968a', { originX: 1 }).setDepth(6);
+    txt(this, GAME_W - 34, creditY + 66, 'الموسيقى: أحمد علي — حرب امبابة ٢٠٠٥',
+      13, '#948a7d', { originX: 1 }).setDepth(6);
 
     this.khaya(0, GAME_H - 26, GAME_W, 26);
     this.khaya(0, 0, GAME_W, 26);
@@ -101,6 +104,7 @@ class TitleScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ESC', () => { if (this._panel) { this._panel.destroy(); this._panel = null; } });
     this.input.once('pointerdown', () => this.music());
     this.music();
+    this.loadGameAssets();
   }
 
   khaya(x, y, w, h) {
@@ -146,7 +150,7 @@ class TitleScene extends Phaser.Scene {
     const live = this.game.registry.get('music');
     if (live) { this.tweens.add({ targets: live, volume: 0.24, duration: 900 }); return; }
     try { if (this.sound.context && this.sound.context.state === 'suspended') this.sound.context.resume(); } catch (e) {}
-    const snd = this.sound.add('mus_embaba-loop', { loop: true, volume: 0 });
+    const snd = this.sound.add('mus_love-theme', { loop: true, volume: 0 });
     snd.play();
     if (localStorage.getItem('embaba.music') !== '0')
       this.tweens.add({ targets: snd, volume: 0.24, duration: 2200 });
@@ -235,8 +239,41 @@ class TitleScene extends Phaser.Scene {
     ], 900);
   }
 
+  /* the street loads behind the menu, so tapping ابدأ الحرب drops straight
+     into a ready level instead of staring at a bar */
+  loadGameAssets() {
+    this.ready = false;
+    this.loadProgress = UI.text(this, this.rx - 18, 552, 'بحمّل الشارع… ٠٪',
+      { size: T.f.caption, color: '#b7a68c', originX: 1, depth: 6 });
+    queueGameAssets(this);
+    if (!this.load.list.size) {
+      this.ready = true;
+      this.loadProgress.destroy();
+      return;
+    }
+    this.load.on('progress', (p) => {
+      if (this.loadProgress) this.loadProgress.setText('بحمّل الشارع… ' + Math.round(p * 100) + '٪');
+    });
+    this.load.once('complete', () => {
+      this.ready = true;
+      if (this.loadProgress) {
+        this.loadProgress.setText('الشارع جاهز');
+        this.tweens.add({ targets: this.loadProgress, alpha: 0, delay: 700, duration: 600 });
+      }
+      if (this._pendingStart) this.startGame();
+    });
+    this.load.start();
+  }
+
   startGame() {
     if (this._starting) return;
+    if (!this.ready) {
+      // the tap still counts: it starts the music and queues the drop-in
+      this._pendingStart = true;
+      this.music();
+      if (this.loadProgress) this.loadProgress.setText('استنى ثانية… الشارع بيخلص');
+      return;
+    }
     this._starting = true;
     this.sound.play('sfx_buttondown');
     const mus = this.game.registry.get('music');
