@@ -1,22 +1,25 @@
-# State at commit e2a9902 (21 Dec 22:09) — live and verified
+# State at commit 50eb032 (21 Dec 22:47) — live
 
 ## Done and proven on the live link
-- Freeze on every kill and on the lose screen: the 'boom' anim was created in Boot
-  before the explosion sheet loaded, so it had 0 frames and play() threw inside the
-  scene update. Now rebuilt on demand (GameScene.ensureBoomAnim / playBoom) with a
-  tween fallback. Proof: copter/jet/bomber/tank kills, 50 s firefight (21 kills,
-  0 errors), lose -> End, win -> End. Rig: /tmp/pptr/test2.js, testlive.js, play.js, win.js.
-- Fullscreen: HUD 4th control (drawn corner icon), F key, Esc exits fullscreen first
-  and only pauses when not fullscreen. iOS Safari has no page fullscreen (no-op).
-- HUD controls now 4 with captions: إيقاف / مؤثرات / موسيقى / شاشة كاملة, gap 96 (88 small).
-- Archive credit line removed from lose and win screens (end.js footer deleted).
-- Phone pass: portrait rotate gate, bigger HUD icons and title plates under 560px height.
-- No object leak in play: children 30-40, tweens 8-18, particles bounded over 50 s.
+- Freeze on every kill / on lose: 'boom' anim created empty in Boot before its sheet
+  loaded -> play() threw inside the scene update. Fixed (ensureBoomAnim/playBoom + fallback).
+- Slow-line hang (the phone freeze): Title.music() called sound.add('mus_love-theme')
+  before decode -> "audio key not found in cache" thrown out of scene create -> the
+  render loop died with the loader on screen. Fixed: wait/retry until the key exists,
+  plus a 1.2 s frame-counter watchdog in main.js that restarts game.loop if it stalls.
+- Fullscreen (HUD 4th control + F, Esc exits then pauses), 4 named HUD controls,
+  pause overlay owns the music switch (HUD music icon hides while paused).
+- Archive credit line removed from lose/win. Instagram handle beside his name (d42b112).
+- Audio: sfx trimmed 69 -> 22 used clips (204 KB vs 622 KB), mono 40k re-encode,
+  voice 44k mono. audio dir 2.0 MB -> 1.5 MB.
+- Load, live, single browser cold: 1 Mbps/300ms -> title 15.8 s, playable 27.6 s,
+  2.63 MB / 260 reqs. 400 kbps/300ms -> 23.2 s / 35.3 s. (Before: hung, never reached.)
 
-## Still parked (parent's instruction: do not do before the crash/fullscreen pass)
-- Audio preload: assets/audio 2.0 MB / 79 files all in the boot preload. Plan:
-  1) preload only Title + level 1 clips (~12), rest per level (sound-key guard exists);
-  2) re-encode 69 sfx mono lower bitrate; 3) re-measure cold at 1 Mbps/300 ms and
-  400 kbps/300 ms single-browser (rig /tmp/pptr/th3.js, env DOWN RTT LABEL CAP).
-  Last live 1 Mbps reading: 92% on the loader at 60 s, 1.74 MB / 55 reqs.
-- ZIP re-cut + fresh play video after he approves the look.
+## Owed
+- Full play video through the boss kill. Rig /tmp/pptr/liverec3.js sets g.firing=true
+  but kills stay 0 on the live page (works on the local server, /tmp/pptr/play.js).
+  Next: drive with real pointer input (mouse.down + aim) or find what resets firing
+  when the scene starts. Partial clip: /downloads/embaba-full.mp4 (93 s, to the boss).
+- ZIP: project is 61 MB > 20 MB attachment cap. Offered the GitHub archive link
+  https://github.com/shahbastudio/harb-embaba/archive/refs/heads/main.zip
+  Slim option needs approval: drop stages or convert stage art to WebP.

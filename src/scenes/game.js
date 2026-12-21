@@ -561,6 +561,7 @@ class GameScene extends Phaser.Scene {
     this.time0 += dt;
     this.updateWorld(dt, this.tankVX);
     this.updatePlayer(dt);
+    this.updatePickups();
     this.updateEnemies(dt);
     this.updateHomers(dt);
     this.updateBoss(dt);
@@ -598,6 +599,7 @@ class GameScene extends Phaser.Scene {
     this.tankX = clamp(this.tankX + vx * this.tankSpeed * dt, 80, GAME_W - 80);
     this.tankRoot.x = this.tankX;
     this.tankHit.x = this.tankX;
+    if (this.tankHit.body) this.tankHit.body.reset(this.tankX, DRIVE_Y - 40);
 
     // lean + a little suspension bounce
     if (Math.abs(vx) > 0.08) {
@@ -1026,6 +1028,19 @@ class GameScene extends Phaser.Scene {
       p.body.setVelocity(0, 0);
     });
     this.time.delayedCall(9000, () => { if (p.active) { this.fxSmoke.emitParticleAt(p.x, p.y, 3); p.destroy(); } });
+  }
+
+  /* The overlap between the pickup group and the tank hit box does not fire:
+     the tank hit object ends up with no body once the scene is running, so the
+     player could drive straight through a drop and never get it. Collect on
+     distance instead: a handful of pickups on screen, so it costs nothing. */
+  updatePickups() {
+    if (!this.pickups) return;
+    const ty = DRIVE_Y - 40;
+    this.pickups.children.iterate((p) => {
+      if (!p || !p.active) return;
+      if (Math.abs(p.x - this.tankX) < 64 && Math.abs(p.y - ty) < 78) this.onPickup(p);
+    });
   }
 
   onPickup(pickup, tank) {
