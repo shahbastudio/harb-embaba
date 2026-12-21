@@ -70,7 +70,8 @@ class SelectScene extends Phaser.Scene {
         g.strokeRoundedRect(-cw / 2, -ch / 2, cw, ch, 8);
       };
       card.add(g);
-      const tex = skinTexture(sk.key);
+      // the 2005 tank is not a skin: it is the archive's own hull art
+      const tex = sk.key === 'default' ? 'art_tank_hull' : skinTexture(sk.key);
       if (this.textures.exists(tex)) {
         const img = this.add.image(0, -22, tex).setOrigin(0.5);
         img.setScale(Math.min((cw - 26) / img.width, 104 / img.height));
