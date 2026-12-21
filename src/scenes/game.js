@@ -107,6 +107,9 @@ const PATTERNS = {
   ]
 };
 
+/* ground units are out of the game: every ground spawn is redirected to air */
+const GROUND_TO_AIR = { truck: 'jet', dozer: 'copter', tank: 'bomber' };
+
 class GameScene extends Phaser.Scene {
   constructor() { super('Game'); }
 
@@ -865,6 +868,9 @@ class GameScene extends Phaser.Scene {
 
   /* ---------------------------------------------------------------- enemies */
   spawnEnemy(type, side) {
+    // the street is aircraft now: a ground unit from the original wave table
+    // becomes the nearest thing that flies, so no truck, dozer or tank drives in
+    if (GROUND_TO_AIR[type]) type = GROUND_TO_AIR[type];
     const def = ENEMY[type];
     const SP = window.SPRITEPACK;
     const packHeli = SP && SP.active && type === 'copter';
