@@ -1,6 +1,6 @@
 # Next run (1:26 AM) — state and queue
 
-Live commit: **0178a55**. Notes for whoever picks this up.
+Live commit: **09c66c1**. Notes for whoever picks this up.
 
 ## Done this stretch
 - Fire-rate regression found and fixed: `Math.min(delta, 40)` in GameScene.update slowed the
@@ -26,6 +26,14 @@ Live commit: **0178a55**. Notes for whoever picks this up.
    - locked labels too small/dim against the tan; bump size and add a shadow.
 2. **Free station picker** from the normal start: all six stations playable immediately,
    difficulty still ramps, played stations keep their badge, missions inside a station stay in order.
+   This needs a real change to the progress model: `missionProgress()` is a single linear
+   counter, so playing Aswan before Alexandria would mark Alexandria's mission cleared.
+   Plan: store a set of cleared missions in localStorage (`embaba.cleared` = ["alex:0", ...]),
+   add `missionCleared(city, i)` / `setMissionCleared(city, i)` in missions.js, keep
+   `missionProgress()` as the count for headers, set `canOpen = () => true` in map.js,
+   a city's card is playable when it is the first uncleared in that city, and the "next"
+   highlight is the first uncleared mission in chain order. Touch points: map.js (prog uses),
+   end.js (where progress advances), brief.js (flat index for seen), screens.js result line.
 3. **Briefing street map**: replace the 2x2 quadrant grid with real streets — thin road network
    with a few named arteries, dark blocks between, Nile as a solid band with a bank, landmark as a
    drawn icon plus name, districts as labelled areas, no quadrant frames. Optional: the station's
