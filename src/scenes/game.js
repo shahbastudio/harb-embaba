@@ -149,6 +149,7 @@ class GameScene extends Phaser.Scene {
 
     this.buildWorld();
     this.time.delayedCall(1200, () => this.prefetchNextStage());
+    this.time.delayedCall(2600, () => this.autoQuality());
     this.buildFx();
     this.buildPlayer();
     this.buildGroups();
@@ -217,7 +218,7 @@ class GameScene extends Phaser.Scene {
       .setDepth(12).setAlpha(0.15).setBlendMode(Phaser.BlendModes.ADD);
 
     this.add.image(0, 0, 'vignette').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(30).setAlpha(0.42);
-    this.grain = this.add.tileSprite(0, 0, GAME_W, GAME_H, 'grain').setOrigin(0).setDepth(31).setAlpha(0.16);
+    this.grain = this.addGrain(0.16);
 
     this.buildWorldExtras();
   }
@@ -266,6 +267,41 @@ class GameScene extends Phaser.Scene {
 
     this.scroll = 0;
     this.groundSpeed = 120;
+  }
+
+  /* phones that cannot hold 48 fps get the cheaper version of the same look:
+     the overlays go, the emitters thin out, and the street itself is untouched */
+  autoQuality() {
+    if (this._qChecked) return;
+    this._qChecked = true;
+    const fps = this.game.loop.actualFps || 60;
+    this.game.registry.set('measuredFps', Math.round(fps));
+    if (fps >= 48) return;
+    this.lowQuality = true;
+    this.game.registry.set('lowQuality', true);
+    if (this.grain) this.grain.setAlpha(0.02);
+    if (this.sunWash) this.sunWash.setVisible(false);
+    this.children.list.forEach(o => {
+      if (o.texture && o.texture.key === 'vignette') o.setAlpha(0.07);
+      if (o.emit && typeof o.frequency === 'number')
+        try { o.frequency = Math.max(140, (o.frequency || 60) * 2.4); } catch (e) {}
+    });
+  }
+
+  /* the grain used to be a full-screen tileSprite: the canvas renderer re-tiled
+     a 128px texture ~60 times every frame, which cost about 5 ms and held the
+     whole game at 45 fps. Baked once into one image it is a single draw. */
+  addGrain(alpha) {
+    const key = 'grainFull';
+    if (!this.textures.exists(key)) {
+      Art.canvas(this, key, GAME_W, GAME_H, (ctx, W, H) => {
+        const src = this.textures.get('grain').getSourceImage();
+        const pat = ctx.createPattern(src, 'repeat');
+        ctx.fillStyle = pat;
+        ctx.fillRect(0, 0, W, H);
+      });
+    }
+    return this.add.image(0, 0, key).setOrigin(0).setDepth(31).setAlpha(alpha);
   }
 
   /* load the next stage's plate while the player is busy with this one, so the
@@ -319,7 +355,7 @@ class GameScene extends Phaser.Scene {
     this.sunWash = this.add.image(0, 0, 'sunWash').setOrigin(0).setDisplaySize(GAME_W, GAME_H)
       .setDepth(12).setAlpha(0.13).setBlendMode(Phaser.BlendModes.ADD);
     this.add.image(0, 0, 'vignette').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(30).setAlpha(0.14);
-    this.grain = this.add.tileSprite(0, 0, GAME_W, GAME_H, 'grain').setOrigin(0).setDepth(31).setAlpha(0.05);
+    this.grain = this.addGrain(0.05);
 
     this.buildWorldExtras(0.05);
     // on the bright new road the track dust reads as a veil over the tank:

@@ -69,10 +69,22 @@ class TitleScene extends Phaser.Scene {
       { size: T.f.caption, color: '#c9b79c', originX: 1 }).setDepth(4)
       .setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
 
-    // ---- footer --------------------------------------------------------
-    const foot = txt(this, GAME_W - 34, GAME_H - 52,
-      'الموسيقى الأصلية Love Theme — أحمد علي ستوديو ٢٠٠٥ · أرشيف: archive.org/details/7arp-embaba',
-      14, '#6b6357', { originX: 1 }).setDepth(6);
+    // ---- credits -------------------------------------------------------
+    // inspired-by line, the maker's name as a real link, and one honest line
+    // about the sound. No archive links, no notes about the art.
+    const creditY = GAME_H - 108;
+    const c1 = txt(this, GAME_W - 34, creditY, 'مستوحاة من لعبة حرب امبابة الأصلية',
+      15, '#b3a795', { originX: 1 }).setDepth(6);
+    const madeBy = txt(this, GAME_W - 34, creditY + 22, 'أعاد بناءها',
+      15, '#b3a795', { originX: 1 }).setDepth(6);
+    const who = txt(this, GAME_W - 34 - madeBy.width - 6, creditY + 22, 'Abdelrhman Ali',
+      15, '#f0d79a', { originX: 1 }).setDepth(7);
+    who.setInteractive({ useHandCursor: true });
+    who.on('pointerover', () => who.setColor('#fff0cf'));
+    who.on('pointerout', () => who.setColor('#e8c98a'));
+    who.on('pointerup', () => window.open('https://x.com/abdelrhman_alli/', '_blank', 'noopener'));
+    txt(this, GAME_W - 34, creditY + 46, 'الأصوات مستوحاة من لعبة حرب امبابة اللي كبرنا واحنا بنلعبها',
+      14, '#a2968a', { originX: 1 }).setDepth(6);
 
     this.khaya(0, GAME_H - 26, GAME_W, 26);
     this.khaya(0, 0, GAME_W, 26);
@@ -115,7 +127,14 @@ class TitleScene extends Phaser.Scene {
     this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0a0806, 0.10).setOrigin(0).setDepth(4);
 
     this.add.image(0, 0, 'vignette').setOrigin(0).setDepth(9).setDisplaySize(GAME_W, GAME_H);
-    this.add.tileSprite(0, 0, GAME_W, GAME_H, 'grain').setOrigin(0).setDepth(10).setAlpha(0.14);
+    if (!this.textures.exists('grainFull')) {
+      Art.canvas(this, 'grainFull', GAME_W, GAME_H, (ctx, W, H) => {
+        const src = this.textures.get('grain').getSourceImage();
+        ctx.fillStyle = ctx.createPattern(src, 'repeat');
+        ctx.fillRect(0, 0, W, H);
+      });
+    }
+    this.add.image(0, 0, 'grainFull').setOrigin(0).setDepth(10).setAlpha(0.14);
   }
 
   update() {}
