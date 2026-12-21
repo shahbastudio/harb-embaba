@@ -1,0 +1,37 @@
+{
+ "scale": 3,
+ "design": [
+  1280,
+  720
+ ],
+ "layers": {
+  "sky": {
+   "svg": "assets/scenery/sky.svg",
+   "top": 0
+  },
+  "far": {
+   "svg": "assets/scenery/far.svg",
+   "top": 140
+  },
+  "blocks": {
+   "svg": "assets/scenery/blocks.svg",
+   "top": 170
+  },
+  "street": {
+   "svg": "assets/scenery/street.svg",
+   "top": 430
+  },
+  "ground": {
+   "svg": "assets/scenery/ground.svg",
+   "top": 604
+  },
+  "foreground": {
+   "svg": "assets/scenery/foreground.svg",
+   "top": 686
+  },
+  "overhead": {
+   "svg": "assets/scenery/overhead.svg",
+   "top": 0
+  }
+ }
+}

@@ -1,0 +1,931 @@
+{
+ "project": "حرب إمبابة — browser remake",
+ "source": "archive.org item 7arp-embaba (حرب امبابة, 2005)",
+ "note": "colour art is untouched; the twin '_' image supplies the alpha mask",
+ "sheets": {
+  "tank": {
+   "file": "sheets/tank.png",
+   "w": 800,
+   "h": 55,
+   "source": "tank.png",
+   "frame_w": 80,
+   "frame_h": 55,
+   "cols": 10,
+   "rows": 1,
+   "frames": 10
+  },
+  "turret": {
+   "file": "sheets/turret.png",
+   "w": 1680,
+   "h": 250,
+   "source": "gun.png",
+   "frame_w": 80,
+   "frame_h": 50,
+   "cols": 21,
+   "rows": 5,
+   "frames": 105
+  },
+  "tank_shadow": {
+   "file": "sheets/tank_shadow.png",
+   "w": 80,
+   "h": 20,
+   "source": "tankshadow.png",
+   "frame_w": 80,
+   "frame_h": 20,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "tank_flame": {
+   "file": "sheets/tank_flame.png",
+   "w": 800,
+   "h": 40,
+   "source": "tankflame.png",
+   "frame_w": 80,
+   "frame_h": 40,
+   "cols": 10,
+   "rows": 1,
+   "frames": 10
+  },
+  "muzzle": {
+   "file": "sheets/muzzle.png",
+   "w": 250,
+   "h": 50,
+   "source": "muzzleflash.png",
+   "frame_w": 50,
+   "frame_h": 50,
+   "cols": 5,
+   "rows": 1,
+   "frames": 5
+  },
+  "spark": {
+   "file": "sheets/spark.png",
+   "w": 200,
+   "h": 20,
+   "source": "spark.png",
+   "frame_w": 20,
+   "frame_h": 20,
+   "cols": 10,
+   "rows": 1,
+   "frames": 10
+  },
+  "smoke": {
+   "file": "sheets/smoke.png",
+   "w": 40,
+   "h": 40,
+   "source": "smoke.png",
+   "frame_w": 40,
+   "frame_h": 40,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "dust": {
+   "file": "sheets/dust.png",
+   "w": 40,
+   "h": 40,
+   "source": "sanddust.png",
+   "frame_w": 40,
+   "frame_h": 40,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "crater": {
+   "file": "sheets/crater.png",
+   "w": 250,
+   "h": 25,
+   "source": "crater.png",
+   "frame_w": 250,
+   "frame_h": 25,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "casing": {
+   "file": "sheets/casing.png",
+   "w": 10,
+   "h": 10,
+   "source": "casing.png",
+   "frame_w": 10,
+   "frame_h": 10,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "explosion": {
+   "file": "sheets/explosion.png",
+   "w": 3200,
+   "h": 160,
+   "source": "explosion.jpg",
+   "alpha_mask": "explosion_.png",
+   "frame_w": 160,
+   "frame_h": 160,
+   "cols": 20,
+   "rows": 1,
+   "frames": 20
+  },
+  "tracks": {
+   "file": "sheets/tracks.png",
+   "w": 644,
+   "h": 17,
+   "source": "tracks.png",
+   "frame_w": 644,
+   "frame_h": 17,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "copter_small": {
+   "file": "sheets/copter_small.png",
+   "w": 450,
+   "h": 40,
+   "source": "smallcopter.png",
+   "frame_w": 90,
+   "frame_h": 40,
+   "cols": 5,
+   "rows": 1,
+   "frames": 5
+  },
+  "rotors": {
+   "file": "sheets/rotors.png",
+   "w": 700,
+   "h": 30,
+   "source": "rotors.png",
+   "frame_w": 70,
+   "frame_h": 30,
+   "cols": 10,
+   "rows": 1,
+   "frames": 10
+  },
+  "copter_big": {
+   "file": "sheets/copter_big.png",
+   "w": 900,
+   "h": 60,
+   "source": "bigcopter.png",
+   "frame_w": 100,
+   "frame_h": 60,
+   "cols": 9,
+   "rows": 1,
+   "frames": 9
+  },
+  "blades": {
+   "file": "sheets/blades.png",
+   "w": 1000,
+   "h": 50,
+   "source": "copterblades.png",
+   "frame_w": 100,
+   "frame_h": 50,
+   "cols": 10,
+   "rows": 1,
+   "frames": 10
+  },
+  "bomber": {
+   "file": "sheets/bomber.png",
+   "w": 120,
+   "h": 44,
+   "source": "bomber.png",
+   "frame_w": 120,
+   "frame_h": 44,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "deltabomber": {
+   "file": "sheets/deltabomber.png",
+   "w": 110,
+   "h": 36,
+   "source": "deltabomber.png",
+   "frame_w": 110,
+   "frame_h": 36,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "superbomber": {
+   "file": "sheets/superbomber.png",
+   "w": 160,
+   "h": 43,
+   "source": "superbomber.png",
+   "frame_w": 160,
+   "frame_h": 43,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "jet": {
+   "file": "sheets/jet.png",
+   "w": 80,
+   "h": 28,
+   "source": "jetfighter.png",
+   "frame_w": 80,
+   "frame_h": 28,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "propfighter": {
+   "file": "sheets/propfighter.png",
+   "w": 280,
+   "h": 30,
+   "source": "propfighter.png",
+   "frame_w": 280,
+   "frame_h": 30,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "strafer": {
+   "file": "sheets/strafer.png",
+   "w": 850,
+   "h": 72,
+   "source": "strafer.png",
+   "frame_w": 85,
+   "frame_h": 72,
+   "cols": 10,
+   "rows": 1,
+   "frames": 10
+  },
+  "truck": {
+   "file": "sheets/truck.png",
+   "w": 900,
+   "h": 60,
+   "source": "truck.png",
+   "frame_w": 100,
+   "frame_h": 60,
+   "cols": 9,
+   "rows": 1,
+   "frames": 9
+  },
+  "enemy_tank": {
+   "file": "sheets/enemy_tank.png",
+   "w": 900,
+   "h": 60,
+   "source": "enemytank.png",
+   "frame_w": 100,
+   "frame_h": 60,
+   "cols": 9,
+   "rows": 1,
+   "frames": 9
+  },
+  "enemy_gun": {
+   "file": "sheets/enemy_gun.png",
+   "w": 900,
+   "h": 56,
+   "source": "enemygun.png",
+   "frame_w": 100,
+   "frame_h": 56,
+   "cols": 9,
+   "rows": 1,
+   "frames": 9
+  },
+  "medcopter": {
+   "file": "sheets/medcopter.png",
+   "w": 700,
+   "h": 60,
+   "source": "medcopter.jpg",
+   "alpha_mask": "medcopter_.png",
+   "frame_w": 100,
+   "frame_h": 60,
+   "cols": 7,
+   "rows": 1,
+   "frames": 7
+  },
+  "fatbomber": {
+   "file": "sheets/fatbomber.png",
+   "w": 200,
+   "h": 77,
+   "source": "fatbomber.jpg",
+   "alpha_mask": "fatbomber_.png",
+   "frame_w": 200,
+   "frame_h": 77,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "boss_body": {
+   "file": "sheets/boss_body.png",
+   "w": 320,
+   "h": 118,
+   "source": "hugecopter/hugecopter.jpg",
+   "alpha_mask": "hugecopter/hugecopter_.png"
+  },
+  "boss_turret": {
+   "file": "sheets/boss_turret.png",
+   "w": 1260,
+   "h": 40,
+   "source": "hugecopter/turret.png",
+   "frame_w": 90,
+   "frame_h": 40,
+   "cols": 14,
+   "rows": 1,
+   "frames": 14
+  },
+  "boss_blades": {
+   "file": "sheets/boss_blades.png",
+   "w": 1000,
+   "h": 50,
+   "source": "hugecopter/copterblades.png",
+   "frame_w": 100,
+   "frame_h": 50,
+   "cols": 10,
+   "rows": 1,
+   "frames": 10
+  },
+  "launcher": {
+   "file": "sheets/launcher.png",
+   "w": 40,
+   "h": 22,
+   "source": "hugecopter/launcher.png",
+   "frame_w": 40,
+   "frame_h": 22,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "missile": {
+   "file": "sheets/missile.png",
+   "w": 600,
+   "h": 30,
+   "source": "missile.png",
+   "frame_w": 30,
+   "frame_h": 30,
+   "cols": 20,
+   "rows": 1,
+   "frames": 20
+  },
+  "rocket": {
+   "file": "sheets/rocket.png",
+   "w": 546,
+   "h": 26,
+   "source": "rocket.png",
+   "frame_w": 26,
+   "frame_h": 26,
+   "cols": 21,
+   "rows": 1,
+   "frames": 21
+  },
+  "homing": {
+   "file": "sheets/homing.png",
+   "w": 84,
+   "h": 25,
+   "source": "homing.png",
+   "frame_w": 84,
+   "frame_h": 25,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "ironbomb": {
+   "file": "sheets/ironbomb.png",
+   "w": 300,
+   "h": 30,
+   "source": "ironbomb.png",
+   "frame_w": 30,
+   "frame_h": 30,
+   "cols": 10,
+   "rows": 1,
+   "frames": 10
+  },
+  "dumbbomb": {
+   "file": "sheets/dumbbomb.png",
+   "w": 260,
+   "h": 26,
+   "source": "dumbbomb.png",
+   "frame_w": 26,
+   "frame_h": 26,
+   "cols": 10,
+   "rows": 1,
+   "frames": 10
+  },
+  "bigmissile": {
+   "file": "sheets/bigmissile.png",
+   "w": 300,
+   "h": 200,
+   "source": "bigmissile.png",
+   "frame_w": 300,
+   "frame_h": 200,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "headmissile": {
+   "file": "sheets/headmissile.png",
+   "w": 800,
+   "h": 40,
+   "source": "headmissile.png",
+   "frame_w": 40,
+   "frame_h": 40,
+   "cols": 20,
+   "rows": 1,
+   "frames": 20
+  },
+  "bigdebris": {
+   "file": "sheets/bigdebris.png",
+   "w": 480,
+   "h": 80,
+   "source": "bigdebris.png",
+   "frame_w": 80,
+   "frame_h": 80,
+   "cols": 6,
+   "rows": 1,
+   "frames": 6
+  },
+  "bombfrag": {
+   "file": "sheets/bombfrag.png",
+   "w": 20,
+   "h": 20,
+   "source": "bombfrag.png",
+   "frame_w": 20,
+   "frame_h": 20,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "boulder": {
+   "file": "sheets/boulder.png",
+   "w": 240,
+   "h": 48,
+   "source": "boulder.png",
+   "frame_w": 48,
+   "frame_h": 48,
+   "cols": 5,
+   "rows": 1,
+   "frames": 5
+  },
+  "rock": {
+   "file": "sheets/rock.png",
+   "w": 8,
+   "h": 8,
+   "source": "rock.png",
+   "frame_w": 8,
+   "frame_h": 8,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "bulletglow": {
+   "file": "sheets/bulletglow.png",
+   "w": 100,
+   "h": 20,
+   "source": "bulletglow.jpg",
+   "frame_w": 100,
+   "frame_h": 20,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "powerup": {
+   "file": "sheets/powerup.png",
+   "w": 384,
+   "h": 32,
+   "source": "powerups.png",
+   "frame_w": 32,
+   "frame_h": 32,
+   "cols": 12,
+   "rows": 1,
+   "frames": 12
+  },
+  "upgrade": {
+   "file": "sheets/upgrade.png",
+   "w": 432,
+   "h": 72,
+   "source": "upgrades.png",
+   "frame_w": 72,
+   "frame_h": 72,
+   "cols": 6,
+   "rows": 1,
+   "frames": 6
+  },
+  "statusbar": {
+   "file": "sheets/statusbar.png",
+   "w": 640,
+   "h": 30,
+   "source": "statusbar.png",
+   "frame_w": 640,
+   "frame_h": 30,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "statuscovers": {
+   "file": "sheets/statuscovers.png",
+   "w": 299,
+   "h": 28,
+   "source": "statuscovers.png",
+   "frame_w": 299,
+   "frame_h": 28,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "danger": {
+   "file": "sheets/danger.png",
+   "w": 100,
+   "h": 82,
+   "source": "danger.png",
+   "frame_w": 100,
+   "frame_h": 82,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "milemarker": {
+   "file": "sheets/milemarker.png",
+   "w": 65,
+   "h": 101,
+   "source": "milemarker.png",
+   "frame_w": 65,
+   "frame_h": 101,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "dialog": {
+   "file": "sheets/dialog.png",
+   "w": 90,
+   "h": 90,
+   "source": "dialog.png",
+   "frame_w": 90,
+   "frame_h": 90,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "button": {
+   "file": "sheets/button.png",
+   "w": 90,
+   "h": 30,
+   "source": "button.png",
+   "frame_w": 90,
+   "frame_h": 30,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "btn_big": {
+   "file": "sheets/btn_big.png",
+   "w": 110,
+   "h": 110,
+   "source": "mainbigbtn.png",
+   "frame_w": 110,
+   "frame_h": 110,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "btn_small": {
+   "file": "sheets/btn_small.png",
+   "w": 120,
+   "h": 40,
+   "source": "mainsmallbtn.png",
+   "frame_w": 120,
+   "frame_h": 40,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "logo": {
+   "file": "sheets/logo.png",
+   "w": 481,
+   "h": 261,
+   "source": "LOGOmaster23 copy.jpg"
+  },
+  "insignia": {
+   "file": "sheets/insignia.png",
+   "w": 2660,
+   "h": 170,
+   "source": "largeinsignia.jpg",
+   "alpha_mask": "largeinsignia_.png",
+   "frame_w": 2660,
+   "frame_h": 170,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "armory": {
+   "file": "sheets/armory.png",
+   "w": 640,
+   "h": 480,
+   "source": "armory.jpg"
+  },
+  "target1": {
+   "file": "sheets/target1.png",
+   "w": 56,
+   "h": 56,
+   "source": "target1.png",
+   "alpha_mask": "target1_.png",
+   "frame_w": 56,
+   "frame_h": 56,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "target2": {
+   "file": "sheets/target2.png",
+   "w": 56,
+   "h": 56,
+   "source": "target2.png",
+   "alpha_mask": "target2_.png",
+   "frame_w": 56,
+   "frame_h": 56,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "target3": {
+   "file": "sheets/target3.png",
+   "w": 56,
+   "h": 56,
+   "source": "target3.png",
+   "alpha_mask": "target3_.png",
+   "frame_w": 56,
+   "frame_h": 56,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "target4": {
+   "file": "sheets/target4.png",
+   "w": 56,
+   "h": 56,
+   "source": "target4.png",
+   "alpha_mask": "target4_.png",
+   "frame_w": 56,
+   "frame_h": 56,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "target5": {
+   "file": "sheets/target5.png",
+   "w": 56,
+   "h": 56,
+   "source": "target5.png",
+   "alpha_mask": "target5_.png",
+   "frame_w": 56,
+   "frame_h": 56,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "target6": {
+   "file": "sheets/target6.png",
+   "w": 56,
+   "h": 56,
+   "source": "target6.png",
+   "alpha_mask": "target6_.png",
+   "frame_w": 56,
+   "frame_h": 56,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "target7": {
+   "file": "sheets/target7.png",
+   "w": 56,
+   "h": 56,
+   "source": "target7.png",
+   "alpha_mask": "target7_.png",
+   "frame_w": 56,
+   "frame_h": 56,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "target8": {
+   "file": "sheets/target8.png",
+   "w": 56,
+   "h": 56,
+   "source": "target8.png",
+   "alpha_mask": "target8_.png",
+   "frame_w": 56,
+   "frame_h": 56,
+   "cols": 1,
+   "rows": 1,
+   "frames": 1
+  },
+  "mission1": {
+   "file": "sheets/mission1.png",
+   "w": 223,
+   "h": 172,
+   "source": "mission1.png"
+  },
+  "mission2": {
+   "file": "sheets/mission2.png",
+   "w": 159,
+   "h": 164,
+   "source": "mission2.png"
+  },
+  "mission3": {
+   "file": "sheets/mission3.png",
+   "w": 162,
+   "h": 128,
+   "source": "mission3.png"
+  },
+  "mission4": {
+   "file": "sheets/mission4.png",
+   "w": 205,
+   "h": 164,
+   "source": "mission4.png"
+  },
+  "mission5": {
+   "file": "sheets/mission5.png",
+   "w": 203,
+   "h": 150,
+   "source": "mission5.png"
+  },
+  "mission6": {
+   "file": "sheets/mission6.png",
+   "w": 234,
+   "h": 112,
+   "source": "mission6.png"
+  },
+  "mission7": {
+   "file": "sheets/mission7.png",
+   "w": 194,
+   "h": 166,
+   "source": "mission7.png"
+  },
+  "mission8": {
+   "file": "sheets/mission8.png",
+   "w": 181,
+   "h": 221,
+   "source": "mission8.png"
+  },
+  "mission9": {
+   "file": "sheets/mission9.png",
+   "w": 215,
+   "h": 212,
+   "source": "mission9.png"
+  },
+  "mission10": {
+   "file": "sheets/mission10.png",
+   "w": 122,
+   "h": 121,
+   "source": "mission10.png"
+  },
+  "dozer": {
+   "file": "sheets/dozer.png",
+   "w": 1400,
+   "h": 90,
+   "source": "dozer.jpg",
+   "frame_w": 140,
+   "frame_h": 90,
+   "cols": 10,
+   "rows": 1,
+   "frames": 10
+  }
+ },
+ "images": {},
+ "backgrounds": {
+  "sky": {
+   "file": "bg/sky.jpg",
+   "w": 640,
+   "h": 480,
+   "source": "Backgrounds/antagonistan_sky.jpg"
+  },
+  "dunes": {
+   "file": "bg/dunes.jpg",
+   "w": 960,
+   "h": 300,
+   "source": "Backgrounds/antagonistan_bg.jpg"
+  },
+  "ground": {
+   "file": "bg/ground.jpg",
+   "w": 640,
+   "h": 60,
+   "source": "Backgrounds/antagonistan_ground.jpg"
+  },
+  "sky2": {
+   "file": "bg/sky2.jpg",
+   "w": 960,
+   "h": 300,
+   "source": "Backgrounds/antagonistan_bg2.jpg"
+  },
+  "oasis": {
+   "file": "bg/oasis.png",
+   "w": 834,
+   "h": 160,
+   "source": "Anims/Antagonistan/oasis.jpg"
+  },
+  "pyramid": {
+   "file": "bg/pyramid.png",
+   "w": 88,
+   "h": 69,
+   "source": "Anims/Antagonistan/Pyramid.gif"
+  },
+  "tents": {
+   "file": "bg/tents.png",
+   "w": 224,
+   "h": 67,
+   "source": "Anims/Antagonistan/bedouin-tents.gif"
+  }
+ },
+ "ui": {
+  "title": {
+   "file": "ui/title.jpg",
+   "w": 640,
+   "h": 480,
+   "source": "title.jpg"
+  },
+  "mainmenu": {
+   "file": "ui/mainmenu.jpg",
+   "w": 640,
+   "h": 480,
+   "source": "mainmenu.jpg"
+  },
+  "map": {
+   "file": "ui/map.jpg",
+   "w": 640,
+   "h": 480,
+   "source": "map.jpg"
+  }
+ },
+ "audio": {
+  "sfx": [
+   "tankfire",
+   "tankfire1",
+   "tankfire2",
+   "tankfire3",
+   "tankfire4",
+   "bullethit",
+   "smallexplode",
+   "bigexplode",
+   "enemyfire",
+   "enemytankgun",
+   "powerup",
+   "alert",
+   "meteor",
+   "bosslaser",
+   "bossblast",
+   "nukeblast",
+   "star",
+   "upgrade",
+   "shielddown",
+   "laser",
+   "flak",
+   "diesel",
+   "earthquake",
+   "thunder",
+   "airraid",
+   "reinforcements",
+   "Swoosh",
+   "buttondown",
+   "buttonup",
+   "denied",
+   "statbeep",
+   "mapover",
+   "orbhit",
+   "sparking",
+   "shorting",
+   "chain",
+   "deflect",
+   "bombfall",
+   "bigthud",
+   "jetdive",
+   "smallmissile",
+   "missile",
+   "statichit",
+   "staticshot",
+   "stats",
+   "robotsmash",
+   "robotlaser",
+   "tractorbeam",
+   "energyfire",
+   "megalaser",
+   "megaup1",
+   "megaup2",
+   "megaup3",
+   "megaup4",
+   "satlaser",
+   "sat1",
+   "sat2",
+   "sat3",
+   "speedup",
+   "longkey",
+   "shortkey",
+   "airbrake",
+   "airmine",
+   "boltcharge",
+   "gunpowerup",
+   "laserpowerup",
+   "pupcopter",
+   "shieldup",
+   "bosscopter"
+  ],
+  "voice": [
+   "getready",
+   "prepare",
+   "danger",
+   "levelcomplete",
+   "gameover",
+   "megalaser",
+   "atomictank",
+   "waffle"
+  ],
+  "music": [
+   "love-theme"
+  ]
+ }
+}

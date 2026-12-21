@@ -1,0 +1,66 @@
+{
+ "scale": 2,
+ "design": [
+  1280,
+  720
+ ],
+ "loop": 4178,
+ "sky": "#219ff8",
+ "layers": {
+  "far": {
+   "path": "assets/scenery/plates/far.png",
+   "top": 0,
+   "height": 364,
+   "scroll": 0.16,
+   "mirror": true,
+   "w": 5120,
+   "h": 728,
+   "note": "Nile sky + Cairo Tower + 6th October bridge"
+  },
+  "blocks": {
+   "path": "assets/scenery/plates/blocks.png",
+   "top": 0,
+   "height": 398,
+   "scroll": 0.32,
+   "mirror": false,
+   "w": 7976,
+   "h": 796,
+   "note": "street rooflines + facades, sky keyed, two plates"
+  },
+  "street": {
+   "path": "assets/scenery/plates/street.png",
+   "top": 398,
+   "height": 164,
+   "scroll": 0.72,
+   "mirror": false,
+   "w": 7976,
+   "h": 328,
+   "note": "sign band + awnings + shopfronts, two plates"
+  },
+  "ground": {
+   "path": "assets/scenery/plates/ground.png",
+   "top": 562,
+   "height": 42,
+   "scroll": 1.0,
+   "mirror": false,
+   "w": 7976,
+   "h": 84,
+   "note": "pavement + striped kerb"
+  },
+  "foreground": {
+   "path": "assets/scenery/plates/foreground.png",
+   "top": 604,
+   "height": 116,
+   "scroll": 1.0,
+   "mirror": false,
+   "w": 7976,
+   "h": 232,
+   "note": "asphalt"
+  }
+ },
+ "sources": [
+  "street_hero.png",
+  "street_hero2.png",
+  "nile_far.jpg"
+ ]
+}

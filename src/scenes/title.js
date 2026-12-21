@@ -1,0 +1,224 @@
+/* ==========================================================================
+   title screen — the original 2005 poster, on a live Imbaba dusk
+   ========================================================================== */
+'use strict';
+
+class TitleScene extends Phaser.Scene {
+  constructor() { super('Title'); }
+
+  create() {
+    applyRS(this);
+    veilIn(this, 420);
+    this.buildBackdrop();
+
+    const best = +(localStorage.getItem('embaba.best') || 0);
+
+    // ---- the original poster, feathered into the scene ------------------
+    const glow = this.add.circle(930, 350, 310, 0xd6a45a, 0.10)
+      .setBlendMode(Phaser.BlendModes.ADD).setDepth(2);
+    this.tweens.add({ targets: glow, alpha: 0.18, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+
+    const poster = this.add.image(930, 350, 'poster').setDepth(3);
+    poster.setScale(566 / (poster.width - 60));
+    poster.setAngle(-0.6);
+    this.tweens.add({ targets: poster, y: 344, duration: 5200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.add.rectangle(930, 350, poster.displayWidth - 26, poster.displayHeight - 26)
+      .setStrokeStyle(1, 0xd6a45a, 0.35).setDepth(3).setAngle(-0.6);
+
+    // ---- the UI column (RTL: starts on the right, runs left) -----------
+    const rx = 592;
+    const kicker = UI.text(this, rx, 104, '٢٠٠٥  ←  ٢٠٢٦',
+      { size: 16, color: T.gold, display: true, originX: 1, alpha: 0 });
+    this.tweens.add({ targets: kicker, alpha: 1, x: 600, duration: 600, delay: 120, ease: T.m.out });
+
+    const title = this.add.text(rx, 112, 'لعبة حرب امبابة', {
+      fontFamily: FONT_DISP, fontSize: '92px', color: T.goldHi, align: 'right', rtl: true,
+      stroke: '#2a1706', strokeThickness: 10
+    }).setOrigin(1, 0).setDepth(4).setShadow(0, 8, '#1a0e02', 22, true, true);
+    title.setAlpha(0);
+    this.tweens.add({ targets: title, alpha: 1, y: 102, duration: 700, delay: 60, ease: T.m.out });
+
+    UI.text(this, rx, 226, 'نفس المدرعة، نفس إمبابة، إحساس جديد',
+      { size: T.f.body, color: '#e6d3b4', originX: 1 }).setDepth(4)
+      .setShadow(0, 2, 'rgba(0,0,0,.85)', 6, false, true);
+
+    // ---- menu ----------------------------------------------------------
+    const items = [
+      { label: 'ابدأ الحرب', sub: 'Enter', act: () => this.startGame() },
+      { label: 'التحكم', act: () => this.showControls() },
+      { label: 'عن اللعبة', act: () => this.showAbout() }
+    ];
+    this.buttons = items.map((it, i) => SC.menuBtn(this, {
+      x: rx - 18, y: 308 + i * 70, w: 348, h: 58,
+      label: it.label, sub: it.sub, primary: i === 0, onClick: it.act
+    }));
+    this.buttons.forEach(b => b.container.setDepth(6));
+    UI.focusGroup(this, this.buttons);
+
+    // best score chip
+    // the best score on a sand tag, not a navy panel
+    const cg = this.add.graphics().setDepth(4);
+    cg.fillStyle(0x000000, 0.42).fillRect(rx - 366 + 5, 522 + 6, 348, 54);
+    cg.fillStyle(0x4a5433, 0.96).fillRect(rx - 366, 522, 348, 54);
+    cg.lineStyle(2, 0x8d7444, 0.9).strokeRect(rx - 366, 522, 348, 54);
+    cg.fillStyle(0x8d7444, 1).fillRect(rx - 366, 522, 7, 54);
+    const chipLabel = UI.text(this, rx - 36, 549, 'أعلى نتيجة', { size: T.f.label, color: '#cdbb9b', originX: 1, depth: 5 });
+    UI.text(this, rx - 36 - chipLabel.width - 18, 549, fmtScore(best),
+      { size: T.f.h2, color: '#f4e2bd', originX: 1, depth: 5 });
+
+    UI.text(this, rx - 18, 596, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف',
+      { size: T.f.caption, color: '#c9b79c', originX: 1 }).setDepth(4)
+      .setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
+
+    // ---- footer --------------------------------------------------------
+    const foot = txt(this, GAME_W - 34, GAME_H - 52,
+      'الموسيقى الأصلية Love Theme — أحمد علي ستوديو ٢٠٠٥ · أرشيف: archive.org/details/7arp-embaba',
+      14, '#6b6357', { originX: 1 }).setDepth(6);
+
+    this.khaya(0, GAME_H - 26, GAME_W, 26);
+    this.khaya(0, 0, GAME_W, 26);
+
+    // ---- sand in the air ----------------------------------------------
+    this.sand = this.add.particles(0, 0, 'spark', {
+      x: { min: -40, max: GAME_W + 40 }, y: { min: 0, max: GAME_H },
+      lifespan: { min: 2600, max: 5200 },
+      speedX: { min: -70, max: -18 }, speedY: { min: -8, max: 12 },
+      scale: { start: 0.42, end: 0.1 }, alpha: { start: 0.32, end: 0 },
+      quantity: 1, frequency: 90, blendMode: 'ADD'
+    }).setDepth(7);
+
+    this.input.keyboard.on('keydown-ESC', () => { if (this._panel) { this._panel.destroy(); this._panel = null; } });
+    this.input.once('pointerdown', () => this.music());
+    this.music();
+  }
+
+  khaya(x, y, w, h) {
+    this.add.tileSprite(x, y, w, h, 'khaya').setOrigin(0).setDepth(8).setAlpha(0.9);
+  }
+
+  buildBackdrop() {
+    // the new streets, not the 2005 backdrop: one of his own plates, panning slowly
+    const pan = this.add.image(0, 0, 'title_pan').setOrigin(0).setDepth(1);
+    pan.setScale(GAME_H / pan.height);
+    const room = Math.max(0, pan.displayWidth - GAME_W);
+    pan.x = -room * 0.5;
+    this.tweens.add({ targets: pan, x: -room, duration: 46000, yoyo: true, repeat: -1,
+      ease: 'Sine.easeInOut' });
+    this.pan = pan;
+
+    // the plates carry their own light: no full-frame bed, the street stays bright
+
+    // readability scrim: the art is busy, so the UI column gets a soft dark bed
+    // the menu column needs a solid bed now that a real street sits behind it
+    // a smooth canvas gradient, not stacked strips (strips band the sky)
+    sideScrimTexture(this, 'scrimTitle', 800, GAME_H, 1.15);
+    this.add.image(0, 0, 'scrimTitle').setOrigin(0).setDepth(4);
+    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0a0806, 0.10).setOrigin(0).setDepth(4);
+
+    this.add.image(0, 0, 'vignette').setOrigin(0).setDepth(9).setDisplaySize(GAME_W, GAME_H);
+    this.add.tileSprite(0, 0, GAME_W, GAME_H, 'grain').setOrigin(0).setDepth(10).setAlpha(0.14);
+  }
+
+  update() {}
+
+  music() {
+    if (this._mus) return;
+    this._mus = true;
+    const snd = this.sound.add('mus_love-theme', { loop: true, volume: 0 });
+    snd.play();
+    this.tweens.add({ targets: snd, volume: 0.30, duration: 2200 });
+    this.game.registry.set('music', snd);
+    if (this.game.registry.get('muted')) snd.setVolume(0);
+  }
+
+  /* --- reusable button ------------------------------------------------ */
+  button(x, y, w, h, label, onClick, primary) {
+    const c = this.add.container(x, y).setDepth(6);
+    const g = this.add.graphics();
+    const draw = (hover) => {
+      g.clear();
+      g.fillStyle(primary ? 0x2a1a0c : 0x14171d, hover ? 0.96 : 0.86);
+      g.fillRoundedRect(-w, -h / 2, w, h, 8);
+      g.lineStyle(hover ? 2 : 1.4, primary ? 0xf0c878 : 0xd6a45a, hover ? 0.95 : 0.45);
+      g.strokeRoundedRect(-w, -h / 2, w, h, 8);
+      if (hover) {
+        g.fillStyle(0xd6a45a, 0.10);
+        g.fillRoundedRect(-w, -h / 2, w, h, 8);
+      }
+      // small arrow on the right edge
+      g.fillStyle(primary ? 0xf0c878 : 0xd6a45a, hover ? 0.95 : 0.4);
+      g.fillTriangle(-14, -7, -14, 7, -4, 0);
+    };
+    draw(false);
+    const t = this.add.text(-24, 0, label, {
+      fontFamily: FONT_UI, fontSize: '25px', color: primary ? '#f7e7c6' : '#d8cbb6',
+      fontStyle: 'bold', rtl: true
+    }).setOrigin(1, 0.5);
+    c.add([g, t]);
+    const zone = this.add.zone(-w / 2, 0, w, h).setInteractive({ useHandCursor: true });
+    c.add(zone);
+    zone.on('pointerover', () => { draw(true); this.sound.play('sfx_buttonup', { volume: 0.25 }); });
+    zone.on('pointerout', () => draw(false));
+    zone.on('pointerdown', () => {
+      this.sound.play('sfx_buttondown', { volume: 0.4 });
+      this.tweens.add({ targets: c, scaleX: 0.97, scaleY: 0.97, duration: 70, yoyo: true });
+      onClick();
+    });
+    return c;
+  }
+
+  panel(title, lines, wide) {
+    if (this._panel) this._panel.destroy();
+    const W = wide || 760, H = 90 + lines.length * 34;
+    const c = this.add.container(GAME_W / 2, GAME_H / 2).setDepth(30);
+    const bg = this.add.rectangle(0, 0, W, H, 0x0d1015, 0.97).setStrokeStyle(1.5, 0xd6a45a, 0.5);
+    c.add(bg);
+    c.add(this.add.tileSprite(0, -H / 2 + 13, W, 26, 'khaya').setOrigin(0.5).setAlpha(0.85));
+    c.add(this.add.text(0, -H / 2 + 52, title, {
+      fontFamily: FONT_DISP, fontSize: '38px', color: '#f0c878', rtl: true
+    }).setOrigin(0.5));
+    lines.forEach((ln, i) => {
+      c.add(this.add.text(W / 2 - 40, -H / 2 + 96 + i * 34, ln, {
+        fontFamily: FONT_UI, fontSize: '19px', color: '#cfc2ad', fontStyle: 'bold', rtl: true, align: 'right'
+      }).setOrigin(1, 0));
+    });
+    const close = this.add.text(-W / 2 + 40, -H / 2 + 52, '×', {
+      fontFamily: FONT_UI, fontSize: '34px', color: '#d6a45a'
+    }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+    close.on('pointerdown', () => { this.sound.play('sfx_buttondown'); c.destroy(); this._panel = null; });
+    c.add(close);
+    c.setScale(0.92).setAlpha(0);
+    this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 220, ease: 'Back.easeOut' });
+    this._panel = c;
+    return c;
+  }
+
+  showControls() {
+    this.panel('التحكم', [
+      'الكيبورد:  A / D  أو  ← / →  لتحريك المدرعة،  مسافة للضرب',
+      'الماوس:  حرّكه عشان تصوّب المدفع، واضغط بالكليك تضرب',
+      'الموبايل:  إصبع شمال يحرّك، إصبع يمين يصوّب ويضرب تلقائي',
+      'P للإيقاف المؤقت · M للصوت · R لإعادة المحاولة'
+    ], 860);
+  }
+
+  showAbout() {
+    this.panel('عن اللعبة', [
+      'الأصل: حرب إمبابة (٢٠٠٥) — أحمد علي ستوديو، مبنية على Heavy Weapon',
+      'كل الصور والأصوات هنا من نسخة الأرشيف الأصلية، من غير أي إعادة رسم',
+      'الحديث في الإحساس: البارالاكس، الإضاءة، الشيك، والحركة',
+      'الجديد: شوارع إمبابة، القهاوي، التكاتك، واليفط — مرسومة بكود',
+      'اتعملت بـ Phaser 3 — فرونت إند بس، مفيش سيرفر'
+    ], 900);
+  }
+
+  startGame() {
+    if (this._starting) return;
+    this._starting = true;
+    this.sound.play('sfx_buttondown');
+    const mus = this.game.registry.get('music');
+    if (mus) this.tweens.add({ targets: mus, volume: 0.06, duration: 700 });
+    veilOut(this, 300);
+    this.time.delayedCall(340, () => this.scene.start('Game'));
+  }
+}

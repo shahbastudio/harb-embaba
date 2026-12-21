@@ -1,0 +1,1301 @@
+/* ==========================================================================
+   the level — one street, one tank, one boss
+   ========================================================================== */
+'use strict';
+
+const ENEMY = {
+  copter: { sheet: 'v_heli', scale: 1.55, hp: 2, score: 100, speed: 190, air: true },
+  bomber: { sheet: 'v_bomber', scale: 1.75, hp: 3, score: 150, speed: 120, air: true },
+  tank:   { sheet: 'enemy_tank', scale: 3.4, hp: 5, score: 200, speed: 62, air: false },
+  jet:    { sheet: 'v_jet', scale: 1.7, hp: 2, score: 130, speed: 420, air: true },
+  // the original's other two ground units (data/craft.xml: TRUCK, DOZER)
+  truck:  { sheet: 'truck', scale: 2.6, hp: 4, score: 150, speed: 74, air: false, groundDy: 46 },
+  dozer:  { sheet: 'dozer', scale: 2.4, hp: 6, score: 0, speed: 104, air: false, groundDy: 44, ram: true }
+};
+
+/* The spawn table follows the original 2005 build's own wave data
+   (data/waves.xml in the archive), not a schedule of our own. The original has
+   ten levels; we have five stages, so each stage takes the roster of the
+   original level at twice its number minus one:
+
+     stage 1 ميدان إمبابة  <- level 1  aircraft only
+     stage 2 الوراق        <- level 3  + Power truck (first ground unit)
+     stage 3 بشتيل         <- level 5  copters, bombers, truck
+     stage 4 العتبة         <- level 7  + T-63 tank
+     stage 5 المنيرة        <- level 9  + bulldozer
+
+   In the original: trucks first appear in level 3, tanks in level 7, dozers in
+   level 9. Nothing ground-based shows up before its original level. */
+
+// stage 1 = the original's level 1: SMALLJET, PROPFIGHTER, BOMBER. Air only.
+const WAVES = [
+  { name: 'الموجة ١ — كوبري إمبابة', spawn: [['jet', 'right', 0], ['jet', 'left', 700],
+      ['bomber', 'right', 1500], ['jet', 'right', 2300], ['bomber', 'left', 3200]] },
+  { name: 'الموجة ٢ — شارع ترعة السواحل', spawn: [['bomber', 'right', 0], ['jet', 'left', 700],
+      ['jet', 'right', 1500], ['bomber', 'right', 2300], ['jet', 'left', 3100],
+      ['bomber', 'left', 3900]] },
+  { name: 'الموجة ٣ — سوق إمبابة', spawn: [['bomber', 'right', 0], ['jet', 'right', 800],
+      ['jet', 'left', 1600], ['bomber', 'left', 2400], ['jet', 'right', 3200]] },
+  { name: 'الموجة ٤ — محطة التروللي', spawn: [['jet', 'right', 0], ['bomber', 'left', 600],
+      ['jet', 'left', 1300], ['jet', 'right', 2000], ['bomber', 'right', 2800],
+      ['jet', 'left', 3600], ['bomber', 'left', 4400]] }
+];
+
+const PATTERNS = {
+  embaba: WAVES,
+  // original level 3: bombers + Power trucks + jets, then copters
+  warraq: [
+    { spawn: [['bomber', 'right', 0], ['truck', 'right', 800], ['jet', 'left', 1600],
+              ['bomber', 'left', 2400], ['truck', 'left', 3200]] },
+    { spawn: [['copter', 'right', 0], ['bomber', 'left', 700], ['copter', 'left', 1400],
+              ['bomber', 'right', 2200], ['copter', 'right', 3000]] },
+    { spawn: [['jet', 'right', 0], ['bomber', 'left', 600], ['jet', 'left', 1300],
+              ['bomber', 'right', 2000], ['jet', 'right', 2800], ['truck', 'left', 3600]] },
+    { spawn: [['copter', 'left', 0], ['jet', 'right', 700], ['truck', 'right', 1400],
+              ['copter', 'right', 2200], ['jet', 'left', 3000], ['bomber', 'right', 3800]] }
+  ],
+  // original level 5: copter waves, heavy bombers, trucks with fighters
+  bashtil: [
+    { spawn: [['copter', 'right', 0], ['copter', 'left', 700], ['copter', 'right', 1400],
+              ['copter', 'left', 2100], ['copter', 'right', 2800]] },
+    { spawn: [['bomber', 'right', 0], ['bomber', 'left', 800], ['copter', 'right', 1600],
+              ['bomber', 'right', 2400], ['copter', 'left', 3200]] },
+    { spawn: [['bomber', 'left', 0], ['copter', 'right', 700], ['jet', 'left', 1400],
+              ['bomber', 'right', 2100], ['copter', 'left', 2900]] },
+    { spawn: [['truck', 'right', 0], ['bomber', 'left', 700], ['jet', 'right', 1400],
+              ['truck', 'left', 2100], ['bomber', 'right', 2900], ['copter', 'left', 3700]] }
+  ],
+  // original level 7: the T-63 tank arrives, with copters and bombers
+  attaba: [
+    { spawn: [['copter', 'right', 0], ['tank', 'right', 800], ['copter', 'left', 1600],
+              ['tank', 'left', 2400], ['copter', 'right', 3200]] },
+    { spawn: [['bomber', 'right', 0], ['jet', 'left', 600], ['jet', 'right', 1300],
+              ['bomber', 'left', 2000], ['jet', 'right', 2700]] },
+    { spawn: [['tank', 'right', 0], ['jet', 'left', 800], ['tank', 'left', 1600],
+              ['copter', 'right', 2400], ['tank', 'right', 3200]] },
+    { spawn: [['copter', 'left', 0], ['bomber', 'right', 700], ['copter', 'right', 1400],
+              ['bomber', 'left', 2100], ['tank', 'left', 2900]] }
+  ],
+  // original level 9: tanks and bulldozers together
+  munira: [
+    { spawn: [['tank', 'right', 0], ['tank', 'left', 800], ['jet', 'right', 1600],
+              ['tank', 'right', 2400]] },
+    { spawn: [['dozer', 'right', 0], ['bomber', 'left', 700], ['tank', 'right', 1400],
+              ['dozer', 'left', 2200], ['bomber', 'right', 3000]] },
+    { spawn: [['jet', 'right', 0], ['copter', 'left', 700], ['copter', 'right', 1400],
+              ['jet', 'left', 2100], ['tank', 'right', 2800]] },
+    { spawn: [['tank', 'right', 0], ['dozer', 'right', 800], ['jet', 'left', 1600],
+              ['bomber', 'right', 2300], ['tank', 'left', 3000], ['dozer', 'left', 3700]] }
+  ]
+};
+
+class GameScene extends Phaser.Scene {
+  constructor() { super('Game'); }
+
+  init(data) {
+    this.levelIndex = (data && data.level) || 0;
+    this.carryScore = (data && data.score) || 0;
+  }
+
+  preload() {
+    // the owner's plates: one layer set per stage, loaded when that stage starts
+    const PS = window.PLATES && window.PLATES.stages;
+    const pid = LEVELS[this.levelIndex].id;
+    if (PS && PS[pid]) {
+      Object.keys(PS[pid].layers).forEach(k => {
+        const L = PS[pid].layers[k];
+        if (!this.textures.exists(L.key)) this.load.image(L.key, L.path);
+      });
+      return;
+    }
+    if (this.levelIndex === 0) return;                 // stage 1 is loaded in Boot
+    const a = LEVELS[this.levelIndex].id;
+    ['sky', 'far', 'blocks', 'street', 'ground', 'foreground', 'overhead'].forEach(k => {
+      if (!this.textures.exists('sc_' + a + '_' + k))
+        this.load.image('sc_' + a + '_' + k, 'assets/scenery/' + a + '/' + k + '.png');
+    });
+  }
+
+  layerKey(layer) {
+    const a = LEVELS[this.levelIndex].id;
+    const raw = (layer === 'street' || layer === 'clutter');
+    if (a === 'embaba') return raw ? 'sc_' + layer : 'm_' + layer;
+    return raw ? 'sc_' + a + '_' + layer : 'm_' + a + '_' + layer;
+  }
+
+  skyKey() {
+    const a = LEVELS[this.levelIndex].id;
+    return a === 'embaba' ? 'sc_sky' : 'sc_' + a + '_sky';
+  }
+
+  create() {
+    applyRS(this);
+    if (this.levelIndex > 0) {
+      const a = LEVELS[this.levelIndex].id;
+      ['far', 'blocks', 'ground', 'foreground', 'overhead'].forEach(k =>
+        mirrorTexture(this, 'm_' + a + '_' + k, 'sc_' + a + '_' + k, 1 / 3));
+    }
+    this.juice = new Juice(this);
+    this.score = this.carryScore || 0; this.kills = 0;
+    this.armor = 5; this.maxArmor = 5;
+    this.combo = 1; this.comboAt = 0;
+    this.waveIndex = -1;
+    this.over = false; this.won = false;
+    this.started = false; this.paused = false;
+    this.boss = null; this.bossKilled = false;
+    this.bossActive = false;
+    this.time0 = 0;
+    this.isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+
+    this.buildWorld();
+    this.buildFx();
+    this.buildPlayer();
+    this.buildGroups();
+    this.setupInput();
+
+    this.scene.launch('Hud');
+    // a veil we own, not a camera fade: the camera fade can stick half-finished
+    // and leave the whole street behind a dark sheet
+    this.cameras.main.resetFX();
+    const veil = this.add.rectangle(0, 0, GAME_W, GAME_H, 0x000000, 1).setOrigin(0).setDepth(999);
+    this.tweens.add({ targets: veil, alpha: 0, duration: 520, ease: 'Quad.easeOut',
+      onComplete: () => veil.destroy() });
+    // belt and braces: a camera fade that stalls would leave a dark sheet on the street
+    this.time.delayedCall(760, () => {
+      this.scene.manager.getScenes(true).forEach(sc => { if (sc.cameras && sc.cameras.main) sc.cameras.main.resetFX(); });
+    });
+    this.events.once('hud:ready', () => this.startIntro());
+    this.time.delayedCall(800, () => this.startIntro());
+
+    // the street bed: the tank engine under everything
+    if (!this.sound.mute) {
+      this.engine = this.sound.add('sfx_diesel', { loop: true, volume: 0 });
+      this.engine.play();
+      this.tweens.add({ targets: this.engine, volume: 0.10, duration: 1500 });
+    }
+    const mus = this.game.registry.get('music');
+    if (mus) this.tweens.add({ targets: mus, volume: 0.16, duration: 900 });
+    this.events.once('shutdown', () => {
+      if (this.engine) { this.engine.stop(); this.engine.destroy(); this.engine = null; }
+      const m = this.game.registry.get('music');
+      if (m) this.tweens.add({ targets: m, volume: 0.30, duration: 700 });
+    });
+  }
+
+  /* ------------------------------------------------------------------ world */
+  buildWorld() {
+    const PS = window.PLATES && window.PLATES.stages;
+    if (PS && PS[LEVELS[this.levelIndex].id]) return this.buildPlateWorld();
+    const TS = 1 / 3;   // the scenery is authored at 3x: 1/3 puts it back at design scale
+
+    this.sky = this.add.image(0, 0, this.skyKey()).setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(0);
+
+    // depth, back to front: river and bridge, the shaabi blocks, the shop row,
+    // the pavement clutter, the asphalt, the near kerb, and the cables overhead
+    this.far = this.add.tileSprite(0, 140, GAME_W, 320, this.layerKey('far')).setOrigin(0).setDepth(1);
+    this.blocks = this.add.tileSprite(0, 170, GAME_W, 460, this.layerKey('blocks')).setOrigin(0).setDepth(2);
+    this.street = this.add.tileSprite(0, 430, GAME_W, 180, this.layerKey('street')).setOrigin(0).setDepth(3);
+    this.ground = this.add.tileSprite(0, 604, GAME_W, 120, this.layerKey('ground')).setOrigin(0).setDepth(5);
+    this.fg = this.add.tileSprite(0, 656, GAME_W, 64, this.layerKey('foreground')).setOrigin(0).setDepth(20);
+    this.ovh = this.add.tileSprite(0, 0, GAME_W, 300, this.layerKey('overhead')).setOrigin(0).setDepth(22);
+
+    // mirrored textures are already at design scale; the raw ones are 3x
+    [['far', this.far], ['blocks', this.blocks], ['street', this.street],
+     ['ground', this.ground], ['foreground', this.fg], ['overhead', this.ovh]].forEach(([name, l]) => {
+      const s = this.layerKey(name).startsWith('m_') ? 1 : TS;
+      l.tileScaleX = s; l.tileScaleY = s;
+    });
+
+    // atmospheric perspective: the further back, the more the haze eats it
+    this.far.setTint(0xe6dcc8);
+    this.blocks.setTint(0xdfcfae);
+    this.ovh.setAlpha(0.96);
+
+    // warm sunlight from the left, laid over everything behind the tank
+    this.sunWash = this.add.image(0, 0, 'sunWash').setOrigin(0).setDisplaySize(GAME_W, GAME_H)
+      .setDepth(12).setAlpha(0.15).setBlendMode(Phaser.BlendModes.ADD);
+
+    this.add.image(0, 0, 'vignette').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(30).setAlpha(0.42);
+    this.grain = this.add.tileSprite(0, 0, GAME_W, GAME_H, 'grain').setOrigin(0).setDepth(31).setAlpha(0.16);
+
+    this.buildWorldExtras();
+  }
+
+  /* the light, the life and the scroll state: shared by both world builders */
+  buildWorldExtras(gradeScale = 1) {
+    // per-stage colour grade: the same street at a different hour
+    const GRADES = {
+      embaba: { col: 0xffb070, a: 0.10 },
+      warraq: { col: 0x8fd0ff, a: 0.10 },
+      bashtil: { col: 0xffd08a, a: 0.12 },
+      attaba: { col: 0xff9a7a, a: 0.11 },
+      munira: { col: 0xffc27a, a: 0.12 }
+    };
+    const grade = GRADES[LEVELS[this.levelIndex].id] || GRADES.embaba;
+    this.add.rectangle(0, 0, GAME_W, GAME_H, grade.col, grade.a * gradeScale)
+      .setOrigin(0).setDepth(11).setBlendMode(Phaser.BlendModes.ADD);
+
+    // life in the background: smoke off the rooftops, birds crossing
+    this.smokePlumes = [];
+    [[260, 300], [700, 286], [1050, 306]].forEach(([x, y]) => {
+      const p = this.add.particles(x, y, 'smoke', {
+        lifespan: { min: 2600, max: 4200 }, speedY: { min: -26, max: -12 }, speedX: { min: -14, max: 14 },
+        scale: { start: 0.16, end: 0.72 }, alpha: { start: 0.18, end: 0 }, frequency: 900, quantity: 1
+      }).setDepth(6);
+      this.smokePlumes.push(p);
+    });
+    this.birds = [];
+    for (let i = 0; i < 3; i++) {
+      const b = this.add.image(rand(0, GAME_W), rand(90, 190), 'bird').setDepth(7).setAlpha(0.55).setScale(rand(0.7, 1.1));
+      this.tweens.add({
+        targets: b, x: GAME_W + 120, duration: rand(26000, 40000), repeat: -1,
+        onRepeat: () => { b.x = -120; b.y = rand(80, 200); },
+        onUpdate: () => { b.y += Math.sin(b.x * 0.01) * 0.25; }
+      });
+      this.birds.push(b);
+    }
+    // a sign lamp that flickers on the shop row
+    this.signLamp = this.add.circle(rand(200, 900), 500, 26, 0xffd08a, 0.10).setDepth(8);
+    this.tweens.add({ targets: this.signLamp, alpha: { from: 0.04, to: 0.18 },
+      duration: 90, yoyo: true, repeat: -1, repeatDelay: 0 });
+    this.time.addEvent({ delay: 3400, loop: true, callback: () => {
+      this.tweens.killTweensOf(this.signLamp);
+      this.tweens.add({ targets: this.signLamp, alpha: 0.02, duration: 120, yoyo: true, repeat: 5 });
+    } });
+
+    this.scroll = 0;
+    this.groundSpeed = 120;
+  }
+
+  /* the owner's own generated plates: five measured bands, the Nile behind the
+     street, the shop row with the real boards painted into the blank panels */
+  buildPlateWorld() {
+    const P = window.PLATES.stages[LEVELS[this.levelIndex].id];
+    const TS = 1 / (P.scale || window.PLATES.scale || 2);
+    const sky = Phaser.Display.Color.HexStringToColor(P.skyColor).color;
+    this.sky = this.add.rectangle(0, 0, GAME_W, GAME_H, sky).setOrigin(0).setDepth(0);
+
+    this.plateLayers = [];
+    if (P.layers.flat) {
+      // one uninterrupted plate: sky, buildings, pavement and road are the same
+      // texture at one scale, so no band can drift against its neighbour
+      const L = P.layers.flat;
+      const t = this.add.tileSprite(0, L.top, GAME_W, L.height, L.key).setOrigin(0).setDepth(1);
+      t.tileScaleX = TS; t.tileScaleY = TS;
+      this.plateLayers.push({ sprite: t, scroll: L.scroll });
+      this.far = this.blocks = this.street = this.ground = this.fg = t;
+    } else {
+      const DEPTH = { far: 1, blocks: 2, street: 3, foreground: 4, ground: 5 };
+      ['far', 'blocks', 'street', 'ground', 'foreground'].forEach(name => {
+        const L = P.layers[name];
+        const t = this.add.tileSprite(0, L.top, GAME_W, L.height, L.key).setOrigin(0).setDepth(DEPTH[name]);
+        t.tileScaleX = TS; t.tileScaleY = TS;
+        this.plateLayers.push({ sprite: t, scroll: L.scroll });
+      });
+      this.far = this.plateLayers[0].sprite;
+      this.blocks = this.plateLayers[1].sprite;
+      this.street = this.plateLayers[2].sprite;
+      this.ground = this.plateLayers[3].sprite;
+      this.fg = this.plateLayers[4].sprite;
+    }
+    this.ovh = null;
+
+    // the plates already carry their own light: only a breath of haze and the lens on top
+    this.sunWash = this.add.image(0, 0, 'sunWash').setOrigin(0).setDisplaySize(GAME_W, GAME_H)
+      .setDepth(12).setAlpha(0.06).setBlendMode(Phaser.BlendModes.ADD);
+    this.add.image(0, 0, 'vignette').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(30).setAlpha(0.30);
+    this.grain = this.add.tileSprite(0, 0, GAME_W, GAME_H, 'grain').setOrigin(0).setDepth(31).setAlpha(0.07);
+
+    this.buildWorldExtras(0.05);
+    // on the bright new road the track dust reads as a veil over the tank:
+    // keep it, but let it sit behind the tank instead of on top of it
+    if (this.fxDust) this.fxDust.setDepth(11);
+  }
+
+  buildFx() {
+    this.fxSpark = this.add.particles(0, 0, 'spark', {
+      lifespan: { min: 260, max: 620 }, speed: { min: 80, max: 420 },
+      scale: { start: 0.85, end: 0 }, alpha: { start: 1, end: 0 },
+      blendMode: 'ADD', emitting: false, gravityY: 420
+    }).setDepth(16);
+    this.fxEmber = this.add.particles(0, 0, 'spark', {
+      lifespan: { min: 600, max: 1400 }, speed: { min: 30, max: 200 },
+      scale: { start: 0.6, end: 0 }, alpha: { start: 0.9, end: 0 },
+      blendMode: 'ADD', emitting: false, gravityY: -60
+    }).setDepth(16);
+    this.fxSmoke = this.add.particles(0, 0, 'smoke', {
+      lifespan: { min: 700, max: 1500 }, speed: { min: 20, max: 130 },
+      scale: { start: 0.7, end: 1.9 }, alpha: { start: 0.42, end: 0 },
+      emitting: false, gravityY: -30
+    }).setDepth(15);
+    this.fxDust = this.add.particles(0, 0, 'dust', {
+      lifespan: { min: 500, max: 1100 }, speed: { min: 10, max: 90 },
+      scale: { start: 0.9, end: 2.2 }, alpha: { start: 0.34, end: 0 },
+      emitting: false, gravityY: -20
+    }).setDepth(14);
+    this.fxDebris = this.add.particles(0, 0, 'bombfrag', {
+      lifespan: { min: 500, max: 900 }, speed: { min: 90, max: 330 },
+      scale: { start: 1.4, end: 0.5 }, alpha: { start: 1, end: 0.2 },
+      rotate: { min: -360, max: 360 }, emitting: false, gravityY: 520
+    }).setDepth(15);
+
+    // ambient sand blowing through the street
+    this.add.particles(0, 0, 'spark', {
+      x: { min: -60, max: GAME_W + 60 }, y: { min: 200, max: DRIVE_Y },
+      lifespan: { min: 2400, max: 5200 }, speedX: { min: -120, max: -40 },
+      speedY: { min: -12, max: 14 }, scale: { start: 0.5, end: 0.12 },
+      alpha: { start: 0.26, end: 0 }, quantity: 1, frequency: 110,
+      blendMode: 'ADD'
+    }).setDepth(13);
+  }
+
+  /* ----------------------------------------------------------------- player */
+  buildPlayer() {
+    const x = 240, y = DRIVE_Y + 4;
+    this.tankRoot = this.add.container(x, y).setDepth(12);
+
+    this.shadow = this.add.image(0, 2, 'tank_shadow').setOrigin(0.5, 0.5)
+      .setScale(ART).setAlpha(0.30);
+    const SP = window.SPRITEPACK;
+    this.hull = this.add.image(0, 0, SP && SP.active ? SP.hull : 'v_tank_hull')
+      .setOrigin(0.5, 1).setScale(ART / 3);
+    this.turret = this.add.image(0, -34 * ART, SP && SP.active ? SP.turret : 'v_tank_turret')
+      .setOrigin(SP && SP.active ? SP.ringFx : 14 / 64, SP && SP.active ? SP.ringFy : 15 / 26)
+      .setScale(ART / 3);
+    this.muzzle = this.add.image(0, 0, 'muzzle', 0).setOrigin(0.5, 0.5)
+      .setScale(ART * 0.8).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    this.tankRoot.add([this.shadow, this.hull, this.turret, this.muzzle]);
+
+    // a thin track shadow under the wheels
+    this.tankX = x; this.tankVX = 0;
+    this.tankSpeed = 330;
+    this.aimX = x + 300; this.aimY = 240;
+    this.fireCooldown = 0;
+    this.weaponTier = 0; this.weaponUntil = 0;
+    this.invuln = 0;
+    this.turretAngle = -Math.PI / 3;
+    this.recoil = 0;
+
+    this.tankHit = this.add.rectangle(x, DRIVE_Y - 40, 96, 62, 0xff0000, 0);
+    this.physics.add.existing(this.tankHit);
+    this.tankHit.body.setAllowGravity(false);
+    this.tankHit.body.moves = false;
+  }
+
+  buildGroups() {
+    this.pBullets = this.physics.add.group();
+    this.eBullets = this.physics.add.group();
+    this.enemies = this.physics.add.group();
+    this.pickups = this.physics.add.group();
+
+    this.physics.add.overlap(this.pBullets, this.enemies, this.onBulletHitEnemy, null, this);
+    this.physics.add.overlap(this.eBullets, this.tankHit, this.onEnemyHitPlayer, null, this);
+    this.physics.add.overlap(this.pickups, this.tankHit, this.onPickup, null, this);
+  }
+
+  /* ------------------------------------------------------------------ input */
+  setupInput() {
+    this.input.addPointer(2);
+    this.cursors = this.input.keyboard.createCursorKeys();
+    this.keyA = this.input.keyboard.addKey('A');
+    this.keyD = this.input.keyboard.addKey('D');
+    this.keyP = this.input.keyboard.addKey('P');
+    this.keyEsc = this.input.keyboard.addKey('ESC');
+    this.keyM = this.input.keyboard.addKey('M');
+    this.keyR = this.input.keyboard.addKey('R');
+
+    this.firing = false;
+    this.stick = { active: false, id: -1, x0: 0, x: 0 };
+
+    this.input.on('pointerdown', (p) => {
+      if (this.isTouch) {
+        if (p.x < GAME_W * 0.45 && !this.stick.active) {
+          this.stick.active = true; this.stick.id = p.id;
+          this.stick.x0 = p.x; this.stick.x = p.x;
+        } else {
+          this.firing = true; this.aimX = p.x; this.aimY = p.y;
+        }
+      } else {
+        this.firing = true; this.aimX = p.x; this.aimY = p.y;
+      }
+    });
+    this.input.on('pointermove', (p) => {
+      if (this.isTouch) {
+        if (this.stick.active && p.id === this.stick.id) this.stick.x = p.x;
+        else if (p.isDown) { this.firing = true; this.aimX = p.x; this.aimY = p.y; }
+      } else { this.aimX = p.x; this.aimY = p.y; }
+    });
+    this.input.on('pointerup', (p) => {
+      if (this.isTouch) {
+        if (p.id === this.stick.id) { this.stick.active = false; this.stick.id = -1; }
+        else this.firing = false;
+      } else this.firing = false;
+    });
+
+    this.keyP.on('down', () => this.togglePause());
+    this.keyEsc.on('down', () => this.togglePause());
+    this.keyM.on('down', () => this.toggleMute());
+    this.keyR.on('down', () => { if (this.over) this.restart(); });
+  }
+
+  togglePause() {
+    if (this.over) return;
+    this.paused = !this.paused;
+    if (this.paused) {
+      this.physics.pause(); this.anims.pauseAll(); this.sound.pauseAll();
+      this.cameras.main.resetFX();          // a frozen damage flash would sit on the pause screen
+    }
+    else { this.physics.resume(); this.anims.resumeAll(); this.sound.resumeAll(); }
+    this.events.emit('hud:pause', this.paused);
+  }
+
+  toggleMute() {
+    const m = !this.sound.mute;
+    this.sound.mute = m;
+    this.game.registry.set('muted', m);
+    this.events.emit('hud:mute', m);
+  }
+
+  /* ---------------------------------------------------------------- update */
+  update(time, delta) {
+    const dt = Math.min(delta, 40) / 1000;
+    if (this.over) { this.updateWorld(dt, 0); return; }
+
+    this.time0 += dt;
+    this.updateWorld(dt, this.tankVX);
+    this.updatePlayer(dt);
+    this.updateEnemies(dt);
+    this.updateHomers(dt);
+    this.updateBoss(dt);
+    this.updateBullets();
+    this.updateCombo(dt);
+  }
+
+  updateWorld(dt, vx) {
+    const spd = this.groundSpeed + vx * 0.55;
+    this.scroll += spd * dt;
+    if (this.plateLayers) {
+      this.plateLayers.forEach(l => { l.sprite.tilePositionX += spd * l.scroll * dt; });
+      this.grain.tilePositionX = (this.grain.tilePositionX + 8 * dt) % 128;
+      return;
+    }
+    this.far.tilePositionX += (spd * 0.16) * dt;
+    this.blocks.tilePositionX += (spd * 0.32) * dt;
+    this.street.tilePositionX += (spd * 0.72) * dt;
+    this.ground.tilePositionX += spd * dt;
+    this.fg.tilePositionX += spd * 1.35 * dt;
+    this.ovh.tilePositionX += spd * 1.9 * dt;
+    this.grain.tilePositionX = (this.grain.tilePositionX + 8 * dt) % 128;
+  }
+
+  updatePlayer(dt) {
+    // ---- movement
+    let vx = 0;
+    if (this.cursors.left.isDown || this.keyA.isDown) vx -= 1;
+    if (this.cursors.right.isDown || this.keyD.isDown) vx += 1;
+    if (this.stick.active) {
+      const d = this.stick.x - this.stick.x0;
+      vx = clamp(d / 70, -1, 1);
+    }
+    this.tankVX = vx;
+    this.tankX = clamp(this.tankX + vx * this.tankSpeed * dt, 80, GAME_W - 80);
+    this.tankRoot.x = this.tankX;
+    this.tankHit.x = this.tankX;
+
+    // lean + a little suspension bounce
+    if (Math.abs(vx) > 0.08) {
+      this.tankRoot.rotation = lerp(this.tankRoot.rotation, vx * 0.035, 0.15);
+      this.tankRoot.y = DRIVE_Y + 4 + Math.sin(this.time0 * 26) * 1.2;
+      if (Math.random() < 0.35) {
+        this.fxDust.emitParticleAt(this.tankX - vx * 42, DRIVE_Y + 2, 1);
+      }
+    } else {
+      this.tankRoot.rotation = lerp(this.tankRoot.rotation, 0, 0.2);
+      this.tankRoot.y = DRIVE_Y + 4 + Math.sin(this.time0 * 3) * 1.0;
+    }
+
+    // ---- aiming: the turret is one sprite, rotated about its ring
+    const px = this.tankX, py = DRIVE_Y - 34 * ART;
+    let ang = Math.atan2(this.aimY - py, this.aimX - px);
+    ang = clamp(ang, -Math.PI * 0.97, -Math.PI * 0.03);
+    this.turretAngle = lerp(this.turretAngle, ang, 0.35);
+
+    this.recoil = lerp(this.recoil, 0, 0.18);
+    const dirX = Math.cos(this.turretAngle), dirY = Math.sin(this.turretAngle);
+    this.turret.setRotation(this.turretAngle);
+    this.turret.x = -dirX * this.recoil;
+    this.turret.y = -34 * ART - dirY * this.recoil;
+
+    // ---- firing
+    if (this.fireCooldown > 0) this.fireCooldown -= dt * 1000;
+    if (this.weaponTier > 0 && this.time0 > this.weaponUntil) {
+      this.weaponTier = 0;
+      this.events.emit('hud:weapon', 0, 0);
+    }
+    if (this.firing && this.fireCooldown <= 0) this.fire();
+
+    if (this.invuln > 0) {
+      this.invuln -= dt;
+      this.tankRoot.alpha = (Math.sin(this.time0 * 40) > 0) ? 0.45 : 1;
+      if (this.invuln <= 0) this.tankRoot.alpha = 1;
+    }
+  }
+
+  muzzlePoint() {
+    const px = this.tankX, py = DRIVE_Y - 34 * ART;
+    const SP = window.SPRITEPACK;
+    const r = SP && SP.active ? SP.muzzlePx : 50 * ART;
+    return {
+      x: px + Math.cos(this.turretAngle) * r,
+      y: py + Math.sin(this.turretAngle) * r
+    };
+  }
+
+  fire() {
+    const m = this.muzzlePoint();
+    const speed = this.weaponTier === 2 ? 1700 : 1250;
+    const cd = this.weaponTier === 1 ? 105 : this.weaponTier === 2 ? 130 : 215;
+    this.fireCooldown = cd;
+
+    const EPS = window.ENEMYPACK;
+    const packShot = EPS && EPS.active;
+    const shot = this.physics.add.image(m.x, m.y, packShot ? EPS.shell : 'shell');
+    shot.setDepth(17);
+    if (!packShot) shot.setBlendMode(Phaser.BlendModes.ADD);
+    shot.setRotation(this.turretAngle);
+    shot.setScale(this.weaponTier === 2 ? 1.5 : 1.1);
+    shot.damage = this.weaponTier === 2 ? 2 : 1;
+    this.pBullets.add(shot);
+    // velocity must be set after the group adopts the body, or the group resets it
+    shot.body.setAllowGravity(false);
+    shot.body.setVelocity(Math.cos(this.turretAngle) * speed, Math.sin(this.turretAngle) * speed);
+    if (packShot) {
+      shot.setFlipX(Math.cos(this.turretAngle) > 0);
+      shot.body.setSize(18, 10);           // same hitbox as the old 28x10 shell
+    }
+    this.time.delayedCall(2200, () => shot.active && shot.destroy());
+
+    // trail
+    this.fxEmber.emitParticleAt(m.x, m.y, 2);
+    this.muzzle.setPosition(m.x, m.y).setRotation(this.turretAngle)
+      .setVisible(true).setAlpha(1).setScale(ART * rand(0.85, 1.15));
+    this.tweens.killTweensOf(this.muzzle);
+    this.tweens.add({ targets: this.muzzle, alpha: 0, duration: 90, onComplete: () => this.muzzle.setVisible(false) });
+    this.recoil = 9;
+    this.juice.shake(0.0022, 70);
+    this.juice.punch(1.004, 60);
+    this.sound.play(this.weaponTier === 2 ? 'sfx_laser' : pick(['sfx_tankfire', 'sfx_tankfire1', 'sfx_tankfire2']),
+      { volume: 0.30, rate: rand(0.94, 1.08) });
+    this.fxSpark.emitParticleAt(m.x, m.y, 3);
+  }
+
+  updateBullets() {
+    // arcade overlap alone tunnels at high bullet speeds on slow frames, so
+    // every shot is also swept along the segment it travelled this frame
+    const segHit = (x0, y0, x1, y1, ox, oy, r) => {
+      const dx = x1 - x0, dy = y1 - y0;
+      const L = dx * dx + dy * dy;
+      let t = L > 0 ? ((ox - x0) * dx + (oy - y0) * dy) / L : 0;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const px = x0 + dx * t, py = y0 + dy * t;
+      return Math.hypot(ox - px, oy - py) <= r;
+    };
+
+    this.pBullets.children.each(b => {
+      if (!b || !b.active) return;
+      const x0 = b.prevX === undefined ? b.x : b.prevX;
+      const y0 = b.prevY === undefined ? b.y : b.prevY;
+      if (b.x < -140 || b.x > GAME_W + 140 || b.y < -140 || b.y > GAME_H + 60) { b.destroy(); return; }
+      let done = false;
+      this.enemies.children.each(e => {
+        if (done || !e || !e.active || e.dead) return;
+        if (segHit(x0, y0, b.x, b.y, e.x, e.y, Math.max(46, e.displayWidth * 0.34))) {
+          done = true;
+          this.onBulletHitEnemy(b, e);
+        }
+      });
+      if (!done && this.boss && this.bossReady) {
+        if (segHit(x0, y0, b.x, b.y, this.boss.x, this.boss.y, 170)) {
+          this.fxSpark.emitParticleAt(b.x, b.y, 5);
+          b.destroy();
+          this.hurtBoss(b.damage || 1);
+          done = true;
+        }
+      }
+      if (b.active) { b.prevX = b.x; b.prevY = b.y; }
+    });
+
+    this.eBullets.children.each(b => {
+      if (!b || !b.active) return;
+      const x0 = b.prevX === undefined ? b.x : b.prevX;
+      const y0 = b.prevY === undefined ? b.y : b.prevY;
+      if (b.x < -200 || b.x > GAME_W + 200 || b.y > GAME_H + 140) { b.destroy(); return; }
+      if (this.invuln <= 0 && !this.over &&
+          segHit(x0, y0, b.x, b.y, this.tankX, DRIVE_Y - 40, 62)) {
+        b.destroy();
+        this.damagePlayer();
+        return;
+      }
+      b.prevX = b.x; b.prevY = b.y;
+    });
+  }
+
+  /* ---------------------------------------------------------------- enemies */
+  spawnEnemy(type, side) {
+    const def = ENEMY[type];
+    const SP = window.SPRITEPACK;
+    const packHeli = SP && SP.active && type === 'copter';
+    const EP = window.ENEMYPACK;
+    const packTank = EP && EP.active && type === 'tank';
+    const sheet = packHeli ? SP.heli
+      : (packTank ? Phaser.Utils.Array.GetRandom(EP.tanks) : def.sheet);
+    const scale = packHeli ? SP.heliScale : def.scale;
+    const fromRight = side === 'right';
+    const x = fromRight ? GAME_W + 160 : -160;
+    const dir = fromRight ? -1 : 1;
+    const y = def.air ? rand(150, 380) : DRIVE_Y - (def.groundDy || 52);
+
+    const e = this.physics.add.sprite(x, y, sheet, 0);
+    e.setDepth(10).setScale(scale / 3);
+    e.body.setAllowGravity(false);
+    e.body.moves = true;
+    e.setFlipX(dir < 0);
+    e.hp = def.hp; e.maxHp = def.hp;
+    e.type = type; e.dir = dir; e.baseY = y;
+    e.t = rand(0, 6); e.fireAt = rand(700, 1600);
+    e.speed = def.speed;
+    this.enemies.add(e);
+
+    // tread/wing animation where the art has frames
+    const m = this.cache.json.get('manifest').sheets[def.sheet];
+    if (packHeli || packTank) return e;
+    if (m && m.frames > 1) {
+      const key = 'anim_' + def.sheet;
+      if (!this.anims.exists(key)) {
+        this.anims.create({
+          key, frames: this.anims.generateFrameNumbers(def.sheet, { start: 0, end: m.frames - 1 }),
+          frameRate: type === 'tank' ? 12 : 16, repeat: -1
+        });
+      }
+      e.play(key);
+    }
+    e.setVelocityX(dir * def.speed);
+
+    if (def.air) {
+      this.tweens.add({
+        targets: e, y: y + rand(-26, 26), duration: rand(1400, 2200),
+        yoyo: true, repeat: -1, ease: 'Sine.easeInOut'
+      });
+    }
+    return e;
+  }
+
+  updateEnemies(dt) {
+    this.enemies.children.iterate((e) => {
+      if (!e || !e.active) return;
+      e.t += dt;
+      const onScreen = e.x > 40 && e.x < GAME_W - 40;
+
+      if (onScreen && !e.dead) {
+        e.fireAt -= dt * 1000;
+        if (e.fireAt <= 0) {
+          e.fireAt = rand(900, 1900);
+          this.enemyFire(e);
+        }
+      }
+      // ground units stop and hold their stretch of street; the dozer keeps
+      // coming, because its whole job is the plow (the original's "war plow")
+      const gdef = ENEMY[e.type];
+      if (gdef && !gdef.air && onScreen && e.type !== 'dozer') {
+        if (!e.holding) { e.holding = true; e.setVelocityX(0); }
+        e.x += Math.sin(e.t * 0.8) * 0.2;
+      }
+      if (e.type === 'dozer' && !e.dead) {
+        const dx = this.tankX - e.x;
+        if (Math.abs(dx) < 78) {
+          this.damagePlayer();
+          this.boom(e.x, e.y - 12, 1.05);
+          this.removeEnemy(e);
+        } else if (Math.abs(dx) < 460) {
+          e.setVelocityX(Math.sign(dx) * gdef.speed);
+          e.setFlipX(dx < 0);
+        }
+      }
+      if (e.x < -320 || e.x > GAME_W + 320) this.removeEnemy(e);
+    });
+  }
+
+  enemyFire(e) {
+    if (e.dead || this.over) return;
+    const px = this.tankX, py = DRIVE_Y - 40;
+    if (e.type === 'tank') {
+      // straight shell along the ground
+      const ang = Math.atan2(py - e.y, px - e.x);
+      this.shootAt(e.x, e.y - 18, ang, 520, 0xff8a3c);
+      this.sound.play('sfx_enemytankgun', { volume: 0.24 });
+      this.fxSmoke.emitParticleAt(e.x, e.y - 18, 2);
+    } else if (e.type === 'truck') {
+      // the original's Power truck: rocket-propelled grenades
+      const ang = Math.atan2(py - e.y, px - e.x);
+      this.shootAt(e.x, e.y - 30, ang, 360, 0xffb060);
+      this.sound.play('sfx_enemyfire', { volume: 0.22, rate: 0.92 });
+      this.fxSmoke.emitParticleAt(e.x, e.y - 30, 2);
+    } else if (e.type === 'dozer') {
+      return;                                  // no gun: it only rams
+    } else if (e.type === 'bomber') {
+      const EBm = window.ENEMYPACK;
+      const b = this.physics.add.image(e.x, e.y + 20, (EBm && EBm.active) ? EBm.bomb : 'v_bomb', 0)
+        .setScale(0.5).setDepth(11);
+      if (EBm && EBm.active) b.setRotation(Math.PI * 0.5);
+      this.eBullets.add(b);
+      b.body.setAllowGravity(true);
+      b.body.setGravityY(420);
+      b.body.setVelocityY(80);
+      b.body.setVelocityX(e.dir * 60);
+      this.time.delayedCall(6000, () => b.active && b.destroy());
+      this.sound.play('sfx_bombfall', { volume: 0.18, rate: rand(0.9, 1.1) });
+    } else if (e.type === 'jet') {
+      const ang = Math.atan2(py - e.y, px - e.x);
+      this.shootAt(e.x, e.y, ang, 700, 0xffd08a);
+      this.sound.play('sfx_enemyfire', { volume: 0.16 });
+    } else {
+      const ang = Math.atan2(py - e.y, px - e.x) + rand(-0.08, 0.08);
+      this.shootAt(e.x, e.y + 8, ang, 430, 0xff6a3c);
+      this.sound.play('sfx_enemyfire', { volume: 0.2, rate: rand(0.9, 1.15) });
+      this.fxSpark.emitParticleAt(e.x, e.y + 8, 2);
+    }
+  }
+
+  shootAt(x, y, ang, speed, tint) {
+    const EP = window.ENEMYPACK;
+    const s = (EP && EP.active)
+      ? this.physics.add.image(x, y, EP.rocket).setDepth(15)
+      : this.physics.add.image(x, y, 'orbShot').setDepth(15).setTint(tint)
+        .setBlendMode(Phaser.BlendModes.ADD);
+    this.eBullets.add(s);
+    s.body.setAllowGravity(false);
+    s.body.setVelocity(Math.cos(ang) * speed, Math.sin(ang) * speed);
+    if (EP && EP.active) { s.setFlipX(Math.cos(ang) > 0); s.body.setSize(18, 12); }
+    this.time.delayedCall(5000, () => s.active && s.destroy());
+    return s;
+  }
+
+  onBulletHitEnemy(bullet, enemy) {
+    if (!bullet.active || !enemy.active || enemy.dead) return;
+    this.fxSpark.emitParticleAt(bullet.x, bullet.y, 6);
+    this.sound.play('sfx_bullethit', { volume: 0.16, rate: rand(0.9, 1.2) });
+    bullet.destroy();
+    this.hurtEnemy(enemy, bullet.damage || 1);
+  }
+
+  hurtEnemy(e, dmg) {
+    e.hp -= dmg;
+    this.flashHit(e);
+    if (e.hp <= 0) this.killEnemy(e);
+  }
+
+  killEnemy(e) {
+    if (e.dead) return;
+    e.dead = true;
+    const def = ENEMY[e.type] || { score: 100 };
+    this.boom(e.x, e.y, e.type === 'tank' ? 1.15 : 0.9);
+    this.addScore(def.score);
+    this.kills++;
+    if (Math.random() < 0.22) this.dropPickup(e.x, e.y);
+    this.removeEnemy(e);
+  }
+
+  removeEnemy(e) {
+    if (!e.active) return;
+    e.active = false;
+    this.tweens.killTweensOf(e);
+    e.destroy();
+  }
+
+  /* -------------------------------------------------------------------- fx */
+  // white flash on impact: tint where the renderer supports it, plus a
+  // scale/alpha punch that reads on every renderer
+  flashHit(obj) {
+    if (!obj) return;
+    if (this.game.renderer.type === Phaser.WEBGL) {
+      obj.setTintFill(0xffffff);
+      this.time.delayedCall(50, () => obj.active && obj.clearTint());
+    }
+    this.tweens.killTweensOf(obj);
+    obj.setScale(obj.scaleX * 1.09);
+    this.tweens.add({ targets: obj, scaleX: obj.scaleX / 1.09, scaleY: obj.scaleY / 1.09, duration: 90, ease: 'Quad.easeOut' });
+  }
+
+  decal(x, y, scale) {
+    if (!this.textures.exists('scorch')) return;
+    const d = this.add.image(x, Math.min(DRIVE_Y + 8, Math.max(520, y)), 'scorch')
+      .setDepth(9).setAlpha(0).setScale((scale || 1) * 0.9);
+    this.tweens.add({ targets: d, alpha: 0.5, duration: 120,
+      onComplete: () => this.tweens.add({ targets: d, alpha: 0, delay: 7000, duration: 2600,
+        onComplete: () => d.destroy() }) });
+  }
+
+  boom(x, y, scale) {
+    scale = scale || 1;
+    this.decal(x, y, scale);
+    const ex = this.add.sprite(x, y, 'explosion', 0).setDepth(18).setScale(scale * 1.15)
+      .setBlendMode(Phaser.BlendModes.NORMAL);
+    ex.play('boom');
+    ex.on('animationcomplete', () => ex.destroy());
+    this.fxSpark.emitParticleAt(x, y, 10);
+    this.fxEmber.emitParticleAt(x, y, 6);
+    this.fxSmoke.emitParticleAt(x, y, 4);
+    this.fxDebris.emitParticleAt(x, y, 5);
+    this.juice.shake(0.006 * scale, 180 * scale);
+    this.sound.play('sfx_smallexplode', { volume: 0.28 * Math.min(1.2, scale), rate: rand(0.9, 1.1) });
+  }
+
+  bigBoom(x, y, scale) {
+    scale = scale || 1.6;
+    const ex = this.add.sprite(x, y, 'explosion', 0).setDepth(19).setScale(scale)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    ex.play('boom');
+    ex.on('animationcomplete', () => ex.destroy());
+    this.fxSpark.emitParticleAt(x, y, 22);
+    this.fxEmber.emitParticleAt(x, y, 14);
+    this.fxSmoke.emitParticleAt(x, y, 10);
+    this.fxDebris.emitParticleAt(x, y, 12);
+    this.juice.shake(0.016, 320);
+    this.juice.flash(0xffd0a0, 0.5, 120);
+    this.sound.play('sfx_bigexplode', { volume: 0.42, rate: rand(0.92, 1.05) });
+  }
+
+  /* --------------------------------------------------------------- scoring */
+  addScore(n) {
+    const now = this.time0;
+    if (now - this.comboAt < 3.2) this.combo = Math.min(5, this.combo + 1);
+    else this.combo = 1;
+    this.comboAt = now;
+    const gained = Math.round(n * this.combo);
+    this.score += gained;
+    this.events.emit('hud:score', this.score, this.combo);
+    return gained;
+  }
+
+  updateCombo(dt) {
+    if (this.combo > 1 && this.time0 - this.comboAt > 3.2) {
+      this.combo = 1;
+      this.events.emit('hud:combo', 1);
+    }
+  }
+
+  /* --------------------------------------------------------------- pickups */
+  dropPickup(x, y) {
+    const kinds = ['armor', 'rapid', 'laser', 'atomic'];
+    const kind = pick(kinds);
+    const p = this.physics.add.image(x, y, 'powerup', kind === 'armor' ? 0 : kind === 'rapid' ? 1 : kind === 'laser' ? 2 : 3)
+      .setDepth(13).setScale(2);
+    p.kind = kind;
+    this.pickups.add(p);
+    p.body.setAllowGravity(false);
+    p.body.setVelocity(rand(-40, 40), -90);
+    this.tweens.add({ targets: p, angle: 360, duration: 2200, repeat: -1 });
+    // float down to the ground line and wait
+    this.time.delayedCall(1400, () => {
+      if (!p.active) return;
+      this.tweens.add({ targets: p, y: DRIVE_Y - 40, duration: 700, ease: 'Quad.easeOut' });
+      p.body.setVelocity(0, 0);
+    });
+    this.time.delayedCall(9000, () => { if (p.active) { this.fxSmoke.emitParticleAt(p.x, p.y, 3); p.destroy(); } });
+  }
+
+  onPickup(pickup, tank) {
+    if (!pickup.active) return;
+    const kind = pickup.kind;
+    pickup.destroy();
+    if (kind === 'armor') {
+      this.armor = Math.min(this.maxArmor + 1, this.armor + 1);
+      this.events.emit('hud:armor', this.armor);
+      this.sound.play('sfx_upgrade', { volume: 0.4 });
+    } else if (kind === 'rapid') {
+      this.setWeapon(1, 15000);
+      this.sound.play('sfx_powerup', { volume: 0.4 });
+    } else if (kind === 'laser') {
+      this.setWeapon(2, 14000);
+      this.sound.play('sfx_megalaser_start', { volume: 0.4 });
+      this.voice('megalaser');
+    } else if (kind === 'atomic') {
+      this.atomic();
+    }
+  }
+
+  setWeapon(tier, ms) {
+    this.weaponTier = tier;
+    this.weaponUntil = this.time0 + ms / 1000;
+    this.events.emit('hud:weapon', tier, ms);
+  }
+
+  atomic() {
+    this.voice('atomictank');
+    this.juice.flash(0xffffff, 0.9, 420);
+    this.juice.shake(0.02, 600);
+    this.sound.play('sfx_nukeblast', { volume: 0.6 });
+    this.cameras.main.zoomTo(1.06, 260, 'Quad.easeOut', true, (cam, p) => {
+      if (p === 1) cam.zoomTo(1, 420, 'Quad.easeIn');
+    });
+    const x = this.tankX, y = DRIVE_Y - 90;
+    const ring = this.add.circle(x, y, 20, 0xffe0b0, 0.9).setDepth(25).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({
+      targets: ring, radius: 900, alpha: 0, duration: 700, ease: 'Cubic.easeOut',
+      onUpdate: () => ring.setRadius(ring.radius), onComplete: () => ring.destroy()
+    });
+    this.time.delayedCall(120, () => {
+      this.enemies.children.each(e => {
+        if (e && e.active) { this.addScore(50); this.boom(e.x, e.y, 1); this.removeEnemy(e); }
+      });
+      this.eBullets.clear(true, true);
+      if (this.boss) this.hurtBoss(8);
+    });
+  }
+
+  /* ------------------------------------------------------------ wave logic */
+  startIntro() {
+    if (this.started) return;
+    this.started = true;
+    const L = LEVELS[this.levelIndex];
+    this.events.emit('hud:wave', L.name + ' — ' + L.sub, true);
+    this.voice('getready');
+    this.time.delayedCall(2200, () => this.voice('prepare'));
+    this.time.delayedCall(3600, () => this.nextWave());
+  }
+
+  nextWave() {
+    this.waveIndex++;
+    const waves = PATTERNS[LEVELS[this.levelIndex].id] || WAVES;
+    if (this.waveIndex >= waves.length) { this.startBoss(); return; }
+    const w = waves[this.waveIndex];
+    const stage = LEVELS[this.levelIndex];
+    const nm = (stage.waves && stage.waves[this.waveIndex]) || w.name;
+    this.events.emit('hud:wave',
+      this.waveIndex === 0 ? 'الموجة ١ — ' + stage.name : nm, false);
+    w.spawn.forEach(([type, side, at]) => {
+      this.time.delayedCall(at, () => { if (!this.over) this.spawnEnemy(type, side); });
+    });
+    this.waveEndAt = this.time.now + 999999;
+    this.waveDone = false;
+    // wait until the street is clear
+    this.time.delayedCall(w.spawn[w.spawn.length - 1][2] + 2600, () => { this.checkWaveClear(); });
+  }
+
+  checkWaveClear() {
+    if (this.over || this.bossActive) return;
+    const alive = this.enemies.countActive(true);
+    if (alive > 0) { this.time.delayedCall(400, () => this.checkWaveClear()); return; }
+    this.time.delayedCall(500, () => {
+      if (this.over || this.bossActive) return;
+      if (this.enemies.countActive(true) > 0) { this.checkWaveClear(); return; }
+      this.nextWave();
+    });
+  }
+
+  /* ------------------------------------------------------------------ boss */
+  startBoss() {
+    this.bossActive = true;
+    this.events.emit('hud:bossbanner');
+    this.voice('danger');
+    this.cameras.main.shake(700, 0.004);
+
+    const bx = GAME_W + 380;
+    this.boss = this.add.container(bx, 258).setDepth(11);
+    // the ORIGINAL 2005 boss hull (Images/FinalBoss/body1), colour-restyled only:
+    // same silhouette, same star, same dome. Native 360x234, drawn at ~1.02x.
+    const BS = 0.92;
+    const EB = window.ENEMYPACK;
+    const packBoss = EB && EB.active;
+    this.bossHull = this.add.image(0, 0, packBoss ? EB.boss : 'art_boss').setScale(BS).setOrigin(0.5);
+    this.bossShadow = this.add.ellipse(0, packBoss ? 104 : 132, 300, 44, 0x1a1108, 0.22);
+    this.boss.add([this.bossShadow, this.bossHull]);
+    this.bossBlades = null;
+    this.bossTurret = null;
+
+    this.bossHP = 100; this.bossMaxHP = 100;
+    this.bossPhase = 1;
+    this.bossFireAt = 1400;
+    this.bossHoverY = 258;
+    this.events.emit('hud:boss', 1, this.bossHP, this.bossMaxHP);
+
+    this.tweens.add({
+      targets: this.boss, x: 880, duration: 2400, ease: 'Cubic.easeOut',
+      onComplete: () => { this.bossReady = true; }
+    });
+
+    this.bossHit = this.add.rectangle(880, 268, 320, 200, 0xff0000, 0);
+    this.physics.add.existing(this.bossHit);
+    this.bossHit.body.setAllowGravity(false);
+    this.bossHit.body.moves = false;
+    this.physics.add.overlap(this.pBullets, this.bossHit, (b) => {
+      if (!b.active || !this.boss) return;
+      this.fxSpark.emitParticleAt(b.x, b.y, 5);
+      b.destroy();
+      this.hurtBoss(b.damage || 1);
+    });
+    this.physics.add.overlap(this.tankHit, this.bossHit, () => {
+      if (this.invuln <= 0) this.damagePlayer();
+    });
+  }
+
+  updateBoss(dt) {
+    if (!this.boss) return;
+    const b = this.boss;
+    b.y = this.bossHoverY + Math.sin(this.time0 * 1.1) * 14;
+    this.bossHit.x = b.x; this.bossHit.y = b.y + 10;
+    // rotor spins
+    if (this.bossBlades) this.bossBlades.rotation += dt * 22;
+
+    if (!this.bossReady || this.over) return;
+    this.bossFireAt -= dt * 1000;
+    if (this.bossFireAt <= 0) {
+      this.bossAttack();
+      this.bossFireAt = this.bossPhase === 1 ? 1500 : this.bossPhase === 2 ? 1050 : 780;
+    }
+  }
+
+  /* The original's level-1 boss is the Twinblade, listed in data/bosses.xml as
+     "ENERGY CANNON / HOMING MISSILES", so those two are its attacks. */
+  bossAttack() {
+    const r = Math.random();
+    if (r < 0.34) { this.bossLaser(); return; }
+    if (r < 0.64) { this.bossMissiles(); return; }
+    const b = this.boss;
+    const px = this.tankX, py = DRIVE_Y - 40;
+    const base = Math.atan2(py - (b.y + 62), px - b.x);
+    const n = this.bossPhase >= 2 ? 3 : 2;
+    for (let i = 0; i < n; i++) {
+      this.time.delayedCall(i * 130, () => {
+        if (!this.boss || this.over) return;
+        this.shootAt(b.x + rand(-40, 40), b.y + 70, base + rand(-0.09, 0.09), 560, 0xff5a2c);
+        this.sound.play('sfx_bosslaser', { volume: 0.18, rate: rand(0.95, 1.1) });
+      });
+    }
+    this.fxSpark.emitParticleAt(b.x, b.y + 70, 5);
+
+    if (Math.random() < 0.6) {
+      const EBb = window.ENEMYPACK;
+      const bomb = this.physics.add.image(b.x + rand(-90, 90), b.y + 90,
+        (EBb && EBb.active) ? EBb.bomb : 'v_bomb', 0).setScale(0.56).setDepth(11);
+      if (EBb && EBb.active) bomb.setRotation(Math.PI * 0.5);
+      this.eBullets.add(bomb);
+      bomb.body.setAllowGravity(true); bomb.body.setGravityY(380);
+      bomb.body.setVelocityY(60);
+      this.time.delayedCall(6000, () => bomb.active && bomb.destroy());
+      this.sound.play('sfx_bombfall', { volume: 0.2 });
+    }
+  }
+
+  /* telegraphed energy cannon: a charge at the chin gun, then a beam to the
+     tank. The beam lands where he aimed, so moving out of the line dodges it. */
+  bossLaser() {
+    if (!this.boss || this.over) return;
+    const b = this.boss;
+    const ox = b.x - 62, oy = b.y + 30;
+    const tx = this.tankX, ty = DRIVE_Y - 44;
+    const ang = Math.atan2(ty - oy, tx - ox);
+    const len = Math.hypot(tx - ox, ty - oy);
+
+    this.sound.play('sfx_boltcharge', { volume: 0.34 });
+    const charge = this.add.circle(ox, oy, 5, 0xfff2b0, 0.9).setDepth(16);
+    this.tweens.add({ targets: charge, radius: 24, alpha: 0.4, duration: 640, ease: 'Quad.easeIn' });
+    this.fxSpark.emitParticleAt(ox, oy, 3);
+
+    this.time.delayedCall(660, () => {
+      this.tweens.killTweensOf(charge);
+      if (charge.active) charge.destroy();
+      if (!this.boss || this.over) return;
+      const cx = ox + Math.cos(ang) * len / 2, cy = oy + Math.sin(ang) * len / 2;
+      const glow = this.add.rectangle(cx, cy, len, 36, 0xffd75e, 0.26).setRotation(ang).setDepth(15);
+      const beam = this.add.rectangle(cx, cy, len, 14, 0xffe98a, 0.95).setRotation(ang).setDepth(16);
+      const core = this.add.rectangle(cx, cy, len, 5, 0xffffff, 1).setRotation(ang).setDepth(17);
+      const hit = this.add.circle(tx, ty, 16, 0xfff6c0, 0.85).setDepth(17);
+      this.tweens.add({ targets: hit, radius: 44, alpha: 0, duration: 420, ease: 'Quad.easeOut',
+        onComplete: () => hit.destroy() });
+      this.sound.play('sfx_bosslaser', { volume: 0.42 });
+      this.juice.shake(0.011, 280);
+      this.juice.flash(0xfff0b0, 0.16, 120);
+      this.fxSpark.emitParticleAt(tx, ty, 14);
+      this.fxSmoke.emitParticleAt(tx, ty, 4);
+      if (Math.abs(this.tankX - tx) < 62) this.damagePlayer();
+      this.tweens.add({
+        targets: [glow, beam, core], alpha: 0, duration: 320, delay: 150,
+        onComplete: () => { glow.destroy(); beam.destroy(); core.destroy(); }
+      });
+    });
+  }
+
+  /* homing missiles: they chase the tank, and a hard turn can shake them off */
+  bossMissiles() {
+    if (!this.boss || this.over) return;
+    const b = this.boss;
+    const n = this.bossPhase >= 2 ? 3 : 2;
+    const EP = window.ENEMYPACK;
+    for (let i = 0; i < n; i++) {
+      this.time.delayedCall(i * 180, () => {
+        if (!this.boss || this.over) return;
+        const m = this.physics.add.image(b.x + rand(-34, 34), b.y + 56,
+          (EP && EP.active) ? EP.missile : 'orbShot').setDepth(15);
+        m.homing = true; m.speed = this.bossPhase >= 2 ? 300 : 250;
+        this.eBullets.add(m);
+        m.body.setAllowGravity(false);
+        if (EP && EP.active) m.body.setSize(22, 14);
+        const a0 = Math.atan2((DRIVE_Y - 40) - m.y, this.tankX - m.x) + rand(-0.8, 0.8);
+        m.body.setVelocity(Math.cos(a0) * m.speed, Math.sin(a0) * m.speed);
+        m.setRotation(a0 + Math.PI);
+        this.sound.play('sfx_missile', { volume: 0.24, rate: rand(0.95, 1.12) });
+      });
+    }
+    this.fxSmoke.emitParticleAt(b.x, b.y + 60, 4);
+  }
+
+  updateHomers(dt) {
+    this.eBullets.children.iterate((m) => {
+      if (!m || !m.active || !m.homing || !m.body) return;
+      const want = Math.atan2((DRIVE_Y - 44) - m.y, this.tankX - m.x);
+      const cur = Math.atan2(m.body.velocity.y, m.body.velocity.x);
+      const d = Phaser.Math.Angle.Wrap(want - cur);
+      const turn = Math.min(Math.abs(d), dt * 2.2) * Math.sign(d);
+      const a = cur + turn;
+      m.body.setVelocity(Math.cos(a) * m.speed, Math.sin(a) * m.speed);
+      m.setRotation(a + Math.PI);
+    });
+  }
+
+  hurtBoss(dmg) {
+    if (!this.boss) return;
+    this.bossHP = Math.max(0, this.bossHP - dmg);
+    this.events.emit('hud:boss', 1, this.bossHP, this.bossMaxHP);
+    this.flashHit(this.bossHull);
+    if (this.bossPhase === 1 && this.bossHP <= 65) {
+      this.bossPhase = 2;
+      this.bossHoverY = 238;
+      this.voice('danger');
+      this.spawnEnemy('copter', 'right');
+      this.spawnEnemy('copter', 'left');
+    }
+    if (this.bossPhase === 2 && this.bossHP <= 28) {
+      this.bossPhase = 3;
+      this.bossHoverY = 218;
+      this.juice.slowMo(0.45, 700, 500);
+      this.juice.flash(0xffd0a0, 0.4, 300);
+      this.sound.play('sfx_alert', { volume: 0.4 });
+    }
+    if (this.bossHP <= 0) this.killBoss();
+  }
+
+  killBoss() {
+    if (this.bossKilled) return;
+    this.bossKilled = true;
+    this.juice.slowMo(0.22, 1500, 900);
+    this.juice.flash(0xffffff, 0.8, 500);
+    this.cameras.main.shake(1200, 0.012);
+    this.sound.play('sfx_bosscopter', { volume: 0.5 });
+    this.events.emit('hud:boss', 0, 0, this.bossMaxHP);
+
+    const b = this.boss;
+    for (let i = 0; i < 12; i++) {
+      this.time.delayedCall(120 + i * 130, () => {
+        if (!b) return;
+        const x = b.x + rand(-190, 190), y = b.y + rand(-90, 90);
+        this.bigBoom(x, y, rand(1.2, 2.1));
+        if (i === 11) {
+          this.bigBoom(b.x, b.y, 3);
+          this.tweens.add({ targets: b, alpha: 0, y: b.y + 40, angle: 8, duration: 500 });
+          this.time.delayedCall(700, () => { if (b) b.destroy(); this.boss = null; this.winLevel(); });
+        }
+      });
+    }
+    this.addScore(5000);
+  }
+
+  /* ------------------------------------------------------------- damage/end */
+  onEnemyHitPlayer(bullet, tank) {
+    if (!bullet.active) return;
+    bullet.destroy();
+    this.damagePlayer();
+  }
+
+  damagePlayer() {
+    if (this.invuln > 0 || this.over) return;
+    this.armor--;
+    this.events.emit('hud:armor', this.armor);
+    this.invuln = 1.4;
+    this.juice.shake(0.014, 320);
+    this.juice.flash(0xff2a1a, 0.45, 220);
+    this.juice.hitStop(70);
+    this.fxSpark.emitParticleAt(this.tankX, DRIVE_Y - 50, 14);
+    this.fxSmoke.emitParticleAt(this.tankX, DRIVE_Y - 50, 6);
+    this.sound.play('sfx_bullethit', { volume: 0.35 });
+    this.sound.play('sfx_shielddown', { volume: 0.3 });
+    if (this.armor <= 0) this.gameOver();
+  }
+
+  gameOver() {
+    if (this.over) return;
+    this.over = true;
+    this.firing = false;
+    this.voice('gameover');
+    this.juice.slowMo(0.3, 900, 800);
+    this.bigBoom(this.tankX, DRIVE_Y - 60, 2.2);
+    this.tankRoot.setVisible(false);
+    this.time.delayedCall(1700, () => this.endScene(false));
+  }
+
+  winLevel() {
+    if (this.over) return;
+    this.over = true; this.won = true;
+    this.firing = false;
+    this.juice.restoreTime();
+    const next = this.levelIndex + 1;
+    if (next >= LEVELS.length) {
+      this.voice('levelcomplete');
+      this.time.delayedCall(1500, () => this.endScene(true));
+      return;
+    }
+    this.voice('levelcomplete');
+    this.nextLevel = next;
+    this.events.emit('hud:stageclear', {
+      name: LEVELS[this.levelIndex].name,
+      next: LEVELS[next].name,
+      score: this.score,
+      kills: this.kills
+    });
+    // if the player does not press the button, carry on by itself
+    this.autoNext = this.time.delayedCall(8000, () => this.advanceStage());
+  }
+
+  advanceStage() {
+    if (this.advancing || !this.nextLevel) return;
+    this.advancing = true;
+    if (this.autoNext) { this.autoNext.remove(false); this.autoNext = null; }
+    const next = this.nextLevel;
+    this.cameras.main.fadeOut(420, 8, 6, 4);
+    this.time.delayedCall(460, () => {
+      this.scene.stop('Hud');
+      this.scene.restart({ level: next, score: this.score });
+    });
+  }
+
+  endScene(won) {
+    const best = +(localStorage.getItem('embaba.best') || 0);
+    const isBest = won && this.score > best;   // a record stamp is for a win only
+    if (this.score > best) localStorage.setItem('embaba.best', String(this.score));
+    this.scene.stop('Hud');
+    this.scene.start('End', {
+      won, score: this.score, best: Math.max(best, this.score),
+      isBest, kills: this.kills, time: this.time0
+    });
+  }
+
+  restart() {
+    this.scene.stop('Hud');
+    this.scene.restart();
+  }
+
+  voice(key) {
+    if (this.sound.mute) return;
+    this.sound.play('v_' + key, { volume: 0.85 });
+  }
+}

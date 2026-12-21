@@ -1,0 +1,126 @@
+/* لعبة حرب امبابة — browser remake ------------------------------------- */
+
+/* display: Lalezar (Cairo sign-painter). UI: Almarai (clean Arabic). */
+@font-face{
+  font-family:'Almarai'; font-style:normal; font-weight:400; font-display:block;
+  src:url('../assets/fonts/almarai-400-arabic.woff2') format('woff2');
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC,U+20AA,U+2000-206F,U+00A0;
+}
+@font-face{
+  font-family:'Almarai'; font-style:normal; font-weight:400; font-display:block;
+  src:url('../assets/fonts/almarai-400-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212;
+}
+@font-face{
+  font-family:'Almarai'; font-style:normal; font-weight:700; font-display:block;
+  src:url('../assets/fonts/almarai-700-arabic.woff2') format('woff2');
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC,U+20AA,U+2000-206F,U+00A0;
+}
+@font-face{
+  font-family:'Almarai'; font-style:normal; font-weight:700; font-display:block;
+  src:url('../assets/fonts/almarai-700-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212;
+}
+@font-face{
+  font-family:'Almarai'; font-style:normal; font-weight:800; font-display:block;
+  src:url('../assets/fonts/almarai-800-arabic.woff2') format('woff2');
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC,U+20AA,U+2000-206F,U+00A0;
+}
+@font-face{
+  font-family:'Almarai'; font-style:normal; font-weight:800; font-display:block;
+  src:url('../assets/fonts/almarai-800-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212;
+}
+@font-face{
+  font-family:'Lalezar'; font-style:normal; font-weight:400; font-display:block;
+  src:url('../assets/fonts/lalezar-400-arabic.woff2') format('woff2');
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC,U+20AA,U+2000-206F,U+00A0;
+}
+@font-face{
+  font-family:'Lalezar'; font-style:normal; font-weight:400; font-display:block;
+  src:url('../assets/fonts/lalezar-400-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212;
+}
+
+@font-face{
+  font-family:'Cairo'; font-style:normal; font-weight:400; font-display:block;
+  src:url('../assets/fonts/cairo-400-arabic.woff2') format('woff2');
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC,U+20AA,U+2000-206F,U+00A0;
+}
+@font-face{
+  font-family:'Cairo'; font-style:normal; font-weight:400; font-display:block;
+  src:url('../assets/fonts/cairo-400-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215;
+}
+@font-face{
+  font-family:'Cairo'; font-style:normal; font-weight:700; font-display:block;
+  src:url('../assets/fonts/cairo-700-arabic.woff2') format('woff2');
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC,U+20AA,U+2000-206F,U+00A0;
+}
+@font-face{
+  font-family:'Cairo'; font-style:normal; font-weight:700; font-display:block;
+  src:url('../assets/fonts/cairo-700-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215;
+}
+@font-face{
+  font-family:'Cairo'; font-style:normal; font-weight:900; font-display:block;
+  src:url('../assets/fonts/cairo-900-arabic.woff2') format('woff2');
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC,U+20AA,U+2000-206F,U+00A0;
+}
+@font-face{
+  font-family:'Cairo'; font-style:normal; font-weight:900; font-display:block;
+  src:url('../assets/fonts/cairo-900-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215;
+}
+@font-face{
+  font-family:'Rakkas'; font-style:normal; font-weight:400; font-display:block;
+  src:url('../assets/fonts/rakkas-arabic.woff2') format('woff2');
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC,U+20AA,U+2000-206F,U+00A0;
+}
+@font-face{
+  font-family:'Rakkas'; font-style:normal; font-weight:400; font-display:block;
+  src:url('../assets/fonts/rakkas-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{
+  height:100%;background:#07080c;overflow:hidden;
+  font-family:'Almarai','Cairo',system-ui,sans-serif;color:#f4e6cf;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  touch-action:none;overscroll-behavior:none;
+}
+#stage{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(circle at 50% 40%,#1a1610 0%,#0a0b0f 70%);
+}
+#game{position:absolute;inset:0;direction:ltr}
+/* centre the canvas ourselves: Phaser's auto-margins drift inside an RTL page */
+#game canvas{
+  display:block;position:absolute;left:50%;top:50%;
+  transform:translate(-50%,-50%);
+  margin:0!important;border-radius:6px;
+  box-shadow:0 0 0 1px rgba(214,164,90,.28),0 24px 80px rgba(0,0,0,.85);
+}
+#splash{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:10px;
+  background:#0a0b0f;transition:opacity .45s ease;z-index:5;
+}
+#splash.gone{opacity:0;pointer-events:none}
+.splash-title{font-family:'Lalezar','Rakkas',serif;font-size:clamp(38px,9vw,92px);color:#e8b25c;
+  text-shadow:0 0 40px rgba(232,178,92,.35),0 4px 0 #4a2f12}
+.splash-sub{font-size:clamp(12px,2.4vw,16px);color:#9b8f7c;letter-spacing:.02em}
+#rotate-hint{display:none}
+@media (max-width:900px) and (orientation:portrait){
+  #rotate-hint{
+    display:flex;position:absolute;bottom:14px;left:0;right:0;
+    align-items:center;justify-content:center;gap:10px;
+    font-size:13px;color:#8c8172;z-index:6;text-align:center;
+  }
+  #rotate-hint span{font-size:11px;color:#6b6357}
+  .rot-ico{font-size:22px;color:#d6a45a;animation:spin 3.5s linear infinite}
+}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
