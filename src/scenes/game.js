@@ -129,6 +129,7 @@ class GameScene extends Phaser.Scene {
   }
 
   create() {
+    this.ensureBoomAnim();
     applyRS(this);
     if (this.levelIndex > 0) {
       const a = LEVELS[this.levelIndex].id;
@@ -484,9 +485,34 @@ class GameScene extends Phaser.Scene {
     });
 
     this.keyP.on('down', () => this.togglePause());
-    this.keyEsc.on('down', () => this.togglePause());
+    this.keyF = this.input.keyboard.addKey('F');
+    this.keyF.on('down', () => this.toggleFullscreen());
+    // Esc leaves fullscreen first; only when we are not fullscreen does it pause
+    this.keyEsc.on('down', () => {
+      if (this.scale.isFullscreen) this.toggleFullscreen(false);
+      else this.togglePause();
+    });
+    this.scale.on('enterfullscreen', () => this.events.emit('hud:fullscreen', true));
+    this.scale.on('leavefullscreen', () => this.events.emit('hud:fullscreen', false));
     this.keyM.on('down', () => this.toggleMute());
     this.keyR.on('down', () => { if (this.over) this.restart(); });
+  }
+
+  /* full screen: the canvas fills the display, Esc (or the same button) comes back */
+  toggleFullscreen(force) {
+    const s = this.scale;
+    const want = (force === undefined) ? !s.isFullscreen : !!force;
+    try {
+      if (want && !s.isFullscreen) {
+        const req = s.startFullscreen();
+        if (req && req.catch) req.catch(() => this.events.emit('hud:fullscreen', false));
+      } else if (!want && s.isFullscreen) {
+        s.stopFullscreen();
+      }
+    } catch (e) {
+      // iOS Safari has no element fullscreen: the game stays in the window
+    }
+    this.events.emit('hud:fullscreen', s.isFullscreen);
   }
 
   togglePause() {
@@ -906,13 +932,41 @@ class GameScene extends Phaser.Scene {
         onComplete: () => d.destroy() }) });
   }
 
+  /* The 'boom' anim is declared in Boot, but the sheet only arrives with the
+     level, so it was created empty and every play() threw. Rebuild it on demand
+     and never let a missing animation take the scene down mid-fight. */
+  ensureBoomAnim() {
+    const a = this.anims.get('boom');
+    if (a && a.frames && a.frames.length) return true;
+    if (a) this.anims.remove('boom');
+    if (!this.textures.exists('explosion')) return false;
+    const total = this.textures.get('explosion').frameTotal - 1; // minus __BASE
+    if (total < 1) return false;
+    try {
+      this.anims.create({
+        key: 'boom',
+        frames: this.anims.generateFrameNumbers('explosion', { start: 0, end: total - 1 }),
+        frameRate: 34, repeat: 0
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  playBoom(ex) {
+    try {
+      if (this.ensureBoomAnim()) { ex.play('boom'); return true; }
+    } catch (e) { /* fall through to the tween below */ }
+    this.tweens.add({ targets: ex, alpha: 0, scaleX: ex.scaleX * 1.4, scaleY: ex.scaleY * 1.4,
+      duration: 260, ease: 'Quad.easeOut', onComplete: () => ex.destroy() });
+    return false;
+  }
+
   boom(x, y, scale) {
     scale = scale || 1;
     this.decal(x, y, scale);
     const ex = this.add.sprite(x, y, 'explosion', 0).setDepth(18).setScale(scale * 1.15)
       .setBlendMode(Phaser.BlendModes.NORMAL);
-    ex.play('boom');
-    ex.on('animationcomplete', () => ex.destroy());
+    if (this.playBoom(ex)) ex.on('animationcomplete', () => ex.destroy());
     this.fxSpark.emitParticleAt(x, y, 10);
     this.fxEmber.emitParticleAt(x, y, 6);
     this.fxSmoke.emitParticleAt(x, y, 4);
@@ -925,8 +979,7 @@ class GameScene extends Phaser.Scene {
     scale = scale || 1.6;
     const ex = this.add.sprite(x, y, 'explosion', 0).setDepth(19).setScale(scale)
       .setBlendMode(Phaser.BlendModes.ADD);
-    ex.play('boom');
-    ex.on('animationcomplete', () => ex.destroy());
+    if (this.playBoom(ex)) ex.on('animationcomplete', () => ex.destroy());
     this.fxSpark.emitParticleAt(x, y, 22);
     this.fxEmber.emitParticleAt(x, y, 14);
     this.fxSmoke.emitParticleAt(x, y, 10);

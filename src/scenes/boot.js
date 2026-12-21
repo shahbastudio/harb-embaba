@@ -333,7 +333,8 @@ class PreloadScene extends Phaser.Scene {
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(W / 2, W / 2, W / 2, 0, Math.PI * 2); ctx.fill();
     });
-    if (!this.anims.exists('boom')) {
+    if (!this.anims.exists('boom') && this.textures.exists('explosion') &&
+        this.textures.get('explosion').frameTotal > 1) {
       this.anims.create({
         key: 'boom',
         frames: this.anims.generateFrameNumbers('explosion', { start: 0, end: 19 }),

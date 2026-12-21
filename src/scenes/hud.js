@@ -71,12 +71,30 @@ class HudScene extends Phaser.Scene {
     // on a phone the canvas is only ~390 css px tall, so the thumb targets grow
     const small = (window.innerHeight || 900) < 560;
     this.icoR = small ? 27 : 20;
-    this.icoGap = small ? 68 : 52;
+    this.icoGap = small ? 88 : 96;
     const icoY = small ? 34 : 26;
-    this.iconBtn(GAME_W / 2 - this.icoGap, icoY, '❙❙', () => this.g.togglePause());
-    this.iconBtn(GAME_W / 2, icoY, this.muted ? '🔇' : '🔊', () => this.g.toggleMute());
+    // four controls, each with its own name under it so the two audio switches
+    // can never be mistaken for duplicates: one is effects, one is music
+    const slots = [-1.5, -0.5, 0.5, 1.5];
+    const ix = (i) => GAME_W / 2 + slots[i] * this.icoGap;
+    this.iconBtn(ix(0), icoY, '❙❙', () => this.g.togglePause(), 'إيقاف');
+    this.muteBtn = this.iconBtn(ix(1), icoY, this.muted ? '🔇' : '🔊',
+      () => this.g.toggleMute(), 'مؤثرات');
     this.musicOn = this.g.musicOn ? this.g.musicOn() : true;
-    this.musicBtn = this.iconBtn(GAME_W / 2 + this.icoGap, icoY, this.musicOn ? '♫' : '♪', () => this.g.toggleMusic());
+    this.musicBtn = this.iconBtn(ix(2), icoY, this.musicOn ? '♫' : '♪',
+      () => this.g.toggleMusic(), 'موسيقى');
+    this.fsBtn = this.iconBtn(ix(3), icoY, '', () => this.g.toggleFullscreen(), 'شاشة كاملة',
+      (gfx, cx, cy, R, hot) => {
+        const a = R * 0.42, o = R * 0.10;
+        gfx.lineStyle(R > 22 ? 2.4 : 1.8, hot ? 0xffffff : 0xc9b48e, hot ? 1 : 0.9);
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
+          gfx.beginPath();
+          gfx.moveTo(cx + sx * a, cy + sy * (a - o));
+          gfx.lineTo(cx + sx * a, cy + sy * a);
+          gfx.lineTo(cx + sx * (a - o), cy + sy * a);
+          gfx.strokePath();
+        });
+      });
     this.g.events.on('hud:music', (on) => {
       this.musicOn = on;
       if (this.musicBtn && this.musicBtn.setText) this.musicBtn.setText(on ? '♫' : '♪');
@@ -144,7 +162,10 @@ class HudScene extends Phaser.Scene {
     this.g.events.on('hud:stageclear', (d) => this._clearUI.show(d));
     this.g.events.on('hud:pause', (p) => this._pauseUI.show(p));
     this.g.events.on('hud:bossbanner', () => SC.bossBanner(this, 'الزعيم جااااااااي'));
-    this.g.events.on('hud:mute', (m) => { this.muted = m; });
+    this.g.events.on('hud:mute', (m) => {
+      this.muted = m;
+      if (this.muteBtn && this.muteBtn.setText) this.muteBtn.setText(m ? '🔇' : '🔊');
+    });
     this.g.events.on('hud:wave', (name, big) => this.wave(name, big));
     this.g.events.on('hud:boss', (on, hp, max) => {
       if (on) {
@@ -163,26 +184,35 @@ class HudScene extends Phaser.Scene {
     this.g.events.emit('hud:ready');
   }
 
-  iconBtn(x, y, glyph, cb) {
+  iconBtn(x, y, glyph, cb, label, drawGlyph) {
     const R = this.icoR || 20;
     const g = this.add.graphics().setDepth(2);
+    const g2 = drawGlyph ? this.add.graphics().setDepth(3) : null;
     const draw = (hot) => {
       g.clear();
       g.fillStyle(T.bg1, hot ? 0.95 : 0.72);
       g.fillCircle(x, y, R);
       g.lineStyle(R > 22 ? 2 : 1.1, T.accent, hot ? 0.85 : 0.4);
       g.strokeCircle(x, y, R);
+      if (g2) { g2.clear(); drawGlyph(g2, x, y, R, hot); }
+      if (cap) cap.setAlpha(hot ? 1 : 0.72).setScale(hot ? 1.06 : 1);
     };
-    draw(false);
     const t = this.add.text(x, y + 1, glyph, {
       fontFamily: FONT_UI, fontSize: (R > 22 ? 23 : 17) + 'px', color: '#c9b48e'
     }).setOrigin(0.5).setDepth(3);
+    // the name of the control, always readable, brighter under the finger
+    const cap = label ? this.add.text(x, y + R + (R > 22 ? 15 : 12), label, {
+      fontFamily: FONT_UI, fontSize: (R > 22 ? 13 : 12) + 'px', color: '#e6d6b4'
+    }).setOrigin(0.5, 0).setDepth(3).setAlpha(0.8) : null;
+    if (cap) cap.setShadow(0, 1, 'rgba(0,0,0,.9)', 4, false, true);
+    draw(false);
     const hitSize = R * 2.4;
     const z = this.add.zone(x, y, hitSize, hitSize).setInteractive({ useHandCursor: true }).setDepth(4);
     z.on('pointerover', () => draw(true));
     z.on('pointerout', () => draw(false));
-    z.on('pointerdown', () => { this.g.sound.play('sfx_buttondown', { volume: 0.3 }); cb(); });
-    return t;
+    z.on('pointerdown', () => { draw(true); this.g.sound.play('sfx_buttondown', { volume: 0.3 }); cb(); });
+    z.on('pointerup', () => draw(false));
+    t.caption = cap;
     return t;
   }
 

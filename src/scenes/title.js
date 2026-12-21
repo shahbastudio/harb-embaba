@@ -71,7 +71,7 @@ class TitleScene extends Phaser.Scene {
     UI.text(this, rx - 36 - chipLabel.width - 18, 549, fmtScore(best),
       { size: T.f.h2, color: '#f4e2bd', originX: 1, depth: 5 });
 
-    UI.text(this, rx - 18, 596, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف',
+    UI.text(this, rx - 18, 596, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف  ·  F لملء الشاشة',
       { size: T.f.caption, color: '#c9b79c', originX: 1 }).setDepth(4)
       .setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
 
