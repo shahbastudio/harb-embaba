@@ -645,7 +645,10 @@ class GameScene extends Phaser.Scene {
 
   /* ---------------------------------------------------------------- update */
   update(time, delta) {
-    const dt = Math.min(delta, 40) / 1000;
+    // a slow frame must not slow the world: clamping at 40 ms made the gun fire
+    // at a fraction of its rate and the shells crawl on a phone that dips below
+    // 25 fps. 100 ms still guards against the multi-second delta of a tab switch.
+    const dt = Math.min(delta, 100) / 1000;
     if (this.over) { this.updateWorld(dt, 0); return; }
 
     this.time0 += dt;
@@ -773,7 +776,9 @@ class GameScene extends Phaser.Scene {
     const m = this.muzzlePoint();
     const speed = this.weaponTier === 2 ? 1700 : 1250;
     const cd = this.weaponTier === 1 ? 105 : this.weaponTier === 2 ? 130 : 215;
-    this.fireCooldown = cd;
+    // carry the overshoot, so the gun keeps its exact cadence at any frame rate
+    // instead of losing a slice of the gap every shot on a slow frame
+    this.fireCooldown = Math.max(-cd, this.fireCooldown || 0) + cd;
 
     const EPS = window.ENEMYPACK;
     const packShot = EPS && EPS.active;
