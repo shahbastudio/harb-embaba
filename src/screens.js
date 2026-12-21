@@ -87,6 +87,7 @@ SC.btn = function (scene, o) {
   hit.on('pointerup', () => { c.y -= 2; if (o.onClick) o.onClick(); });
   c.add(hit);
   c.btn = { setEnabled: () => {} };
+  c.label = t;
   return c;
 };
 
@@ -198,7 +199,17 @@ SC.pause = function (scene, opts) {
     label: 'كمّل اللعب', primary: true, onClick: () => opts.onResume() });
   const home = SC.btn(scene, { x: -cw / 2 + 34 + 105, y: ch / 2 - 92, w: 200, h: 56,
     label: 'الرئيسية', fill: 0x39442a, line: 0xd9bb85, onClick: () => opts.onHome() });
-  slip.add([resume, home]);
+  // music has its own switch, right here too, and it remembers the answer
+  const musBtn = SC.btn(scene, {
+    x: cw / 2 - 34 - 100, y: ch / 2 - 158, w: 200, h: 44,
+    label: (opts.musicOn && opts.musicOn()) ? 'الموسيقى: شغالة ♪' : 'الموسيقى: مقفولة',
+    fill: 0x36402a, line: 0xc9a86a,
+    onClick: () => {
+      const on = opts.onMusic ? opts.onMusic() : false;
+      musBtn.label.setText(on ? 'الموسيقى: شغالة ♪' : 'الموسيقى: مقفولة');
+    }
+  });
+  slip.add([resume, home, musBtn]);
   box.add(slip);
 
   scene.tweens.add({ targets: stamp, scale: { from: 1.7, to: 1 }, alpha: { from: 0, to: 1 },

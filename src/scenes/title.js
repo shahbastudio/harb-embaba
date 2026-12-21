@@ -39,8 +39,7 @@ class TitleScene extends Phaser.Scene {
     this.tweens.add({ targets: title, alpha: 1, y: 102, duration: 700, delay: 60, ease: T.m.out });
 
     UI.text(this, rx, 226, 'نفس المدرعة، نفس إمبابة، إحساس جديد',
-      { size: T.f.body, color: '#e6d3b4', originX: 1 }).setDepth(4)
-      .setShadow(0, 2, 'rgba(0,0,0,.85)', 6, false, true);
+      { size: T.f.body, color: '#f2e2c4', originX: 1, stroke: '#2a1d10', strokeThickness: 4 }).setDepth(4);
 
     // ---- menu ----------------------------------------------------------
     const items = [
@@ -111,7 +110,7 @@ class TitleScene extends Phaser.Scene {
     // readability scrim: the art is busy, so the UI column gets a soft dark bed
     // the menu column needs a solid bed now that a real street sits behind it
     // a smooth canvas gradient, not stacked strips (strips band the sky)
-    sideScrimTexture(this, 'scrimTitle', 800, GAME_H, 1.15);
+    sideScrimTexture(this, 'scrimTitle', 800, GAME_H, 1.0);
     this.add.image(0, 0, 'scrimTitle').setOrigin(0).setDepth(4);
     this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0a0806, 0.10).setOrigin(0).setDepth(4);
 
@@ -124,9 +123,14 @@ class TitleScene extends Phaser.Scene {
   music() {
     if (this._mus) return;
     this._mus = true;
-    const snd = this.sound.add('mus_love-theme', { loop: true, volume: 0 });
+    // the loader may already have started the loop on its tap; never double it
+    const live = this.game.registry.get('music');
+    if (live) { this.tweens.add({ targets: live, volume: 0.24, duration: 900 }); return; }
+    try { if (this.sound.context && this.sound.context.state === 'suspended') this.sound.context.resume(); } catch (e) {}
+    const snd = this.sound.add('mus_embaba-loop', { loop: true, volume: 0 });
     snd.play();
-    this.tweens.add({ targets: snd, volume: 0.30, duration: 2200 });
+    if (localStorage.getItem('embaba.music') !== '0')
+      this.tweens.add({ targets: snd, volume: 0.24, duration: 2200 });
     this.game.registry.set('music', snd);
     if (this.game.registry.get('muted')) snd.setVolume(0);
   }
@@ -217,7 +221,7 @@ class TitleScene extends Phaser.Scene {
     this._starting = true;
     this.sound.play('sfx_buttondown');
     const mus = this.game.registry.get('music');
-    if (mus) this.tweens.add({ targets: mus, volume: 0.06, duration: 700 });
+    if (mus) this.tweens.add({ targets: mus, volume: 0.07, duration: 700 });
     veilOut(this, 300);
     this.time.delayedCall(340, () => this.scene.start('Game'));
   }

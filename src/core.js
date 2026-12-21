@@ -130,9 +130,9 @@ function sideScrimTexture(scene, key, w, h, strength) {
   const tex = scene.textures.createCanvas(key, w, h);
   const ctx = tex.getContext();
   const g = ctx.createLinearGradient(0, 0, w, 0);
-  g.addColorStop(0, `rgba(8,6,4,${0.80 * strength})`);
-  g.addColorStop(0.45, `rgba(8,6,4,${0.55 * strength})`);
-  g.addColorStop(0.78, `rgba(8,6,4,${0.16 * strength})`);
+  g.addColorStop(0, `rgba(8,6,4,${0.52 * strength})`);
+  g.addColorStop(0.45, `rgba(8,6,4,${0.34 * strength})`);
+  g.addColorStop(0.78, `rgba(8,6,4,${0.12 * strength})`);
   g.addColorStop(1, 'rgba(8,6,4,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);

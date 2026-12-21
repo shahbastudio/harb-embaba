@@ -68,8 +68,16 @@ class HudScene extends Phaser.Scene {
     this.add.rectangle(ax + aw - S.lg - 24, ay + 88, 9, 9, 0xd6a45a).setOrigin(0.5).setAngle(45).setDepth(3);
 
     /* ---------------- pause / mute (top centre) ---------------- */
-    this.iconBtn(GAME_W / 2 - 26, 26, '❙❙', () => this.g.togglePause());
-    this.iconBtn(GAME_W / 2 + 26, 26, this.muted ? '🔇' : '🔊', () => this.g.toggleMute());
+    this.iconBtn(GAME_W / 2 - 60, 26, '❙❙', () => this.g.togglePause());
+    this.iconBtn(GAME_W / 2 - 8, 26, this.muted ? '🔇' : '🔊', () => this.g.toggleMute());
+    this.musicOn = this.g.musicOn ? this.g.musicOn() : true;
+    this.musicBtn = this.iconBtn(GAME_W / 2 + 44, 26, this.musicOn ? '♪' : '♪̸', () => this.g.toggleMusic());
+    this.g.events.on('hud:music', (on) => {
+      this.musicOn = on;
+      if (this.musicBtn && this.musicBtn.setText) this.musicBtn.setText(on ? '♪' : '♪̸');
+      if (this.musicBtn && this.musicBtn.setAlpha) this.musicBtn.setAlpha(on ? 1 : 0.45);
+    });
+    if (!this.musicOn && this.musicBtn && this.musicBtn.setAlpha) this.musicBtn.setAlpha(0.45);
 
     /* ---------------- wave banner ---------------- */
     this.waveBox = this.add.container(GAME_W / 2, -110).setDepth(8).setAlpha(0).setAngle(-1.1);
@@ -117,7 +125,9 @@ class HudScene extends Phaser.Scene {
     /* ---------------- pause: a stencilled order slip ---------------- */
     this._pauseUI = SC.pause(this, {
       onResume: () => this.g.togglePause(),
-      onHome: () => { this.g.scene.stop('Hud'); this.g.scene.start('Title'); }
+      onHome: () => { this.g.scene.stop('Hud'); this.g.scene.start('Title'); },
+      musicOn: () => this.g.musicOn(),
+      onMusic: () => { this.g.toggleMusic(); return this.g.musicOn(); }
     });
     this.pauseBox = this._pauseUI.container;
 
@@ -165,6 +175,7 @@ class HudScene extends Phaser.Scene {
     z.on('pointerover', () => draw(true));
     z.on('pointerout', () => draw(false));
     z.on('pointerdown', () => { this.g.sound.play('sfx_buttondown', { volume: 0.3 }); cb(); });
+    return t;
     return t;
   }
 

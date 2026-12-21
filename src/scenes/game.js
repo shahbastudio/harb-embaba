@@ -148,6 +148,7 @@ class GameScene extends Phaser.Scene {
     this.isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 
     this.buildWorld();
+    this.time.delayedCall(1200, () => this.prefetchNextStage());
     this.buildFx();
     this.buildPlayer();
     this.buildGroups();
@@ -174,11 +175,11 @@ class GameScene extends Phaser.Scene {
       this.tweens.add({ targets: this.engine, volume: 0.10, duration: 1500 });
     }
     const mus = this.game.registry.get('music');
-    if (mus) this.tweens.add({ targets: mus, volume: 0.16, duration: 900 });
+    if (mus) this.tweens.add({ targets: mus, volume: 0.13, duration: 900 });
     this.events.once('shutdown', () => {
       if (this.engine) { this.engine.stop(); this.engine.destroy(); this.engine = null; }
       const m = this.game.registry.get('music');
-      if (m) this.tweens.add({ targets: m, volume: 0.30, duration: 700 });
+      if (m) this.tweens.add({ targets: m, volume: 0.24, duration: 700 });
     });
   }
 
@@ -267,6 +268,20 @@ class GameScene extends Phaser.Scene {
     this.groundSpeed = 120;
   }
 
+  /* load the next stage's plate while the player is busy with this one, so the
+     stage change never waits on the network */
+  prefetchNextStage() {
+    const nx = LEVELS[this.levelIndex + 1];
+    const PS = window.PLATES && window.PLATES.stages;
+    if (!nx || !PS || !PS[nx.id]) return;
+    let any = false;
+    Object.keys(PS[nx.id].layers).forEach(k => {
+      const L = PS[nx.id].layers[k];
+      if (!this.textures.exists(L.key)) { this.load.image(L.key, L.path); any = true; }
+    });
+    if (any) this.load.start();
+  }
+
   /* the owner's own generated plates: five measured bands, the Nile behind the
      street, the shop row with the real boards painted into the blank panels */
   buildPlateWorld() {
@@ -302,9 +317,9 @@ class GameScene extends Phaser.Scene {
 
     // the plates already carry their own light: only a breath of haze and the lens on top
     this.sunWash = this.add.image(0, 0, 'sunWash').setOrigin(0).setDisplaySize(GAME_W, GAME_H)
-      .setDepth(12).setAlpha(0.06).setBlendMode(Phaser.BlendModes.ADD);
-    this.add.image(0, 0, 'vignette').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(30).setAlpha(0.30);
-    this.grain = this.add.tileSprite(0, 0, GAME_W, GAME_H, 'grain').setOrigin(0).setDepth(31).setAlpha(0.07);
+      .setDepth(12).setAlpha(0.13).setBlendMode(Phaser.BlendModes.ADD);
+    this.add.image(0, 0, 'vignette').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(30).setAlpha(0.14);
+    this.grain = this.add.tileSprite(0, 0, GAME_W, GAME_H, 'grain').setOrigin(0).setDepth(31).setAlpha(0.05);
 
     this.buildWorldExtras(0.05);
     // on the bright new road the track dust reads as a veil over the tank:
@@ -455,6 +470,26 @@ class GameScene extends Phaser.Scene {
     this.game.registry.set('muted', m);
     this.events.emit('hud:mute', m);
   }
+
+  /* music has its own switch, separate from the game sound, and it sticks */
+  musicOn() { return localStorage.getItem('embaba.music') !== '0'; }
+
+  setMusic(on) {
+    localStorage.setItem('embaba.music', on ? '1' : '0');
+    let m = this.game.registry.get('music');
+    if (!m && on) {
+      try {
+        if (this.sound.context && this.sound.context.state === 'suspended') this.sound.context.resume();
+        m = this.sound.add('mus_embaba-loop', { loop: true, volume: 0 });
+        m.play();
+        this.game.registry.set('music', m);
+      } catch (e) { m = null; }
+    }
+    if (m) m.setVolume(on ? 0.13 : 0);
+    this.events.emit('hud:music', on);
+  }
+
+  toggleMusic() { this.setMusic(!this.musicOn()); }
 
   /* ---------------------------------------------------------------- update */
   update(time, delta) {

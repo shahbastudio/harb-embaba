@@ -8,7 +8,7 @@ class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
   preload() {
     this.load.json('manifest', 'assets/manifest.json');
-    this.load.spritesheet('loaderTank', 'assets/sheets/tank.png', { frameWidth: 80, frameHeight: 55 });
+    this.load.spritesheet('loaderTank', 'assets/sheets/tank.webp', { frameWidth: 80, frameHeight: 55 });
   }
   create() {
     applyRS(this);
@@ -34,18 +34,18 @@ class PreloadScene extends Phaser.Scene {
     // the owner's own sprite sheet, cut by tools/build_sprite_pack.py
     if (window.SPRITEPACK && window.SPRITEPACK.active) {
       const P = window.SPRITEPACK;
-      ['hull', 'turret', 'heli'].forEach(k => this.load.image(P[k], 'assets/vehicles/' + P[k] + '.png'));
+      ['hull', 'turret', 'heli'].forEach(k => this.load.image(P[k], 'assets/vehicles/' + P[k] + '.webp'));
     }
     // the owner's enemy sheet, cut by tools/build_enemy_pack.py
     if (window.ENEMYPACK && window.ENEMYPACK.active) {
       const E = window.ENEMYPACK;
       ['boss', 'shell', 'rocket', 'bomb'].concat(E.tanks).forEach(k => {
         const key = E[k] || k;
-        this.load.image(key, 'assets/vehicles/' + key + '.png');
+        this.load.image(key, 'assets/vehicles/' + key + '.webp');
       });
     }
     // the entry-screen backdrop: one of the owner's own streets, slow pan
-    this.load.image('title_pan', 'assets/scenery/title/pan.jpg');
+    this.load.image('title_pan', 'assets/scenery/title/pan.webp');
     // stage 1 from the owner's own plates (src/plates.js), when present
     // stage 1's set here; every other stage loads its own when it starts
     if (window.PLATES && window.PLATES.stages) {
@@ -53,15 +53,18 @@ class PreloadScene extends Phaser.Scene {
       Object.keys(st.layers).forEach(k =>
         this.load.image(st.layers[k].key, st.layers[k].path));
     }
-    // level-one scenery, authored and exported at 3x by tools/build_scenery.py
-    ['sky', 'far', 'blocks', 'street', 'ground', 'foreground', 'overhead'].forEach(k =>
-      this.load.image('sc_' + k, 'assets/scenery/' + k + '.png'));
+    // the old banded scenery is only a fallback now: with the owner's plates
+    // active it is never drawn, and it used to cost 6.4 MB on first load
+    if (!(window.PLATES && window.PLATES.active)) {
+      ['sky', 'far', 'blocks', 'street', 'ground', 'foreground', 'overhead'].forEach(k =>
+        this.load.image('sc_' + k, 'assets/scenery/' + k + '.png'));
+    }
     // redrawn vehicles
     ['tank_hull', 'tank_turret', 'heli', 'rotor', 'jet', 'bomber', 'bomb'].forEach(k =>
-      this.load.image('v_' + k, 'assets/vehicles/' + k + '.png'));
+      this.load.image('v_' + k, 'assets/vehicles/' + k + '.webp'));
     // boss gunship + its rotor use their own keys ('v_' is taken by the voice lines)
-    this.load.image('art_boss', 'assets/vehicles/boss_orig.png');
-    this.load.image('art_rotor', 'assets/vehicles/rotor.png');
+    this.load.image('art_boss', 'assets/vehicles/boss_orig.webp');
+    this.load.image('art_rotor', 'assets/vehicles/rotor.webp');
     A.sfx.forEach(k => this.load.audio('sfx_' + k, 'assets/audio/sfx/' + k + '.ogg'));
     A.voice.forEach(k => this.load.audio('v_' + k, 'assets/audio/voice/' + k + '.ogg'));
     A.music.forEach(k => this.load.audio('mus_' + k, 'assets/audio/music/' + k + '.ogg'));
@@ -109,15 +112,21 @@ class PreloadScene extends Phaser.Scene {
     }
     this.tank.play('tankroll');
 
-    // progress
-    const barW = 720;
+    // progress, on a plate in the game's own language
+    const barW = 660, barH = 16, plateY = 498;
+    const plate = this.add.graphics().setDepth(2);
+    plate.fillStyle(0x000000, 0.45).fillRoundedRect(cx - barW / 2 - 30 + 6, plateY + 7, barW + 60, 104, 10);
+    plate.fillStyle(0x2a2216, 0.97).fillRoundedRect(cx - barW / 2 - 30, plateY, barW + 60, 104, 10);
+    plate.lineStyle(2, 0x8d7444, 0.85).strokeRoundedRect(cx - barW / 2 - 30, plateY, barW + 60, 104, 10);
+    plate.fillStyle(0x8d7444, 1).fillRect(cx - barW / 2 - 30, plateY, 8, 104);
     const track = this.add.graphics().setDepth(3);
-    track.fillStyle(T.bg3, 0.9).fillRoundedRect(cx - barW / 2, 552, barW, 8, 4);
+    track.fillStyle(0x15100a, 1).fillRoundedRect(cx - barW / 2, plateY + 50, barW, barH, barH / 2);
+    track.lineStyle(1.4, 0xd6a45a, 0.35).strokeRoundedRect(cx - barW / 2, plateY + 50, barW, barH, barH / 2);
     this.bar = this.add.graphics().setDepth(4);
-    this.barW = barW;
-    this.pct = UI.text(this, cx + barW / 2, 540, '٠٪', { size: F.label, color: T.goldHi, originX: 1, originY: 1, depth: 4 });
-    this.stage = UI.text(this, cx - barW / 2, 540, 'بحمّل الصور', { size: F.label, color: T.textMute, originX: 0, originY: 1, depth: 4 });
-    this.tip = UI.text(this, cx, 592, '', { size: F.caption, color: T.textMute, originX: 0.5, originY: 0.5, depth: 3 });
+    this.barW = barW; this.barH = barH; this.barY = plateY + 50;
+    this.pct = UI.text(this, cx + barW / 2, plateY + 32, '٠٪', { size: 26, color: '#f4e2bd', originX: 1, originY: 1, depth: 4 });
+    this.stage = UI.text(this, cx - barW / 2, plateY + 32, 'بحمّل الصور', { size: F.label, color: '#cdbb9b', originX: 0, originY: 1, depth: 4 });
+    this.tip = UI.text(this, cx, 634, '', { size: F.caption, color: '#a8967a', originX: 0.5, originY: 0.5, depth: 3 });
 
     const tips = [
       'الماوس بيصوّب المدفع، والكليك بيضرب',
@@ -134,11 +143,49 @@ class PreloadScene extends Phaser.Scene {
       }
     });
 
+    // ---- sound: browsers block audio until a gesture, so the loader owns the tap
+    const gate = this.add.container(cx, 676).setDepth(6);
+    const gplate = this.add.graphics();
+    gplate.fillStyle(0x000000, 0.45).fillRect(-150, -21, 300, 42);
+    gplate.fillStyle(T.accent, 0.92).fillRect(-150, -21, 300, 42);
+    gplate.lineStyle(2, 0xf4e2bd, 0.7).strokeRect(-150, -21, 300, 42);
+    gate.add(gplate);
+    gate.add(UI.text(this, 0, 0, 'دوس عشان تسمع الموسيقى', { size: F.label, color: '#2a1d10', originX: 0.5, originY: 0.5 }));
+    this.tweens.add({ targets: gate, alpha: { from: 0.75, to: 1 }, duration: 1100, yoyo: true, repeat: -1 });
+
+    const startMusic = () => {
+      if (this.game.registry.get('music')) return;
+      if (!this.cache.audio.exists('mus_embaba-loop')) return;
+      const mm = this.sound.add('mus_embaba-loop', { loop: true, volume: 0 });
+      mm.play();
+      if (localStorage.getItem('embaba.music') !== '0')
+        this.tweens.add({ targets: mm, volume: 0.24, duration: 1600 });
+      this.game.registry.set('music', mm);
+      if (this.game.registry.get('muted')) mm.setVolume(0);
+    };
+    const unlock = () => {
+      if (this._sndOn) return;
+      this._sndOn = true;
+      try { if (this.sound.context && this.sound.context.state === 'suspended') this.sound.context.resume(); } catch (e) {}
+      gate.destroy();
+      if (this.cache.audio.exists('mus_embaba-loop')) startMusic();
+      else this.load.once('complete', startMusic);   // tapped before the ogg landed
+    };
+    this.input.on('pointerdown', unlock);
+    this.input.keyboard.on('keydown', unlock);
+
     this.load.on('progress', p => {
       this.bar.clear();
-      this.bar.fillStyle(T.accent, 1).fillRoundedRect(cx - this.barW / 2, 552, Math.max(6, this.barW * p), 8, 4);
-      this.pct.setText(Math.round(p * 100) + '٪');
-      this.stage.setText(p < 0.35 ? 'بحمّل الصور' : p < 0.8 ? 'بحمّل الأصوات' : 'بيرتّب الشارع');
+      const fw = Math.max(this.barH, this.barW * p);
+      this.bar.fillStyle(T.accent, 1).fillRoundedRect(cx - this.barW / 2, this.barY, fw, this.barH, this.barH / 2);
+      this.bar.fillStyle(0xfff0cf, 0.85).fillRoundedRect(cx - this.barW / 2 + 3, this.barY + 3, Math.max(4, fw - 6), 4, 2);
+      const pc = Math.round(p * 100);
+      this.pct.setText(pc + '٪');
+      this.stage.setText(p >= 1 ? 'جاهز — استنى لحظة'
+        : pc < 25 ? 'بحمّل الشارع'
+        : pc < 60 ? 'بحمّل العربيات والصور'
+        : pc < 88 ? 'بحمّل الأصوات'
+        : 'بيرتّب الشارع');
       this.tank.x = -120 + (GAME_W + 240) * p;
       this.dashes.forEach((d, i) => {
         d.x = ((i * 60 - this.tank.x * 0.9) % (GAME_W + 60) + GAME_W + 60) % (GAME_W + 60) - 30;
