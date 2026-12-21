@@ -20,6 +20,8 @@ function skinTexture(key) { return 'skin_' + (key || 'default'); }
 class SelectScene extends Phaser.Scene {
   constructor() { super('Select'); }
 
+  init(data) { this.level = (data && data.level) || 0; }
+
   create() {
     applyRS(this);
     this._going = false;          // a scene instance is reused, so never keep the latch
@@ -108,7 +110,7 @@ class SelectScene extends Phaser.Scene {
     this.game.registry.set('skin', this.chosen);
     this.sound.play('sfx_buttondown');
     veilOut(this, 300);
-    this.time.delayedCall(340, () => this.scene.start('Game'));
+    this.time.delayedCall(340, () => this.scene.start('Game', { level: this.level || 0 }));
   }
 
   back() {

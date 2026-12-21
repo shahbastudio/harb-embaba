@@ -262,37 +262,37 @@ SC.stageClear = function (scene, opts) {
   });
   plate.add(g);
 
-  const kicker = scene.add.text(0, -ch / 2 + 56, 'خلصت المرحلة', {
-    fontFamily: FONT_UI, fontSize: '20px', color: '#3a3524', rtl: true, fontStyle: 'bold'
+  const kicker = scene.add.text(0, -ch / 2 + 52, '', {
+    fontFamily: FONT_UI, fontSize: '19px', color: '#3a3524', rtl: true, fontStyle: 'bold'
   }).setOrigin(0.5);
   plate.add(kicker);
 
-  const name = scene.add.text(0, -ch / 2 + 112, '', {
-    fontFamily: FONT_DISP, fontSize: '74px', color: '#2a2415', rtl: true
+  const name = scene.add.text(0, -ch / 2 + 116, '', {
+    fontFamily: FONT_DISP, fontSize: '82px', color: '#2a2415', rtl: true
   }).setOrigin(0.5);
   name.setShadow(0, 3, 'rgba(255,255,255,.28)', 0, false, true);
   plate.add(name);
 
-  // score, counting up
-  const scoreT = scene.add.text(0, -ch / 2 + 196, '٠', {
-    fontFamily: FONT_DISP, fontSize: '56px', color: '#20220f', rtl: true
+  const subT = scene.add.text(0, -ch / 2 + 176, '', {
+    fontFamily: FONT_UI, fontSize: '21px', color: '#3a3524', rtl: true
+  }).setOrigin(0.5);
+  plate.add(subT);
+
+  // the run's score, counting up as the card comes in
+  const scoreT = scene.add.text(0, -ch / 2 + 246, '٠', {
+    fontFamily: FONT_DISP, fontSize: '48px', color: '#20220f', rtl: true
   }).setOrigin(0.5);
   plate.add(scoreT);
 
-
-  const killsT = scene.add.text(0, -ch / 2 + 238, '', {
-    fontFamily: FONT_UI, fontSize: '17px', color: '#3a3524', rtl: true
+  const scoreLbl = scene.add.text(0, -ch / 2 + 292, 'مجموع النقاط', {
+    fontFamily: FONT_UI, fontSize: '16px', color: '#3a3524', rtl: true
   }).setOrigin(0.5);
-  plate.add(killsT);
+  plate.add(scoreLbl);
 
-  const nextT = scene.add.text(0, ch / 2 - 128, '', {
-    fontFamily: FONT_UI, fontSize: '22px', color: '#20220f', rtl: true, fontStyle: 'bold'
+  const nextT = scene.add.text(0, ch / 2 - 78, '', {
+    fontFamily: FONT_UI, fontSize: '20px', color: '#20220f', rtl: true, fontStyle: 'bold'
   }).setOrigin(0.5);
   plate.add(nextT);
-
-  const goOn = SC.btn(scene, { x: 0, y: ch / 2 - 70, w: 280, h: 56, label: 'كمّل',
-    primary: true, onClick: () => opts.onNext() });
-  plate.add(goOn);
   box.add(plate);
 
   // the «تمّ» stamp
@@ -309,9 +309,12 @@ SC.stageClear = function (scene, opts) {
     container: box,
     show(d) {
       box.setVisible(true).setAlpha(1);
-      name.setText(d.name || '');
-      killsT.setText((d.kills || 0) + ' إصابة');
-      nextT.setText(d.next ? 'الجاي: ' + d.next : '');
+      kicker.setText(d.name ? 'خلصت ' + d.name : '');
+      name.setText(d.next || d.name || '');
+      subT.setText(d.nextSub || '');
+      nextT.setText(d.next
+        ? (d.stage && d.of ? 'المرحلة ' + d.stage + ' من ' + d.of : '')
+        : '');
       const from = 0, to = d.score || 0;
       const o = { v: from };
       scene.tweens.add({ targets: o, v: to, duration: 900, ease: 'Cubic.easeOut',
@@ -402,7 +405,7 @@ SC.win = function (scene, d) {
   card.setScale(0.9).setAlpha(0);
   scene.tweens.add({ targets: card, scale: 1, alpha: 1, duration: 340, ease: 'Back.easeOut' });
   scene.cameras.main.shake(200, 0.005);
-  scene.input.keyboard.on('keydown-R', () => scene.scene.start('Game'));
+  scene.input.keyboard.on('keydown-R', retry);
   return box;
 };
 
@@ -492,7 +495,8 @@ SC.lose = function (scene, d) {
   }).setOrigin(0.5);
   head.setShadow(0, 6, '#000', 16, true, true);
   card.add(head);
-  card.add(scene.add.text(110, -ch / 2 + 148, 'الزعيم لسه واقف… جرّب تاني', {
+  card.add(scene.add.text(110, -ch / 2 + 148,
+    d.boss ? 'الزعيم لسه واقف… نفس الشارع تاني' : 'الشارع لسه مفتوح… نفس المرحلة تاني', {
     fontFamily: FONT_UI, fontSize: '19px', color: '#ecd9bd', rtl: true
   }).setOrigin(0.5));
 
@@ -511,15 +515,19 @@ SC.lose = function (scene, d) {
   });
   box.add(card);
 
-  box.add(SC.btn(scene, { x: cx + 150, y: cy + ch / 2 + 58, w: 260, h: 58, label: 'تاني',
-    primary: true, onClick: () => scene.scene.start('Game') }));
-  box.add(SC.btn(scene, { x: cx - 180, y: cy + ch / 2 + 58, w: 230, h: 54, label: 'الرئيسية',
-    onClick: () => scene.scene.start('Title') }));
+  // one button, and it puts him back on the street he died on: same tank, same
+  // stage, the run's score where it stood. No menu in between, no restart from
+  // stage 1.
+  const retry = () => scene.scene.start('Game', {
+    level: d.level || 0, score: d.score || 0, kills: d.kills || 0, time: d.time || 0
+  });
+  box.add(SC.btn(scene, { x: cx, y: cy + ch / 2 + 58, w: 300, h: 60, label: 'جرب تاني',
+    primary: true, onClick: retry }));
 
   card.setScale(1.06).setAlpha(0);
   scene.tweens.add({ targets: card, scale: 1, alpha: 1, duration: 300, ease: 'Cubic.easeOut' });
   scene.cameras.main.shake(320, 0.008);
-  scene.input.keyboard.on('keydown-R', () => scene.scene.start('Game'));
+  scene.input.keyboard.on('keydown-R', retry);
   return box;
 };
 

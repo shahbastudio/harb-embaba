@@ -29,17 +29,35 @@ const ENEMY = {
 
 // stage 1 = the original's level 1: SMALLJET, PROPFIGHTER, BOMBER. Air only.
 const WAVES = [
-  { name: 'الموجة ١ — كوبري إمبابة', spawn: [['jet', 'right', 0], ['jet', 'left', 700],
-      ['bomber', 'right', 1500], ['jet', 'right', 2300], ['bomber', 'left', 3200]] },
-  { name: 'الموجة ٢ — شارع ترعة السواحل', spawn: [['bomber', 'right', 0], ['jet', 'left', 700],
-      ['jet', 'right', 1500], ['bomber', 'right', 2300], ['jet', 'left', 3100],
-      ['bomber', 'left', 3900]] },
-  { name: 'الموجة ٣ — سوق إمبابة', spawn: [['bomber', 'right', 0], ['jet', 'right', 800],
-      ['jet', 'left', 1600], ['bomber', 'left', 2400], ['jet', 'right', 3200]] },
-  { name: 'الموجة ٤ — محطة التروللي', spawn: [['jet', 'right', 0], ['bomber', 'left', 600],
-      ['jet', 'left', 1300], ['jet', 'right', 2000], ['bomber', 'right', 2800],
-      ['jet', 'left', 3600], ['bomber', 'left', 4400]] }
+  { name: 'الموجة ١ — كوبري إمبابة', spawn: [['jet', 'right', 0], ['jet', 'left', 600],
+      ['bomber', 'right', 1200]] },
+  { name: 'الموجة ٢ — شارع ترعة السواحل', spawn: [['bomber', 'right', 0], ['jet', 'left', 600],
+      ['jet', 'right', 1200], ['bomber', 'left', 1800]] },
+  { name: 'الموجة ٣ — محطة التروللي', spawn: [['jet', 'right', 0], ['bomber', 'left', 600],
+      ['jet', 'left', 1200], ['jet', 'right', 1800]] }
 ];
+
+/* Difficulty ramp, one row per stage. Everything that makes a stage harder lives
+   here so the numbers can be read and changed in one place:
+     hp    enemy health multiplier (base hp: jet 2, copter 2, bomber 3, truck 4,
+           tank 5, dozer 6)
+     speed enemy speed multiplier (base: jet 420, copter 190, bomber 120,
+           dozer 104, truck 74, tank 62)
+     gap   multiplier on every spawn time in the wave table, so a later stage
+           puts the same roster on the street with less air between it
+     fire  multiplier on the gap between an enemy's shots (lower = shoots more)
+     boss  the boss's health for that stage
+   Stage 1 is the gentle one: 11 enemies, all aircraft, and a 60 hp boss. */
+const DIFF = {
+  embaba: { hp: 1.00, speed: 1.00, gap: 0.85, fire: 1.00, boss: 60 },
+  warraq: { hp: 1.15, speed: 1.05, gap: 1.00, fire: 0.95, boss: 80 },
+  bashtil: { hp: 1.35, speed: 1.10, gap: 0.95, fire: 0.90, boss: 100 },
+  attaba: { hp: 1.55, speed: 1.15, gap: 0.90, fire: 0.85, boss: 125 },
+  munira: { hp: 1.80, speed: 1.22, gap: 0.85, fire: 0.80, boss: 150 }
+};
+function diffOf(scene) {
+  return DIFF[LEVELS[scene.levelIndex].id] || DIFF.embaba;
+}
 
 const PATTERNS = {
   embaba: WAVES,
@@ -94,7 +112,11 @@ class GameScene extends Phaser.Scene {
 
   init(data) {
     this.levelIndex = (data && data.level) || 0;
+    // one run from stage 1 to the end: the score, the kills and the clock all
+    // come across with the player, so a clear never restarts the run
     this.carryScore = (data && data.score) || 0;
+    this.carryKills = (data && data.kills) || 0;
+    this.carryTime = (data && data.time) || 0;
   }
 
   preload() {
@@ -137,7 +159,8 @@ class GameScene extends Phaser.Scene {
         mirrorTexture(this, 'm_' + a + '_' + k, 'sc_' + a + '_' + k, 1 / 3));
     }
     this.juice = new Juice(this);
-    this.score = this.carryScore || 0; this.kills = 0;
+    this.score = this.carryScore || 0; this.kills = this.carryKills || 0;
+    this.runTime = this.carryTime || 0;
     this.armor = 5; this.maxArmor = 5;
     this.combo = 1; this.comboAt = 0;
     this.waveIndex = -1;
@@ -579,6 +602,7 @@ class GameScene extends Phaser.Scene {
     if (this.over) { this.updateWorld(dt, 0); return; }
 
     this.time0 += dt;
+    this.runTime = (this.runTime || 0) + dt;
     this.updateWorld(dt, this.tankVX);
     this.updatePlayer(dt);
     this.updatePickups();
@@ -779,10 +803,11 @@ class GameScene extends Phaser.Scene {
     e.body.setAllowGravity(false);
     e.body.moves = true;
     e.setFlipX(dir < 0);
-    e.hp = def.hp; e.maxHp = def.hp;
+    const D = diffOf(this);
+    e.hp = Math.max(1, Math.round(def.hp * D.hp)); e.maxHp = e.hp;
     e.type = type; e.dir = dir; e.baseY = y;
-    e.t = rand(0, 6); e.fireAt = rand(700, 1600);
-    e.speed = def.speed;
+    e.t = rand(0, 6); e.fireAt = rand(700, 1600) * D.fire;
+    e.speed = def.speed * D.speed;
     this.enemies.add(e);
 
     // tread/wing animation where the art has frames
@@ -798,7 +823,7 @@ class GameScene extends Phaser.Scene {
       }
       e.play(key);
     }
-    e.setVelocityX(dir * def.speed);
+    e.setVelocityX(dir * e.speed);
 
     if (def.air) {
       this.tweens.add({
@@ -1132,13 +1157,15 @@ class GameScene extends Phaser.Scene {
     const nm = (stage.waves && stage.waves[this.waveIndex]) || w.name;
     this.events.emit('hud:wave',
       this.waveIndex === 0 ? 'الموجة ١ — ' + stage.name : nm, false);
+    const D = diffOf(this);
     w.spawn.forEach(([type, side, at]) => {
-      this.time.delayedCall(at, () => { if (!this.over) this.spawnEnemy(type, side); });
+      this.time.delayedCall(Math.round(at * D.gap), () => { if (!this.over) this.spawnEnemy(type, side); });
     });
     this.waveEndAt = this.time.now + 999999;
     this.waveDone = false;
     // wait until the street is clear
-    this.time.delayedCall(w.spawn[w.spawn.length - 1][2] + 2600, () => { this.checkWaveClear(); });
+    this.time.delayedCall(Math.round(w.spawn[w.spawn.length - 1][2] * D.gap) + 2600,
+      () => { this.checkWaveClear(); });
   }
 
   checkWaveClear() {
@@ -1172,9 +1199,10 @@ class GameScene extends Phaser.Scene {
     this.bossBlades = null;
     this.bossTurret = null;
 
-    this.bossHP = 100; this.bossMaxHP = 100;
+    const DB = diffOf(this);
+    this.bossHP = DB.boss; this.bossMaxHP = DB.boss;
     this.bossPhase = 1;
-    this.bossFireAt = 1400;
+    this.bossFireAt = 1400 * DB.fire;
     this.bossHoverY = 258;
     this.events.emit('hud:boss', 1, this.bossHP, this.bossMaxHP);
 
@@ -1415,14 +1443,23 @@ class GameScene extends Phaser.Scene {
     }
     this.voice('levelcomplete');
     this.nextLevel = next;
+    // once a street is reached it stays open on the start screen
+    try {
+      const un = Math.max(+(localStorage.getItem('embaba.unlocked') || 0), next);
+      localStorage.setItem('embaba.unlocked', String(un));
+    } catch (e) {}
+    // the card names the street the player is about to drive into, then the run
+    // carries straight on into it: no menu, no button, nothing to press
     this.events.emit('hud:stageclear', {
       name: LEVELS[this.levelIndex].name,
       next: LEVELS[next].name,
+      nextSub: LEVELS[next].sub,
+      stage: next + 1,
+      of: LEVELS.length,
       score: this.score,
       kills: this.kills
     });
-    // if the player does not press the button, carry on by itself
-    this.autoNext = this.time.delayedCall(8000, () => this.advanceStage());
+    this.autoNext = this.time.delayedCall(2700, () => this.advanceStage());
   }
 
   advanceStage() {
@@ -1433,7 +1470,7 @@ class GameScene extends Phaser.Scene {
     this.cameras.main.fadeOut(420, 8, 6, 4);
     this.time.delayedCall(460, () => {
       this.scene.stop('Hud');
-      this.scene.restart({ level: next, score: this.score });
+      this.scene.restart({ level: next, score: this.score, kills: this.kills, time: this.runTime });
     });
   }
 
@@ -1444,7 +1481,8 @@ class GameScene extends Phaser.Scene {
     this.scene.stop('Hud');
     this.scene.start('End', {
       won, score: this.score, best: Math.max(best, this.score),
-      isBest, kills: this.kills, time: this.time0
+      isBest, kills: this.kills, time: this.runTime || this.time0,
+      level: this.levelIndex, boss: !!this.bossActive
     });
   }
 

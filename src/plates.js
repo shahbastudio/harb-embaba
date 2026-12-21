@@ -46,7 +46,7 @@ window.PLATES = {
   },
   "warraq": {
    "skyColor": "#259afc",
-   "scale": 1,
+   "scale": 1.0,
    "layers": {
     "flat": {
      "key": "pl_s2_flat",
@@ -59,7 +59,7 @@ window.PLATES = {
   },
   "bashtil": {
    "skyColor": "#3596f3",
-   "scale": 1,
+   "scale": 1.0,
    "layers": {
     "flat": {
      "key": "pl_s3_flat",
@@ -72,7 +72,7 @@ window.PLATES = {
   },
   "attaba": {
    "skyColor": "#419efc",
-   "scale": 1,
+   "scale": 1.0,
    "layers": {
     "flat": {
      "key": "pl_s4_flat",
@@ -85,7 +85,7 @@ window.PLATES = {
   },
   "munira": {
    "skyColor": "#1e99fe",
-   "scale": 1,
+   "scale": 1.0,
    "layers": {
     "flat": {
      "key": "pl_s5_flat",

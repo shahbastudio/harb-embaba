@@ -71,6 +71,8 @@ class TitleScene extends Phaser.Scene {
     UI.text(this, rx - 36 - chipLabel.width - 18, 549, fmtScore(best),
       { size: T.f.h2, color: '#f4e2bd', originX: 1, depth: 5 });
 
+    this.buildStagePicker();
+
     UI.text(this, rx - 18, 596, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف  ·  F لملء الشاشة',
       { size: T.f.caption, color: '#c9b79c', originX: 1 }).setDepth(4)
       .setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
@@ -117,6 +119,52 @@ class TitleScene extends Phaser.Scene {
     this.input.once('pointerdown', () => this.music());
     this.music();
     this.loadGameAssets();
+  }
+
+  /* ---- where the run starts: every street reached stays open ---- */
+  buildStagePicker() {
+    let unlocked = 0;
+    try { unlocked = Math.min(LEVELS.length - 1, +(localStorage.getItem('embaba.unlocked') || 0)); } catch (e) {}
+    this.startStage = 0;
+    const y = 632, w = 104, h = 40, gap = 8, right = 622;
+    const chips = [];
+    const cap = this.add.text(right - (w + gap) * LEVELS.length + 6, y - 34, 'ابدأ من', {
+      fontFamily: FONT_UI, fontSize: '12px', color: '#c9b79c', rtl: true
+    }).setOrigin(0, 0.5).setDepth(5);
+    cap.setShadow(0, 2, 'rgba(0,0,0,.9)', 4, false, true);
+    LEVELS.forEach((L, i) => {
+      const x = right - w / 2 - i * (w + gap);
+      const open = i <= unlocked;
+      const c = this.add.container(x, y).setDepth(6);
+      const g = this.add.graphics();
+      const t = this.add.text(0, 0, L.name, {
+        fontFamily: FONT_UI, fontSize: '14px', color: '#f4e2bd', rtl: true
+      }).setOrigin(0.5);
+      c.add([g, t]);
+      const draw = (sel) => {
+        g.clear();
+        g.fillStyle(0x000000, 0.42).fillRect(-w / 2 + 3, -h / 2 + 4, w, h);
+        g.fillStyle(sel ? 0x6a5223 : 0x4a5433, open ? 0.96 : 0.5).fillRect(-w / 2, -h / 2, w, h);
+        g.lineStyle(sel ? 2.4 : 1.6, sel ? 0xf3d18a : 0x8d7444, open ? 0.95 : 0.35)
+          .strokeRect(-w / 2, -h / 2, w, h);
+        if (sel) g.fillStyle(0xf3d18a, 1).fillRect(-w / 2, -h / 2, w, 3);
+        t.setColor(open ? (sel ? '#fff3d6' : '#e6d3b3') : '#7d7468');
+      };
+      if (open) {
+        c.setInteractive(new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h),
+          Phaser.Geom.Rectangle.Contains);
+        c.on('pointerup', () => {
+          this.startStage = i;
+          chips.forEach((ch, j) => ch.draw(j === i));
+          this.sound.play('sfx_buttondown', { volume: 0.3 });
+        });
+      } else {
+        const lock = this.add.text(-w / 2 + 11, -1, '🔒', { fontSize: '11px' }).setOrigin(0.5).setAlpha(0.45);
+        c.add(lock);
+      }
+      chips.push({ draw });
+      draw(i === this.startStage);
+    });
   }
 
   khaya(x, y, w, h) {
@@ -318,6 +366,6 @@ class TitleScene extends Phaser.Scene {
     const mus = this.game.registry.get('music');
     if (mus) this.tweens.add({ targets: mus, volume: 0.07, duration: 700 });
     veilOut(this, 300);
-    this.time.delayedCall(340, () => this.scene.start('Select'));
+    this.time.delayedCall(340, () => this.scene.start('Select', { level: this.startStage || 0 }));
   }
 }
