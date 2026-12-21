@@ -89,39 +89,72 @@ class MapScene extends Phaser.Scene {
     sea.fillStyle(0x0a1e26, 1).fillRect(bx + 2, by + 2, bw - 4, bh - 4);
     sea.fillStyle(0x0d2833, 0.55).fillRect(bx + 2, by + 2, bw - 4, bh * 0.45);
 
-    const land = this.add.graphics();
-    land.fillStyle(0x8d7f4d, 1);
-    subs.forEach((sub) => {
-      const pts = sub.map(([x, y]) => P(x, y));
-      if (pts.length > 2) land.fillPoints(pts, true);
-    });
-    // a relief wash: the desert lighter, the Delta and the valley a shade deeper,
-    // laid inside the same shape so it reads as drawn ground rather than a flat cut
-    const relief = this.add.graphics();
-    subs.forEach((sub) => {
-      const pts = sub.map(([x, y]) => P(x, y));
-      if (pts.length > 2) {
-        relief.fillStyle(0xa2925c, 0.55).fillPoints(pts, true);
-      }
-    });
-    for (let i = 0; i < 14; i++) {
-      relief.fillStyle(0x6f6438, 0.02 + i * 0.012)
-        .fillRect(bx + 2, by + bh * (0.55 + i * 0.031), bw - 4, bh * 0.032);
+    // the land is painted once into a texture: a real gradient plus soft dune
+    // wisps, so the ground reads as drawn rather than a flat cut, and there are
+    // no band edges anywhere to catch the eye
+    const SS = 2;
+    const landKey = 'egy-land-' + bw + 'x' + bh;
+    if (this.textures.exists(landKey)) this.textures.remove(landKey);
+    const tex = this.textures.createCanvas(landKey, bw * SS, bh * SS);
+    const g = tex.getContext();
+    const pathOf = () => {
+      g.beginPath();
+      subs.forEach((sub) => {
+        sub.forEach(([x, y], i) => {
+          const q = P(x, y);
+          const lx = (q.x - bx) * SS, ly = (q.y - by) * SS;
+          if (i === 0) g.moveTo(lx, ly); else g.lineTo(lx, ly);
+        });
+        g.closePath();
+      });
+    };
+    pathOf();
+    g.fillStyle = '#8d7f4d';
+    g.fill('evenodd');
+    g.save();
+    pathOf();
+    g.clip('evenodd');
+    const grd = g.createLinearGradient(0, 0, bw * SS * 0.2, bh * SS);
+    grd.addColorStop(0, '#a99b64');
+    grd.addColorStop(0.42, '#98894f');
+    grd.addColorStop(0.76, '#877a45');
+    grd.addColorStop(1, '#776a3d');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, bw * SS, bh * SS);
+    // soft ground: broad, round, low-alpha patches, never banded or streaked
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 34; i++) {
+      const cx = rnd() * bw * SS, cy = rnd() * bh * SS;
+      const rr = (110 + rnd() * 240) * SS;
+      const light = rnd() > 0.42;
+      const a = (light ? 0.035 : 0.030) + rnd() * 0.045;
+      const gg = g.createRadialGradient(cx, cy, 0, cx, cy, rr);
+      gg.addColorStop(0, (light ? 'rgba(222,206,152,' : 'rgba(96,86,52,') + a.toFixed(3) + ')');
+      gg.addColorStop(1, (light ? 'rgba(222,206,152,0)' : 'rgba(96,86,52,0)'));
+      g.fillStyle = gg;
+      g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI * 2); g.fill();
     }
-    // the coastline, drawn last so the edge is crisp
-    const coast = this.add.graphics();
-    coast.lineStyle(2.2, 0x241f11, 0.9);
-    subs.forEach((sub) => {
-      const pts = sub.map(([x, y]) => P(x, y));
-      if (pts.length > 2) coast.strokePoints(pts, true);
-    });
+    g.restore();
+    // the coastline: a dark edge with a thin light inner line, so the shape reads
+    pathOf();
+    g.lineJoin = 'round';
+    g.lineWidth = 3.4 * SS;
+    g.strokeStyle = 'rgba(26,22,11,0.95)';
+    g.stroke();
+    g.lineWidth = 1.2 * SS;
+    g.strokeStyle = 'rgba(234,220,176,0.15)';
+    g.stroke();
+    tex.refresh();
+    this.add.image(bx, by, landKey).setOrigin(0, 0).setDisplaySize(bw, bh);
+
     const seaLbl = (x, y, t, ang) => {
       const q = { x: x, y: y };
       const s2 = this.add.text(q.x, q.y, t, { fontFamily: FONT_UI, fontSize: '13px', color: '#7fb6c8', rtl: true })
         .setOrigin(0.5).setAlpha(0.65);
       if (ang) s2.setAngle(ang);
     };
-    seaLbl(bx + bw * 0.80, by + 34, 'البحر المتوسط');
+    seaLbl(bx + bw * 0.205, by + 15, 'البحر المتوسط');
     seaLbl(bx + bw * 0.90, by + bh * 0.56, 'البحر الأحمر', -64);
 
     /* ---------------- the route, in the order the country is taken ---------------- */
@@ -193,11 +226,13 @@ class MapScene extends Phaser.Scene {
       // a progress bar, so the station's state reads without reading the words
       const barW = pw - 44;
       const bar = this.add.graphics();
-      bar.fillStyle(0x14190f, 1).fillRect(px + 22, by + 96, barW, 10);
+      bar.fillStyle(0x0a0d07, 1).fillRect(px + 22, by + 95, barW, 12);
+      bar.fillStyle(0xffffff, 0.03).fillRect(px + 22, by + 95, barW, 1);
       if (done > 0) {
-        bar.fillStyle(0x9dffb0, 1).fillRect(px + 22 + barW * (1 - done / total), by + 96, barW * (done / total), 10);
+        // RTL: the filled part grows from the right edge
+        bar.fillStyle(0x9dffb0, 1).fillRect(px + 22 + barW * (1 - done / total), by + 95, barW * (done / total), 12);
       }
-      bar.lineStyle(1.5, 0x6b5527, 0.9).strokeRect(px + 22, by + 96, barW, 10);
+      bar.lineStyle(1, 0x3b3218, 1).strokeRect(px + 22, by + 95, barW, 12);
       panel.add(bar);
 
       const cy0 = by + 132, step = 84;
@@ -256,20 +291,7 @@ class MapScene extends Phaser.Scene {
     // east, Giza's west, and the crossing disappears.
     const SIDE = { cairo: 'left', embaba: 'right', alex: 'left', portsaid: 'right',
                    luxor: 'left', aswan: 'right' };
-    const labelSpot = (() => {
-      const spots = {};
-      node.forEach((n) => {
-        const side = SIDE[n.city.id] || 'right';
-        // keep the text inside the frame: if the node is near an edge, the label
-        // moves to the other side of its own marker rather than to a column
-        let sd = side;
-        if (sd === 'right' && n.p.x > bx + bw - 130) sd = 'left';
-        if (sd === 'left' && n.p.x < bx + 130) sd = 'right';
-        const gap = 10;
-        spots[n.city.id] = { side: sd, x: n.p.x + (sd === 'right' ? gap : -gap), y: n.p.y };
-      });
-      return spots;
-    })();
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
     const nodeGfx = this.add.graphics().setDepth(3);
     const drawLock = (g, x, y) => {
@@ -298,8 +320,9 @@ class MapScene extends Phaser.Scene {
         nodeGfx.lineStyle(2.5, 0x0b0f0a, 1).strokeCircle(p.x, p.y, R);
         if (isSel) nodeGfx.lineStyle(2.5, 0xffe6a8, 0.95).strokeCircle(p.x, p.y, R + 7);
         if (isNext) {
-          const ring = this.add.circle(p.x, p.y, R + 6).setStrokeStyle(2, 0xe08a3c, 0.9);
-          this.tweens.add({ targets: ring, radius: R + 22, alpha: 0, duration: 1500, repeat: -1, ease: 'Quad.easeOut' });
+          // the pulse stays inside the label gap so it never runs through the text
+          const ring = this.add.circle(p.x, p.y, R + 4).setStrokeStyle(2, 0xe08a3c, 0.55);
+          this.tweens.add({ targets: ring, radius: R + 11, alpha: 0, duration: 1500, repeat: -1, ease: 'Quad.easeOut' });
           rings.push(ring);
         }
 
@@ -309,9 +332,25 @@ class MapScene extends Phaser.Scene {
           color: done ? '#12300f' : open ? '#2a1400' : '#cfd6c8'
         }).setOrigin(0.5).setDepth(7);
 
-        const L = labelSpot[c.id] || { side: 'right', x: p.x + 16, y: p.y };
-        const rightSide = L.side === 'right';
-        const lx = L.x + (rightSide ? R + 4 : -R - 4), ly = L.y;
+        // the label sits beside its own marker, 8 px clear of the ring, and is
+        // measured before it is placed so it can never leave the board
+        const fs = isNext || isSel ? '25px' : '20px';
+        const label = this.add.text(0, 0, c.name, {
+          fontFamily: FONT_DISP, fontSize: fs,
+          color: done ? '#dfe8cf' : open ? '#f6e6bd' : '#b9b3a0', rtl: true
+        }).setOrigin(0, 0.5).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true);
+        const fw = label.width;
+        const PAD = 12, GAPX = 13;
+        const ly = clamp(p.y, by + 20, by + bh - 32);
+        const roomR = (bx + bw - PAD) - (p.x + R + GAPX);
+        const roomL = (p.x - R - GAPX) - (bx + PAD);
+        let side = SIDE[c.id] || 'right';
+        if (side === 'right' && roomR < fw) side = roomL > roomR ? 'left' : 'right';
+        else if (side === 'left' && roomL < fw) side = roomR > roomL ? 'right' : 'left';
+        const rightSide = side === 'right';
+        let lx = rightSide ? p.x + R + GAPX : p.x - R - GAPX;
+        lx = rightSide ? Math.min(lx, bx + bw - PAD - fw) : Math.max(lx, bx + PAD + fw);
+        label.setPosition(lx, ly).setOrigin(rightSide ? 0 : 1, 0.5);
         if (Math.abs(lx - p.x) > 34) {
           // a leader line, so a moved label still belongs to its node
           const lead = this.add.graphics().setDepth(4);
@@ -319,24 +358,19 @@ class MapScene extends Phaser.Scene {
           lead.lineBetween(p.x + (rightSide ? R + 2 : -R - 2), p.y, lx + (rightSide ? -4 : 4), ly);
           rings.push(lead);
         }
-        const label = this.add.text(lx, ly, c.name, {
-          fontFamily: FONT_DISP, fontSize: isNext || isSel ? '25px' : '20px',
-          color: done ? '#dfe8cf' : open ? '#f6e6bd' : '#b9b3a0', rtl: true
-        }).setOrigin(rightSide ? 0 : 1, 0.5).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true);
         // the fraction reads as one Latin-order string, so it cannot flip in RTL
-        const frac = this.add.text(lx, ly + 21, clearedIn(c) + ' / ' + c.missions.length, {
+        const frac = this.add.text(lx, ly + 20, clearedIn(c) + ' / ' + c.missions.length, {
           fontFamily: FONT_UI, fontSize: '14px',
           color: done ? '#9fd49a' : open ? '#e8c98a' : '#8f8877'
         }).setOrigin(rightSide ? 0 : 1, 0.5).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
-        const mark = done ? '✓' : (!open ? '' : '');
-        if (mark) {
-          this.add.text(lx + (rightSide ? 0 : -6), ly - 24, mark, {
-            fontFamily: FONT_DISP, fontSize: '17px', color: '#8fe08a'
-          }).setOrigin(rightSide ? 0 : 1, 0.5);
-        }
-        if (!open) {
+        const markX = rightSide ? lx + frac.width + 11 : lx - frac.width - 11;
+        if (done) {
+          this.add.text(markX, ly + 20, '✓', {
+            fontFamily: FONT_DISP, fontSize: '16px', color: '#8fe08a'
+          }).setOrigin(0.5).setDepth(6);
+        } else if (!open) {
           const lg = this.add.graphics().setDepth(6);
-          drawLock(lg, lx + (rightSide ? 7 : -7), ly - 22);
+          drawLock(lg, markX, ly + 20);
           rings.push(lg);
         }
 

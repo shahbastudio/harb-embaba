@@ -1,7 +1,6 @@
-/* the owner's named street plates. Each plate is its own self-looping street:
-   kerb-aligned, tone-matched to its partner, pushed back so the tank reads first,
-   and given a 200 px wrap dissolve in its head so it meets itself with no seam.
-   A station's two plates are two missions, never two halves of one road. */
+/* One long street per station, baked from the owner's two plates: kerb row
+   aligned, seam cut where the content allows it, 340 px dissolve at
+   Alexandria where it does not. The street loops into itself at its ends. */
 window.PLATES = {
  "active": true,
  "scale": 1,
@@ -10,147 +9,133 @@ window.PLATES = {
    "skyColor": "#2a9df4",
    "scale": 1,
    "plates": [
-    "pl_alex_1",
-    "pl_alex_2"
+    "pl_alex"
    ],
    "layers": {
     "flat": {
-     "key": "pl_alex_1",
-     "path": "assets/scenery/cities/alex-1.webp",
+     "key": "pl_alex",
+     "path": "assets/scenery/cities/alex.webp",
      "top": 0,
      "height": 720,
      "scroll": 1.0
     }
    },
    "platePaths": [
-    "assets/scenery/cities/alex-1.webp",
-    "assets/scenery/cities/alex-2.webp"
+    "assets/scenery/cities/alex.webp"
    ]
   },
   "portsaid": {
    "skyColor": "#2fa2f4",
    "scale": 1,
    "plates": [
-    "pl_portsaid_1",
-    "pl_portsaid_2"
+    "pl_portsaid"
    ],
    "layers": {
     "flat": {
-     "key": "pl_portsaid_1",
-     "path": "assets/scenery/cities/said-1.webp",
+     "key": "pl_portsaid",
+     "path": "assets/scenery/cities/said.webp",
      "top": 0,
      "height": 720,
      "scroll": 1.0
     }
    },
    "platePaths": [
-    "assets/scenery/cities/said-1.webp",
-    "assets/scenery/cities/said-2.webp"
+    "assets/scenery/cities/said.webp"
    ]
   },
   "cairo": {
    "skyColor": "#35a0f2",
    "scale": 1,
    "plates": [
-    "pl_cairo_1",
-    "pl_cairo_2"
+    "pl_cairo"
    ],
    "layers": {
     "flat": {
-     "key": "pl_cairo_1",
-     "path": "assets/scenery/cities/cairo-1.webp",
+     "key": "pl_cairo",
+     "path": "assets/scenery/cities/cairo.webp",
      "top": 0,
      "height": 720,
      "scroll": 1.0
     }
    },
    "platePaths": [
-    "assets/scenery/cities/cairo-1.webp",
-    "assets/scenery/cities/cairo-2.webp"
+    "assets/scenery/cities/cairo.webp"
    ]
   },
   "giza": {
    "skyColor": "#2f9df6",
    "scale": 1,
    "plates": [
-    "pl_giza_1",
-    "pl_giza_2"
+    "pl_giza"
    ],
    "layers": {
     "flat": {
-     "key": "pl_giza_1",
-     "path": "assets/scenery/cities/giza-1.webp",
+     "key": "pl_giza",
+     "path": "assets/scenery/cities/giza.webp",
      "top": 0,
      "height": 720,
      "scroll": 1.0
     }
    },
    "platePaths": [
-    "assets/scenery/cities/giza-1.webp",
-    "assets/scenery/cities/giza-2.webp"
+    "assets/scenery/cities/giza.webp"
    ]
   },
   "luxor": {
    "skyColor": "#3aa4f7",
    "scale": 1,
    "plates": [
-    "pl_luxor_1",
-    "pl_luxor_2"
+    "pl_luxor"
    ],
    "layers": {
     "flat": {
-     "key": "pl_luxor_1",
-     "path": "assets/scenery/cities/luxor-1.webp",
+     "key": "pl_luxor",
+     "path": "assets/scenery/cities/luxor.webp",
      "top": 0,
      "height": 720,
      "scroll": 1.0
     }
    },
    "platePaths": [
-    "assets/scenery/cities/luxor-1.webp",
-    "assets/scenery/cities/luxor-2.webp"
+    "assets/scenery/cities/luxor.webp"
    ]
   },
   "aswan": {
    "skyColor": "#38a2f6",
    "scale": 1,
    "plates": [
-    "pl_aswan_1",
-    "pl_aswan_2"
+    "pl_aswan"
    ],
    "layers": {
     "flat": {
-     "key": "pl_aswan_1",
-     "path": "assets/scenery/cities/aswan-1.webp",
+     "key": "pl_aswan",
+     "path": "assets/scenery/cities/aswan.webp",
      "top": 0,
      "height": 720,
      "scroll": 1.0
     }
    },
    "platePaths": [
-    "assets/scenery/cities/aswan-1.webp",
-    "assets/scenery/cities/aswan-2.webp"
+    "assets/scenery/cities/aswan.webp"
    ]
   },
   "embaba": {
    "skyColor": "#2f9df6",
    "scale": 1,
    "plates": [
-    "pl_giza_1",
-    "pl_giza_2"
+    "pl_giza"
    ],
    "layers": {
     "flat": {
-     "key": "pl_giza_1",
-     "path": "assets/scenery/cities/giza-1.webp",
+     "key": "pl_giza",
+     "path": "assets/scenery/cities/giza.webp",
      "top": 0,
      "height": 720,
      "scroll": 1.0
     }
    },
    "platePaths": [
-    "assets/scenery/cities/giza-1.webp",
-    "assets/scenery/cities/giza-2.webp"
+    "assets/scenery/cities/giza.webp"
    ]
   }
  }

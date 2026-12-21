@@ -89,6 +89,17 @@ const MISSION_CITIES = [
     ] }
 ];
 
+// One street per station, so one mission per station: the second runs stay
+// written in the data and come back by raising this to 2.
+const MISSIONS_PER_CITY = 1;
+const MISSION_HELD = {};
+MISSION_CITIES.forEach((c) => {
+  if (c.missions.length > MISSIONS_PER_CITY) {
+    MISSION_HELD[c.id] = c.missions.slice(MISSIONS_PER_CITY);
+    c.missions = c.missions.slice(0, MISSIONS_PER_CITY);
+  }
+});
+
 // الجيزة's other four runs: written, not in the chain yet — one mission per city
 // to start, and these go back in as soon as the first pass is approved
 const MISSION_SPARE = {
