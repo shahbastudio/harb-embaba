@@ -409,9 +409,17 @@ class GameScene extends Phaser.Scene {
     this.shadow = this.add.image(0, 2, 'tank_shadow').setOrigin(0.5, 0.5)
       .setScale(ART).setAlpha(0.30);
     const SP = window.SPRITEPACK;
-    this.hull = this.add.image(0, 0, SP && SP.active ? SP.hull : 'v_tank_hull')
+    // the skin he picked on the way in; the default is the shipped hull
+    let hullKey = SP && SP.active ? SP.hull : 'v_tank_hull';
+    let turretKey = SP && SP.active ? SP.turret : 'v_tank_turret';
+    const skinKey = skinTexture(this.registry.get('skin'));
+    if (skinKey !== 'skin_default' && this.textures.exists(skinKey)) {
+      hullKey = skinKey;                       // drawn from the same source art
+      if (this.textures.exists(skinKey + '_turret')) turretKey = skinKey + '_turret';
+    }
+    this.hull = this.add.image(0, 0, hullKey)
       .setOrigin(0.5, 1).setScale(ART / 3);
-    this.turret = this.add.image(0, -34 * ART, SP && SP.active ? SP.turret : 'v_tank_turret')
+    this.turret = this.add.image(0, -34 * ART, turretKey)
       .setOrigin(SP && SP.active ? SP.ringFx : 14 / 64, SP && SP.active ? SP.ringFy : 15 / 26)
       .setScale(ART / 3);
     this.muzzle = this.add.image(0, 0, 'muzzle', 0).setOrigin(0.5, 0.5)

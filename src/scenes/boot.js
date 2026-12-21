@@ -91,6 +91,11 @@ class PreloadScene extends Phaser.Scene {
     // the poster is cut from ui_title during create(), so the ui set comes too
     Object.keys(U).forEach(k => this.load.image('ui_' + k, 'assets/' + U[k].file));
     A.music.forEach(k => this.load.audio('mus_' + k, 'assets/audio/music/' + k + '.ogg'));
+    // the tank skins: same hull, recoloured, so the picker can show them
+    ['default', 'rose', 'sky', 'kitty', 'web', 'gold', 'night', 'sand'].forEach(k => {
+      this.load.image('skin_' + k, 'assets/skins/' + k + '.webp');
+      this.load.image('skin_' + k + '_turret', 'assets/skins/' + k + '_turret.webp');
+    });
 
     this.buildLoaderUI();
 
