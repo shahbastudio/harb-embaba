@@ -1,22 +1,22 @@
-# Next up (as of commit 51532a2, 21:42)
+# State at commit e2a9902 (21 Dec 22:09) — live and verified
 
-## Load path: audio is the tail
-- assets/audio = 2.0 MB / 79 files, all in the boot preload, after the art:
-  69 sfx 960 KB, 8 voice 464 KB, music 551 KB.
-- Live, 1 Mbps/300 ms cold: loader at 92% «بيرت الشارع» at 60 s, 1.74 MB / 55 reqs.
-  (Never run two throttled browsers in parallel; it starves itself. Old "no title in 50 s" was rig error.)
-1. Boot preload: only what Title + level 1 need (~12 clips). Load the rest per level.
-   main.js already wraps Phaser.Sound.BaseSoundManager play/add with a SILENT stub, so a
-   missing key must stay silent instead of throwing. That throw is what broke the last try.
-2. Re-encode the 69 sfx mono at lower bitrate (960 KB for sub-second clips is not optimised).
-3. Re-measure single-browser cold at 1 Mbps/300 ms and 400 kbps/300 ms:
-   time-to-title + time-to-playable. Rig: /tmp/pptr/th3.js (DOWN, RTT, LABEL, CAP env).
+## Done and proven on the live link
+- Freeze on every kill and on the lose screen: the 'boom' anim was created in Boot
+  before the explosion sheet loaded, so it had 0 frames and play() threw inside the
+  scene update. Now rebuilt on demand (GameScene.ensureBoomAnim / playBoom) with a
+  tween fallback. Proof: copter/jet/bomber/tank kills, 50 s firefight (21 kills,
+  0 errors), lose -> End, win -> End. Rig: /tmp/pptr/test2.js, testlive.js, play.js, win.js.
+- Fullscreen: HUD 4th control (drawn corner icon), F key, Esc exits fullscreen first
+  and only pauses when not fullscreen. iOS Safari has no page fullscreen (no-op).
+- HUD controls now 4 with captions: إيقاف / مؤثرات / موسيقى / شاشة كاملة, gap 96 (88 small).
+- Archive credit line removed from lose and win screens (end.js footer deleted).
+- Phone pass: portrait rotate gate, bigger HUD icons and title plates under 560px height.
+- No object leak in play: children 30-40, tweens 8-18, particles bounded over 50 s.
 
-## Phone layout (done, pushed)
-- Portrait: full-screen rotate gate (.rot-plate in index.html + css/style.css).
-- Short viewports (<560px height): HUD icons bigger (hud.js `small`), title plates 58->78 (title.js smallScreen).
-- Stills: /downloads/N2-<size>-*.png at 360x800, 390x844, 360x640.
-
-## Still owed to Main
-- Clean throttled numbers on the final commit after the audio fix.
-- ZIP re-cut + fresh play video, only after he approves the look.
+## Still parked (parent's instruction: do not do before the crash/fullscreen pass)
+- Audio preload: assets/audio 2.0 MB / 79 files all in the boot preload. Plan:
+  1) preload only Title + level 1 clips (~12), rest per level (sound-key guard exists);
+  2) re-encode 69 sfx mono lower bitrate; 3) re-measure cold at 1 Mbps/300 ms and
+  400 kbps/300 ms single-browser (rig /tmp/pptr/th3.js, env DOWN RTT LABEL CAP).
+  Last live 1 Mbps reading: 92% on the loader at 60 s, 1.74 MB / 55 reqs.
+- ZIP re-cut + fresh play video after he approves the look.

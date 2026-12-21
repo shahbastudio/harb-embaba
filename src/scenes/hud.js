@@ -160,7 +160,12 @@ class HudScene extends Phaser.Scene {
 
     /* ---------------- wiring ---------------- */
     this.g.events.on('hud:stageclear', (d) => this._clearUI.show(d));
-    this.g.events.on('hud:pause', (p) => this._pauseUI.show(p));
+    this.g.events.on('hud:pause', (p) => {
+      this._pauseUI.show(p);
+      // the pause slip carries its own music switch, so the HUD one stands down
+      // while it is open: one control per setting on screen at a time
+      this.showMusicIcon(!p);
+    });
     this.g.events.on('hud:bossbanner', () => SC.bossBanner(this, 'الزعيم جااااااااي'));
     this.g.events.on('hud:mute', (m) => {
       this.muted = m;
@@ -182,6 +187,13 @@ class HudScene extends Phaser.Scene {
       }
     });
     this.g.events.emit('hud:ready');
+  }
+
+  showMusicIcon(on) {
+    const b = this.musicBtn;
+    if (!b || !b.parts) return;
+    b.parts.forEach((o) => { if (o && o.setVisible) o.setVisible(on); });
+    if (b.zone) { if (on) b.zone.setInteractive({ useHandCursor: true }); else b.zone.disableInteractive(); }
   }
 
   iconBtn(x, y, glyph, cb, label, drawGlyph) {
@@ -213,6 +225,8 @@ class HudScene extends Phaser.Scene {
     z.on('pointerdown', () => { draw(true); this.g.sound.play('sfx_buttondown', { volume: 0.3 }); cb(); });
     z.on('pointerup', () => draw(false));
     t.caption = cap;
+    t.parts = g2 ? [g, g2, t, z].concat(cap ? [cap] : []) : [g, t, z].concat(cap ? [cap] : []);
+    t.zone = z;
     return t;
   }
 
