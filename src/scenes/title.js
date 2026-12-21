@@ -89,6 +89,13 @@ class TitleScene extends Phaser.Scene {
     who.on('pointerover', () => who.setColor('#fff0cf'));
     who.on('pointerout', () => who.setColor('#e8c98a'));
     who.on('pointerup', () => window.open('https://x.com/abdelrhman_alli/', '_blank', 'noopener'));
+    // the same treatment for Instagram, sitting on the same line as a pair
+    const dot = txt(this, who.x - who.width - 3, creditY + 22, '·', 15, '#8d8477', { originX: 1 }).setDepth(6);
+    const ig = txt(this, dot.x - 9, creditY + 22, '@abdelrhman_ali_official', 14, '#f0d79a', { originX: 1 }).setDepth(7);
+    ig.setInteractive({ useHandCursor: true });
+    ig.on('pointerover', () => ig.setColor('#fff0cf'));
+    ig.on('pointerout', () => ig.setColor('#e8c98a'));
+    ig.on('pointerup', () => window.open('https://www.instagram.com/abdelrhman_ali_official/', '_blank', 'noopener'));
     txt(this, GAME_W - 34, creditY + 46, 'الأصوات مستوحاة من لعبة حرب امبابة اللي كبرنا واحنا بنلعبها',
       14, '#a2968a', { originX: 1 }).setDepth(6);
     txt(this, GAME_W - 34, creditY + 66, 'الموسيقى: أحمد علي — حرب امبابة ٢٠٠٥',
