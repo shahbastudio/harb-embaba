@@ -703,7 +703,7 @@ SC.missionResult = function (scene, d) {
   const rl = !ok ? 'المكافأة راحت مع المهمة'
     : r.kind === 'weapon'
       ? 'المكافأة: سلاح ' + (r.tier === 2 ? 'ليزر' : 'سريع') + ' ' + Math.round((r.ms || 0) / 1000) + ' ثانية'
-      : 'المكافأة: +' + fmtScore(r.amount || 0) + ' نقطة';
+      : 'المكافأة: ' + fmtScore(r.amount || 0) + ' نقطة';
   card.add(scene.add.text(0, -ch / 2 + 160, rl, {
     fontFamily: FONT_UI, fontSize: '19px', color: ok ? '#e8c98a' : '#b8a888', rtl: true
   }).setOrigin(0.5));

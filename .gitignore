@@ -1,8 +1,0 @@
-node_modules/
-.DS_Store
-Thumbs.db
-*.zip
-*.log
-/tools/
-*.pyc
-__pycache__/

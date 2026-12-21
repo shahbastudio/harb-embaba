@@ -124,24 +124,22 @@ class BriefScene extends Phaser.Scene {
 
     // a row: the latin label in mono, the value to its left
     const row = (y, label, value, isArabic) => {
-      if (value === undefined || value === null || value === '') { monoF(LX, y, label, 16); return; }
-      if (!isArabic) {
-        // a latin row reads left to right in one piece, like the original's
-        monoF(LX, y, label + ' ' + value, 16);
-        return;
-      }
       const lt = monoF(LX, y, label, 16);
-      arab(LX - lt.width - 10, y - 1, String(value), 17);
+      if (value === undefined || value === null || value === '') return lt;
+      const vx = LX - lt.width - 10;
+      const avail = vx - (CX + 16);
+      const t = isArabic
+        ? arab(vx, y - 1, String(value), 17)
+        : monoF(vx, y, String(value), 16);
+      // one line, always inside the panel: shrink rather than overflow or wrap
+      if (t.width > avail) t.setScale(Math.max(0.62, avail / t.width));
+      return t;
     };
 
     let y = CY + 56;
-    row(y, 'Population:', fmtScore(it.pop || 0)); y += 26;
-    row(y, 'Primary:', it.what || '', true); y += 30;
-    monoF(LX, y, 'Objective:', 16); y += 24;
-    this.add.text(LX, y, it.obj || m.line || '', {
-      fontFamily: FONT_UI, fontSize: '16px', color: G, rtl: true, align: 'right',
-      wordWrap: { width: CW - 34 }
-    }).setOrigin(1, 0).setDepth(3);
+    row(y, 'Population:', fmtScore(it.pop || 0)); y += 28;
+    row(y, 'Primary:', it.what || '', true); y += 28;
+    row(y, 'Objective:', it.obj || m.line || '', true);
 
     // ENEMY INTEL
     const eHead = this.add.text(CX + CW / 2, CY + 186, 'ENEMY INTEL', {
@@ -168,11 +166,12 @@ class BriefScene extends Phaser.Scene {
     const rw = m.reward || {};
     const rline = rw.kind === 'weapon'
       ? 'المكافأة: سلاح ' + (rw.tier === 2 ? 'ليزر' : 'سريع') + ' ' + Math.round((rw.ms || 0) / 1000) + ' ثانية'
-      : 'المكافأة: +' + fmtScore(rw.amount || 0) + ' نقطة';
+      : 'المكافأة: ' + fmtScore(rw.amount || 0) + ' نقطة';
     col.lineStyle(1.2, 0x3ee85f, 0.3).lineBetween(CX + 16, ey - 14, LX, ey - 14);
-    this.add.text(LX, ey, rline, {
+    const rl = this.add.text(LX, ey, rline, {
       fontFamily: FONT_UI, fontSize: '16px', color: '#9dffb0', rtl: true
     }).setOrigin(1, 0).setDepth(3);
+    if (rl.width > CW - 34) rl.setScale(Math.max(0.66, (CW - 34) / rl.width));
 
     /* ---------------- ادخل ---------------- */
     const enter = () => {

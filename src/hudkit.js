@@ -14,11 +14,21 @@ const LED_DIM = 0x0c2413;
 const LED_SEGMENTS = {
   '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc',
   '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcfgd',
-  '-': 'g', ' ': ''
+  'M': 'abcef', 'm': 'abcef', '-': 'g', ' ': ''
 };
 
 function ledDigitBox(g, x, y, w, h, ch, color, dim) {
   const t = Math.max(2, Math.round(h * 0.14));
+  if (ch === 'M' || ch === 'm') {
+    // the letter the mega slot needs: two posts and two diagonals, same weight
+    g.fillStyle(color, 1);
+    g.fillRect(x, y, t, h);
+    g.fillRect(x + w - t, y, t, h);
+    g.lineStyle(t, color, 1);
+    g.lineBetween(x + t * 0.5, y + t * 0.5, x + w * 0.5, y + h * 0.52);
+    g.lineBetween(x + w - t * 0.5, y + t * 0.5, x + w * 0.5, y + h * 0.52);
+    return;
+  }
   const on = LED_SEGMENTS[ch] === undefined ? '' : LED_SEGMENTS[ch];
   const half = h / 2;
   const S = {
@@ -145,11 +155,18 @@ function ridgeProfile(n, seed) {
   let s = (seed || 7) >>> 0;
   const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
   const out = [];
-  let h = 0.45;
+  let h = 0.34;
+  let peakIn = 9 + Math.floor(rnd() * 8);
   for (let i = 0; i < n; i++) {
-    h += (rnd() - 0.46) * 0.42;
-    if (i % 11 === 0) h += 0.34;          // a peak every so often
-    h = Math.max(0.16, Math.min(0.94, h));
+    // a slow drift so ranges rise and fall, plus small jitter for the teeth
+    h += (rnd() - 0.5) * 0.16;
+    if (i % 7 === 0) h += (rnd() - 0.5) * 0.22;
+    peakIn--;
+    if (peakIn <= 0) {                    // every so often a real summit
+      h = 0.72 + rnd() * 0.28;
+      peakIn = 8 + Math.floor(rnd() * 10);
+    }
+    h = Math.max(0.10, Math.min(1, h));
     out.push(h);
   }
   return out;

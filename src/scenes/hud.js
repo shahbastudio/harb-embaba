@@ -50,12 +50,8 @@ class HudScene extends Phaser.Scene {
     this.drawProgress(0);
 
     /* ---------------- 4. mega-weapon level ---------------- */
-    this.megaT = this.add.text(L.mega.x + 16, SY + 7, 'M', {
-      fontFamily: 'monospace', fontStyle: 'bold', fontSize: '26px', color: '#4dff6a'
-    }).setOrigin(0, 0).setDepth(23);
-    this.megaT.setShadow(0, 0, '#1f7a34', 8, false, true);
-    this.ledMega = ledString(this, L.mega.x + 52, SY + 7, { digitW: 18, digitH: 26, gap: 4 });
-    this.ledMega.set('1');
+    this.ledMega = ledString(this, L.mega.x + 16, SY + 7, { digitW: 20, digitH: 26, gap: 6 });
+    this.ledMega.set('M1');
 
     /* ---------------- 5. armour pips ---------------- */
     this.pipsG = this.add.graphics().setDepth(23);
@@ -294,8 +290,7 @@ class HudScene extends Phaser.Scene {
     }
     if (this.last.mega !== g.weaponTier) {
       this.last.mega = g.weaponTier;
-      this.ledMega.set(String(g.weaponTier > 0 ? 2 : 1));
-      this.megaT.setColor(g.weaponTier > 0 ? '#ffe14a' : '#4dff6a');
+      this.ledMega.set(g.weaponTier > 0 ? 'M2' : 'M1');
     }
     const pr = g.stageProgress ? g.stageProgress() : 0;
     if (this.last.prog === undefined || Math.abs(pr - this.last.prog) > 0.004) this.drawProgress(pr);
