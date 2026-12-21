@@ -18,8 +18,8 @@ const MISSION_CITIES = [
         intel: { pop: 52000, what: 'كورنيش الإسكندرية', obj: 'أسقط ٥ طيارات قبل ما الوقت يخلص' },
         enemy: { sheet: 'v_jet', weapon: 'رشاش جوّي', armor: 2, score: 130 } },
       { kind: 'clean', wave: 1, title: 'موجة على البحر',
-        line: 'خلّص الموجة التانية من غير ولا ضربة', reward: { kind: 'weapon', tier: 1, ms: 14000 },
-        intel: { pop: 61000, what: 'كورنيش الإسكندرية المشمس', obj: 'خلّص الموجة التانية من غير ولا ضربة' },
+        line: 'خلّص الموجة التانية من غير ما تتضرب', reward: { kind: 'weapon', tier: 1, ms: 14000 },
+        intel: { pop: 61000, what: 'كورنيش الإسكندرية المشمس', obj: 'خلّص الموجة التانية من غير ما تتضرب' },
         enemy: { sheet: 'v_heli', weapon: 'رشاش دوّار', armor: 2, score: 110 } }
     ] },
 
@@ -40,8 +40,8 @@ const MISSION_CITIES = [
     districts: ['المعز', 'الحسين', 'باب زويلة', 'السيدة زينب'], landmark: 'شارع المعز',
     missions: [
       { kind: 'clean', wave: 1, title: 'شارع المعز',
-        line: 'خلّص الموجة التانية من غير ولا ضربة', reward: { kind: 'weapon', tier: 1, ms: 14000 },
-        intel: { pop: 68000, what: 'شارع المعز لدين الله', obj: 'خلّص الموجة التانية من غير ولا ضربة' },
+        line: 'خلّص الموجة التانية من غير ما تتضرب', reward: { kind: 'weapon', tier: 1, ms: 14000 },
+        intel: { pop: 68000, what: 'شارع المعز لدين الله', obj: 'خلّص الموجة التانية من غير ما تتضرب' },
         enemy: { sheet: 'v_bomber', weapon: 'قنابل', armor: 3, score: 150 } },
       { kind: 'kills', target: 6, time: 60, title: 'الحسين',
         line: 'أسقط ٦ طيارات في ٦٠ ثانية', reward: { kind: 'score', amount: 2000 },
@@ -57,8 +57,8 @@ const MISSION_CITIES = [
         intel: { pop: 24400, what: 'شارع إمبابة الرئيسي', obj: 'أسقط ٦ طيارات قبل ما الوقت يخلص' },
         enemy: { sheet: 'v_jet', weapon: 'رشاش جوّي', armor: 2, score: 130 } },
       { kind: 'clean', wave: 1, title: 'ولا خدش',
-        line: 'خلّص الموجة التانية من غير ولا ضربة', reward: { kind: 'weapon', tier: 1, ms: 14000 },
-        intel: { pop: 31440, what: 'شارع مصري ملون بجوار المسجد', obj: 'خلّص الموجة التانية من غير ولا ضربة' },
+        line: 'خلّص الموجة التانية من غير ما تتضرب', reward: { kind: 'weapon', tier: 1, ms: 14000 },
+        intel: { pop: 31440, what: 'شارع مصري ملون بجوار المسجد', obj: 'خلّص الموجة التانية من غير ما تتضرب' },
         enemy: { sheet: 'v_heli', weapon: 'رشاش دوّار', armor: 2, score: 110 } }
     ] },
 
@@ -79,8 +79,8 @@ const MISSION_CITIES = [
     districts: ['أسوان', 'إلفنتين', 'الجزيرة النوبية', 'الدراو'], landmark: 'معبد فيلة',
     missions: [
       { kind: 'clean', wave: 1, title: 'ضفة هادية',
-        line: 'خلّص الموجة التانية من غير ولا ضربة', reward: { kind: 'weapon', tier: 1, ms: 14000 },
-        intel: { pop: 31440, what: 'شارع نوبي على ضفاف النيل', obj: 'خلّص الموجة التانية من غير ولا ضربة' },
+        line: 'خلّص الموجة التانية من غير ما تتضرب', reward: { kind: 'weapon', tier: 1, ms: 14000 },
+        intel: { pop: 31440, what: 'شارع نوبي على ضفاف النيل', obj: 'خلّص الموجة التانية من غير ما تتضرب' },
         enemy: { sheet: 'v_bomber', weapon: 'قنابل', armor: 3, score: 150 } },
       { kind: 'kills', target: 5, time: 55, title: 'الجزيرة النوبية',
         line: 'أسقط ٥ طيارات في ٥٥ ثانية', reward: { kind: 'score', amount: 1900 },
@@ -105,8 +105,8 @@ MISSION_CITIES.forEach((c) => {
 const MISSION_SPARE = {
   embaba: [
     { kind: 'clean', wave: 1, title: 'ولا خدش',
-      line: 'خلّص الموجة التانية من غير ولا ضربة', reward: { kind: 'weapon', tier: 1, ms: 14000 },
-      intel: { pop: 31440, what: 'سوق إمبابة', obj: 'خلّص الموجة التانية من غير ولا ضربة' },
+      line: 'خلّص الموجة التانية من غير ما تتضرب', reward: { kind: 'weapon', tier: 1, ms: 14000 },
+      intel: { pop: 31440, what: 'سوق إمبابة', obj: 'خلّص الموجة التانية من غير ما تتضرب' },
       enemy: { sheet: 'v_bomber', weapon: 'قنابل', armor: 3, score: 150 } },
     { kind: 'escort', hp: 3, speed: 62, title: 'الإسعاف لازم يعدّي',
       line: 'الإسعاف يعدّي الشارع من غير ما يتضرب', reward: { kind: 'weapon', tier: 2, ms: 12000 },
