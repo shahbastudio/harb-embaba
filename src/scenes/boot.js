@@ -4,6 +4,12 @@
    ========================================================================== */
 'use strict';
 
+/* every effect key the code plays; the rest of the archive's clips are unused */
+const SFX_USED = ['alert', 'bigexplode', 'bombfall', 'bosscopter', 'bosslaser', 'boltcharge',
+  'bullethit', 'buttondown', 'buttonup', 'denied', 'diesel', 'enemyfire', 'enemytankgun',
+  'laser', 'megalaser', 'missile', 'nukeblast', 'powerup', 'shielddown', 'smallexplode',
+  'tankfire', 'upgrade'];
+
 class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
   preload() {
@@ -62,7 +68,11 @@ function queueGameAssets(scene, opts) {
     });
   }
   if (opts.audio !== false) {
-    A.sfx.forEach(k => { if (!scene.cache.audio.exists('sfx_' + k)) scene.load.audio('sfx_' + k, 'assets/audio/sfx/' + k + '.ogg'); });
+    // only the effects the game actually asks for: the folder carries 69 clips
+    // from the original archive, 47 of which nothing ever plays
+    A.sfx.filter(k => SFX_USED.indexOf(k) >= 0).forEach(k => {
+      if (!scene.cache.audio.exists('sfx_' + k)) scene.load.audio('sfx_' + k, 'assets/audio/sfx/' + k + '.ogg');
+    });
     A.voice.forEach(k => { if (!scene.cache.audio.exists('v_' + k)) scene.load.audio('v_' + k, 'assets/audio/voice/' + k + '.ogg'); });
   }
 }
