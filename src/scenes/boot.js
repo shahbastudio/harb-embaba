@@ -80,6 +80,15 @@ class PreloadScene extends Phaser.Scene {
     A.music.forEach(k => this.load.audio('mus_' + k, 'assets/audio/music/' + k + '.ogg'));
 
     this.buildLoaderUI();
+
+    // hard deadline: if the loader is still waiting after nine seconds, the
+    // menu opens on what is already here instead of holding the player
+    this.time.delayedCall(9000, () => {
+      if (this.load && this.load.isLoading && this.load.isLoading()) {
+        try { this.load.stop(); } catch (e) {}
+        this.scene.start('Title');
+      }
+    });
   }
 
   buildLoaderUI() {

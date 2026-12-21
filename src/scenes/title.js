@@ -263,6 +263,15 @@ class TitleScene extends Phaser.Scene {
       if (this._pendingStart) this.startGame();
     });
     this.load.start();
+    // and the menu never waits on it: after twelve seconds the game starts on
+    // whatever arrived, and the rest keeps filling in behind the level
+    this.time.delayedCall(12000, () => {
+      if (!this.ready) {
+        this.ready = true;
+        if (this.loadProgress) this.loadProgress.setText('الشارع جاهز');
+        if (this._pendingStart) this.startGame();
+      }
+    });
   }
 
   startGame() {

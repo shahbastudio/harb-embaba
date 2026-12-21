@@ -21,17 +21,26 @@ const config = {
   scene: [BootScene, PreloadScene, TitleScene, GameScene, HudScene, EndScene]
 };
 
-async function boot() {
-  const splash = document.getElementById('splash');
+/* the game must never wait on a font: a stalled woff2 request used to hold the
+   whole boot hostage and the player just saw a loading screen forever */
+const FONT_WAIT_MS = 2500;
+const waitFonts = () => new Promise((resolve) => {
+  let done = false;
+  const finish = () => { if (!done) { done = true; resolve(); } };
+  setTimeout(finish, FONT_WAIT_MS);
   try {
-    await Promise.all([
+    Promise.all([
       document.fonts.load('800 40px Almarai', 'حرب امبابة ١٢٣٤٥٦٧٨٩٠'),
       document.fonts.load('700 24px Almarai', 'حرب امبابة'),
       document.fonts.load('400 20px Almarai', 'حرب امبابة'),
       document.fonts.load('400 40px Lalezar', 'حرب امبابة')
-    ]);
-    await document.fonts.ready;
-  } catch (e) { /* fall back to whatever the browser has */ }
+    ]).then(() => document.fonts.ready).then(finish).catch(finish);
+  } catch (e) { finish(); }
+});
+
+async function boot() {
+  const splash = document.getElementById('splash');
+  await waitFonts();
 
   if (splash) { splash.classList.add('gone'); setTimeout(() => splash.remove(), 500); }
   window.game = new Phaser.Game(config);
@@ -44,4 +53,5 @@ async function boot() {
   });
 }
 
-window.addEventListener('load', boot);
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
