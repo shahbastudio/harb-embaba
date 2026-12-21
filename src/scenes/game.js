@@ -149,6 +149,8 @@ class GameScene extends Phaser.Scene {
 
     this.buildWorld();
     this.time.delayedCall(1200, () => this.prefetchNextStage());
+    // the sound set arrives while he is already shooting
+    this.time.delayedCall(600, () => { try { queueGameAssets(this, {}); this.load.start(); } catch (e) {} });
     this.time.delayedCall(2600, () => this.autoQuality());
     this.buildFx();
     this.buildPlayer();

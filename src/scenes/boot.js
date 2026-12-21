@@ -21,7 +21,8 @@ class BootScene extends Phaser.Scene {
    title calls this so the street loads behind the menu instead of in front
    of it. Keys already in the texture cache are skipped, so it is safe to run
    more than once. */
-function queueGameAssets(scene) {
+function queueGameAssets(scene, opts) {
+  opts = opts || {};
   const m = scene.cache.json.get('manifest');
   const S = m.sheets, U = m.ui, A = m.audio;
   Object.keys(S).forEach(k => {
@@ -60,8 +61,10 @@ function queueGameAssets(scene) {
       if (!scene.textures.exists(L.key)) scene.load.image(L.key, L.path);
     });
   }
-  A.sfx.forEach(k => { if (!scene.cache.audio.exists('sfx_' + k)) scene.load.audio('sfx_' + k, 'assets/audio/sfx/' + k + '.ogg'); });
-  A.voice.forEach(k => { if (!scene.cache.audio.exists('v_' + k)) scene.load.audio('v_' + k, 'assets/audio/voice/' + k + '.ogg'); });
+  if (opts.audio !== false) {
+    A.sfx.forEach(k => { if (!scene.cache.audio.exists('sfx_' + k)) scene.load.audio('sfx_' + k, 'assets/audio/sfx/' + k + '.ogg'); });
+    A.voice.forEach(k => { if (!scene.cache.audio.exists('v_' + k)) scene.load.audio('v_' + k, 'assets/audio/voice/' + k + '.ogg'); });
+  }
 }
 
 class PreloadScene extends Phaser.Scene {
