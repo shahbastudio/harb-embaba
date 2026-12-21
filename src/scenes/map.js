@@ -85,9 +85,19 @@ class MapScene extends Phaser.Scene {
     const P = (x, y) => ({ x: ox + x * k, y: oy + y * k });
 
     // the sea, edge to edge behind the land
-    const sea = this.add.graphics();
-    sea.fillStyle(0x0a1e26, 1).fillRect(bx + 2, by + 2, bw - 4, bh - 4);
-    sea.fillStyle(0x0d2833, 0.55).fillRect(bx + 2, by + 2, bw - 4, bh * 0.45);
+    // the sea is a gradient, not two bands: one edge anywhere reads as a mistake
+    const seaKey = 'egy-sea-' + bw + 'x' + bh;
+    if (this.textures.exists(seaKey)) this.textures.remove(seaKey);
+    const stex = this.textures.createCanvas(seaKey, bw * 2, bh * 2);
+    const sg = stex.getContext();
+    const sgrad = sg.createLinearGradient(0, 0, 0, bh * 2);
+    sgrad.addColorStop(0, '#091a21');
+    sgrad.addColorStop(0.55, '#0c2530');
+    sgrad.addColorStop(1, '#0f2c36');
+    sg.fillStyle = sgrad;
+    sg.fillRect(0, 0, bw * 2, bh * 2);
+    stex.refresh();
+    this.add.image(bx + 2, by + 2, seaKey).setOrigin(0, 0).setDisplaySize(bw - 4, bh - 4);
 
     // the land is painted once into a texture: a real gradient plus soft dune
     // wisps, so the ground reads as drawn rather than a flat cut, and there are
@@ -148,13 +158,41 @@ class MapScene extends Phaser.Scene {
     tex.refresh();
     this.add.image(bx, by, landKey).setOrigin(0, 0).setDisplaySize(bw, bh);
 
+    // the Nile, Aswan north through the valley to Cairo, then the delta fan.
+    // It is the one line that makes the shape read as Egypt at a glance.
+    const NILE = [[755.6, 784.1], [731.6, 618.9], [742, 545], [728, 470], [700, 405],
+                  [662, 345], [632, 296], [614, 232], [602, 168.6], [600, 150]];
+    const DELTA = [
+      [[600, 152], [583, 128], [566, 102], [546, 82]],
+      [[600, 152], [611, 124], [626, 96], [642, 74]],
+      [[600, 152], [598, 118], [599, 92], [600, 70]]
+    ];
+    const water = this.add.graphics();
+    const spline = (pts) => {
+      const v = pts.map(([x, y]) => P(x, y));
+      return new Phaser.Curves.Spline(v).getPoints(90);
+    };
+    const river = (pts, w, core) => {
+      const line = spline(pts);
+      water.lineStyle(w, 0x2f5f62, 0.95).strokePoints(line, false);
+      water.lineStyle(Math.max(1, w * 0.42), 0x6ba7a2, core).strokePoints(line, false);
+    };
+    river(NILE, 6.5, 0.5);
+    DELTA.forEach((b) => river(b, 4.2, 0.4));
+    // the two lakes: Nasser behind Aswan, and Qarun out by Fayoum
+    const nasser = [[748, 795], [762, 832], [757, 884], [745, 930], [731, 930], [738, 876], [744, 832]];
+    water.fillStyle(0x2f5f62, 0.95);
+    water.fillPoints(nasser.map(([x, y]) => P(x, y)), true);
+    const qp = P(556, 252);
+    water.fillStyle(0x2f5f62, 0.95).fillEllipse(qp.x, qp.y, 26 * k, 15 * k);
+    water.lineStyle(1.2, 0x6ba7a2, 0.35).strokeEllipse(qp.x, qp.y, 26 * k, 15 * k);
+
     const seaLbl = (x, y, t, ang) => {
       const q = { x: x, y: y };
       const s2 = this.add.text(q.x, q.y, t, { fontFamily: FONT_UI, fontSize: '13px', color: '#7fb6c8', rtl: true })
         .setOrigin(0.5).setAlpha(0.65);
       if (ang) s2.setAngle(ang);
     };
-    seaLbl(bx + bw * 0.205, by + 15, 'البحر المتوسط');
     seaLbl(bx + bw * 0.90, by + bh * 0.56, 'البحر الأحمر', -64);
 
     /* ---------------- the route, in the order the country is taken ---------------- */
@@ -289,7 +327,7 @@ class MapScene extends Phaser.Scene {
     // every label sits beside its own node, 8 px from the marker. Only القاهرة and
     // الجيزة need a side, because they are six map units apart: Cairo's label goes
     // east, Giza's west, and the crossing disappears.
-    const SIDE = { cairo: 'left', embaba: 'right', alex: 'left', portsaid: 'right',
+    const SIDE = { cairo: 'left', embaba: 'right', alex: 'left', portsaid: 'left',
                    luxor: 'left', aswan: 'right' };
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -340,7 +378,7 @@ class MapScene extends Phaser.Scene {
           color: done ? '#dfe8cf' : open ? '#f6e6bd' : '#b9b3a0', rtl: true
         }).setOrigin(0, 0.5).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true);
         const fw = label.width;
-        const PAD = 12, GAPX = 13;
+        const PAD = 12, GAPX = 15;
         const ly = clamp(p.y, by + 20, by + bh - 32);
         const roomR = (bx + bw - PAD) - (p.x + R + GAPX);
         const roomL = (p.x - R - GAPX) - (bx + PAD);
@@ -410,6 +448,13 @@ class MapScene extends Phaser.Scene {
       this.add.text(x - 14, H - 26, t, { fontFamily: FONT_UI, fontSize: '15px', color: '#cdbb9b', rtl: true })
         .setOrigin(1, 0.5).setAlpha(0.9);
     });
+    // the sea is named here, not in the water: the strip above Alexandria is 20 px
+    const sw = this.add.graphics();
+    sw.fillStyle(0x1d4451, 1).fillRect(44, H - 31, 16, 10);
+    sw.lineStyle(1, 0x3d7a86, 0.9).strokeRect(44, H - 31, 16, 10);
+    this.add.text(68, H - 26, 'البحر المتوسط', {
+      fontFamily: FONT_UI, fontSize: '15px', color: '#7fb6c8', rtl: true
+    }).setOrigin(0, 0.5).setAlpha(0.85);
     this.add.text(W - 560, H - 26, 'دوس على المحطة عشان تفتح مهماتها', {
       fontFamily: FONT_UI, fontSize: '15px', color: '#9a927e', rtl: true
     }).setOrigin(1, 0.5).setAlpha(0.85);
