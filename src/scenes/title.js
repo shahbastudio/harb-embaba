@@ -48,8 +48,13 @@ class TitleScene extends Phaser.Scene {
       { label: 'التحكم', act: () => this.showControls() },
       { label: 'عن اللعبة', act: () => this.showAbout() }
     ];
+    // on a phone the plates have to be thumb-sized, not desktop-sized
+    const smallScreen = (window.innerHeight || 900) < 560;
+    const plateH = smallScreen ? 78 : 58;
+    const plateStep = smallScreen ? 88 : 70;
+    const plateTop = smallScreen ? 300 : 308;
     this.buttons = items.map((it, i) => SC.menuBtn(this, {
-      x: rx - 18, y: 308 + i * 70, w: 348, h: 58,
+      x: rx - 18, y: plateTop + i * plateStep, w: smallScreen ? 372 : 348, h: plateH,
       label: it.label, sub: it.sub, primary: i === 0, onClick: it.act
     }));
     this.buttons.forEach(b => b.container.setDepth(6));

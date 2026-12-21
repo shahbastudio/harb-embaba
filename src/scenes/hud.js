@@ -68,10 +68,15 @@ class HudScene extends Phaser.Scene {
     this.add.rectangle(ax + aw - S.lg - 24, ay + 88, 9, 9, 0xd6a45a).setOrigin(0.5).setAngle(45).setDepth(3);
 
     /* ---------------- pause / mute (top centre) ---------------- */
-    this.iconBtn(GAME_W / 2 - 60, 26, '❙❙', () => this.g.togglePause());
-    this.iconBtn(GAME_W / 2 - 8, 26, this.muted ? '🔇' : '🔊', () => this.g.toggleMute());
+    // on a phone the canvas is only ~390 css px tall, so the thumb targets grow
+    const small = (window.innerHeight || 900) < 560;
+    this.icoR = small ? 27 : 20;
+    this.icoGap = small ? 68 : 52;
+    const icoY = small ? 34 : 26;
+    this.iconBtn(GAME_W / 2 - this.icoGap, icoY, '❙❙', () => this.g.togglePause());
+    this.iconBtn(GAME_W / 2, icoY, this.muted ? '🔇' : '🔊', () => this.g.toggleMute());
     this.musicOn = this.g.musicOn ? this.g.musicOn() : true;
-    this.musicBtn = this.iconBtn(GAME_W / 2 + 44, 26, this.musicOn ? '♫' : '♪', () => this.g.toggleMusic());
+    this.musicBtn = this.iconBtn(GAME_W / 2 + this.icoGap, icoY, this.musicOn ? '♫' : '♪', () => this.g.toggleMusic());
     this.g.events.on('hud:music', (on) => {
       this.musicOn = on;
       if (this.musicBtn && this.musicBtn.setText) this.musicBtn.setText(on ? '♫' : '♪');
@@ -159,19 +164,21 @@ class HudScene extends Phaser.Scene {
   }
 
   iconBtn(x, y, glyph, cb) {
+    const R = this.icoR || 20;
     const g = this.add.graphics().setDepth(2);
     const draw = (hot) => {
       g.clear();
-      g.fillStyle(T.bg1, hot ? 0.95 : 0.7);
-      g.fillCircle(x, y, 20);
-      g.lineStyle(1.1, T.accent, hot ? 0.8 : 0.34);
-      g.strokeCircle(x, y, 20);
+      g.fillStyle(T.bg1, hot ? 0.95 : 0.72);
+      g.fillCircle(x, y, R);
+      g.lineStyle(R > 22 ? 2 : 1.1, T.accent, hot ? 0.85 : 0.4);
+      g.strokeCircle(x, y, R);
     };
     draw(false);
     const t = this.add.text(x, y + 1, glyph, {
-      fontFamily: FONT_UI, fontSize: '17px', color: '#c9b48e'
+      fontFamily: FONT_UI, fontSize: (R > 22 ? 23 : 17) + 'px', color: '#c9b48e'
     }).setOrigin(0.5).setDepth(3);
-    const z = this.add.zone(x, y, 44, 44).setInteractive({ useHandCursor: true }).setDepth(4);
+    const hitSize = R * 2.4;
+    const z = this.add.zone(x, y, hitSize, hitSize).setInteractive({ useHandCursor: true }).setDepth(4);
     z.on('pointerover', () => draw(true));
     z.on('pointerout', () => draw(false));
     z.on('pointerdown', () => { this.g.sound.play('sfx_buttondown', { volume: 0.3 }); cb(); });

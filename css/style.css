@@ -114,13 +114,25 @@ html,body{
   text-shadow:0 0 40px rgba(232,178,92,.35),0 4px 0 #4a2f12}
 .splash-sub{font-size:clamp(12px,2.4vw,16px);color:#9b8f7c;letter-spacing:.02em}
 #rotate-hint{display:none}
+/* portrait phones: a clean gate in the game's own materials instead of a
+   postage-stamp game with dead space around it */
 @media (max-width:900px) and (orientation:portrait){
   #rotate-hint{
-    display:flex;position:absolute;bottom:14px;left:0;right:0;
-    align-items:center;justify-content:center;gap:10px;
-    font-size:13px;color:#8c8172;z-index:6;text-align:center;
+    display:flex;position:fixed;inset:0;z-index:40;
+    align-items:center;justify-content:center;padding:26px;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(214,164,90,.13), transparent 62%),
+      repeating-linear-gradient(45deg,#13100a 0 16px,#181408 16px 32px);
+    font-family:Almarai,system-ui,sans-serif;text-align:center;
   }
-  #rotate-hint span{font-size:11px;color:#6b6357}
-  .rot-ico{font-size:22px;color:#d6a45a;animation:spin 3.5s linear infinite}
+  #rotate-hint .rot-plate{
+    background:#5b6a3e;border:2px solid #c9a86a;border-radius:12px;
+    padding:26px 24px 22px;box-shadow:0 14px 40px rgba(0,0,0,.65);
+    max-width:320px;width:100%;
+  }
+  .rot-ico{font-size:52px;color:#f0d79a;animation:spin 3.2s linear infinite;line-height:1;margin-bottom:10px}
+  .rot-title{font-family:Lalezar,Almarai,sans-serif;font-size:26px;color:#f4e2bd;margin-bottom:8px}
+  .rot-main{font-size:19px;color:#fff3d6;font-weight:700;margin-bottom:6px}
+  .rot-sub{font-size:13px;color:#cbbd9c;line-height:1.5}
 }
 @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
