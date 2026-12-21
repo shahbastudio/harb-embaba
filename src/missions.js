@@ -129,12 +129,38 @@ const CITY_ANCHOR = {
   portsaid: 'بورسعيد', cairo: 'القاهرة'
 };
 
-function missionProgress() {
-  try { return Math.max(0, +(localStorage.getItem('embaba.missions') || 0)); } catch (e) { return 0; }
+// progress is a set of cleared missions, not a counter: any station he has
+// already reached can be replayed, and the frontier is simply the first mission
+// still uncleared in the chain's order
+function missionKey(cityId, i) { return cityId + ':' + i; }
+function missionClearedSet() {
+  try {
+    const raw = localStorage.getItem('embaba.cleared');
+    if (raw) return JSON.parse(raw) || [];
+    // one-time migration from the old linear counter
+    const n = Math.max(0, +(localStorage.getItem('embaba.missions') || 0));
+    const out = [];
+    let k = 0;
+    MISSION_CITIES.forEach((c) => c.missions.forEach((m, i) => {
+      if (k++ < n) out.push(missionKey(c.id, i));
+    }));
+    localStorage.setItem('embaba.cleared', JSON.stringify(out));
+    return out;
+  } catch (e) { return []; }
 }
-function setMissionProgress(n) {
-  try { localStorage.setItem('embaba.missions', String(n)); } catch (e) {}
+function missionCleared(cityId, i) {
+  return missionClearedSet().indexOf(missionKey(cityId, i)) >= 0;
 }
+function markMissionCleared(cityId, i) {
+  try {
+    const a = missionClearedSet();
+    if (a.indexOf(missionKey(cityId, i)) < 0) {
+      a.push(missionKey(cityId, i));
+      localStorage.setItem('embaba.cleared', JSON.stringify(a));
+    }
+  } catch (e) {}
+}
+function missionProgress() { return missionClearedSet().length; }
 
 // the flat run of missions, in unlock order
 function missionChain() {

@@ -1524,8 +1524,8 @@ class GameScene extends Phaser.Scene {
       const r = m.def.reward || {};
       if (r.kind === 'weapon') this.setWeapon(r.tier || 1, r.ms || 12000);
       else this.addScore(r.amount || 1000);
-      if (this.missionData && this.missionData.flat >= missionProgress()) {
-        setMissionProgress(this.missionData.flat + 1);
+      if (this.missionData && this.missionData.city) {
+        markMissionCleared(this.missionData.city.id, this.missionData.index || 0);
       }
       this.sound.play('sfx_upgrade', { volume: 0.35 });
     } else {

@@ -52,11 +52,13 @@ class MapScene extends Phaser.Scene {
 
     const prog = missionProgress();
     const chain = missionChain();
-    const nextJob = chain[Math.min(prog, chain.length - 1)];
-    const clearedIn = (c) => c.missions.filter((m, i) => missionIndex(c, i) < prog).length;
+    const nextJob = chain.filter((j) => !missionCleared(j.city.id, j.index))[0] || null;
+    const clearedIn = (c) => c.missions.filter((m, i) => missionCleared(c.id, i)).length;
     const isDone = (c) => c.missions.length > 0 && clearedIn(c) >= c.missions.length;
-    // the station he can play now, and any station he has already cleared
-    const canOpen = (c) => isDone(c) || (nextJob && c.id === nextJob.city.id);
+    const started = (c) => clearedIn(c) > 0;
+    // a station opens once he has reached it, and it stays open for a replay after
+    // he clears it: the picker is his, not a queue
+    const canOpen = (c) => isDone(c) || started(c) || (nextJob && c.id === nextJob.city.id);
 
     /* ---------------- the board ---------------- */
     const bx = 34, by = 92, bw = 706, bh = H - 200;
@@ -161,15 +163,24 @@ class MapScene extends Phaser.Scene {
     // the Nile, Aswan north through the valley to Cairo, then the delta fan.
     // It is the one line that makes the shape read as Egypt at a glance.
     const NILE = [[755.6, 784.1], [731.6, 618.9], [742, 545], [728, 470], [700, 405],
-                  [662, 345], [632, 296], [614, 232], [602, 168.6], [600, 150]];
+                  [662, 345], [632, 296], [614, 232], [604, 172], [601, 146]];
     // the delta fans: each mouth curves out on its own line, and the middle one
     // stops short of the coast instead of running to it
     const DELTA = [
-      [[600, 152], [589, 138], [575, 118], [560, 98], [546, 80]],
-      [[600, 152], [608, 136], [620, 114], [632, 94], [644, 76]],
-      [[600, 152], [598, 138], [601, 122]]
+      [[601, 146], [586, 126], [568, 100], [550, 74], [530, 40]],
+      [[601, 146], [614, 124], [628, 100], [642, 74], [658, 40]],
+      [[601, 146], [598, 122], [600, 96], [599, 58]]
     ];
     const water = this.add.graphics().setDepth(1);
+    // the river is clipped to the land, so every branch ends exactly at the
+    // shoreline instead of floating in the sea or stopping short of it
+    const maskG = this.make.graphics({ add: false });
+    maskG.fillStyle(0xffffff, 1);
+    subs.forEach((sub) => {
+      const pts = sub.map(([x, y]) => P(x, y));
+      if (pts.length > 2) maskG.fillPoints(pts, true);
+    });
+    water.setMask(maskG.createGeometryMask());
     const spline = (pts) => {
       const v = pts.map(([x, y]) => P(x, y));
       return new Phaser.Curves.Spline(v).getPoints(90);
@@ -278,8 +289,8 @@ class MapScene extends Phaser.Scene {
       const cy0 = by + 132, step = 84;
       c.missions.forEach((m, i) => {
         const idx = missionIndex(c, i);
-        const isCleared = idx < prog;
-        const isNext = nextJob && idx === prog;
+        const isCleared = missionCleared(c.id, i);
+        const isNext = nextJob && nextJob.city.id === c.id && nextJob.index === i;
         const y = cy0 + i * step;
         const card = this.add.graphics();
         card.fillStyle(0x000000, 0.45).fillRect(px + 22 + 4, y + 4, barW, 70);
@@ -328,24 +339,29 @@ class MapScene extends Phaser.Scene {
       // the panel's lower half carries the station's own line, so it never reads
       // as an unfinished panel
       const m0 = c.missions[0];
+      const rw = m0.reward || {};
       const iy = cy0 + c.missions.length * step + 10;
+      const head = this.add.text(px + pw - 30, iy + 12, c.name + ' — ' + c.sub, {
+        fontFamily: FONT_DISP, fontSize: '23px', color: '#f3d18a', rtl: true
+      }).setOrigin(1, 0);
       const rows = [
-        'المحطة · ' + c.name + ' — ' + c.sub,
         'المعلم · ' + c.landmark,
         'الأحياء · ' + (c.districts || []).join(' · '),
         'المهمة · ' + m0.title + ' — ' + m0.line,
-        'السكان · ' + ((m0.intel && m0.intel.pop) || 0).toLocaleString('en-US')
+        'المكافأة · ' + (rw.kind === 'weapon' ? 'سلاح جديد' : (rw.amount || 0) + ' نقطة')
       ];
       const wrapW = barW - 32;
-      const texts = rows.map((t, i2) => this.add.text(px + pw - 30, iy + 14 + i2 * 30, t, {
-        fontFamily: FONT_UI, fontSize: '14px', color: i2 === 3 ? '#e0d3ae' : '#bdb298', rtl: true,
+      const texts = rows.map((t, i2) => this.add.text(px + pw - 30, iy + 44 + i2 * 26, t, {
+        fontFamily: FONT_UI, fontSize: '15px', color: i2 === 2 ? '#efe2bd' : '#d8cdb0', rtl: true,
         wordWrap: { width: wrapW, useAdvancedWrap: true }
       }).setOrigin(1, 0));
-      const boxH = texts.reduce((a, t) => Math.max(a, t.y + t.height), iy) - iy + 14;
+      const boxH = Math.max(head.y + head.height, ...texts.map((t) => t.y + t.height)) - iy + 14;
       const box = this.add.graphics();
-      box.fillStyle(0x000000, 0.3).fillRect(px + 22, iy, barW, boxH);
-      box.lineStyle(1, 0x3b3218, 0.95).strokeRect(px + 22, iy, barW, boxH);
+      box.fillStyle(0x1d2018, 1).fillRect(px + 22, iy, barW, boxH);
+      box.lineStyle(1.4, 0x6b5527, 0.95).strokeRect(px + 22, iy, barW, boxH);
+      box.fillStyle(0x6b5527, 1).fillRect(px + 22, iy, 6, boxH);
       panel.add(box);
+      panel.add(head);
       texts.forEach((t) => panel.add(t));
     };
 
@@ -369,7 +385,7 @@ class MapScene extends Phaser.Scene {
 
     const drawNodes = () => {
       nodeGfx.clear();
-      rings.forEach((r) => r.destroy());
+      rings.forEach((r) => { this.tweens.killTweensOf(r); r.destroy(); });
       rings.length = 0;
       node.forEach((n, i) => {
         const c = n.city, p = n.p;
@@ -400,38 +416,44 @@ class MapScene extends Phaser.Scene {
 
         // the two northern stations are 8 px apart, so their labels stack instead
         // of running into one line: Alexandria below its ring, Port Said above
+        // the north is tight: Cairo and Giza are 22 px apart, so the pair is taken
+        // out of the row entirely. Cairo below node 3, Giza above node 4, and the
+        // fraction inline on the outer side of each.
         const VPOS = {
-          alex: { dir: 'below', dx: -35, gap: 22 },
-          cairo: { dir: 'east', gap: 15 },
-          portsaid: { dir: 'above', dx: 0, gap: 20 }
+          alex: { dir: 'below', dx: -35, gap: 22, inline: null },
+          cairo: { dir: 'below', dx: -30, gap: 30, inline: 'west' },
+          embaba: { dir: 'above', dx: 0, gap: 30, inline: 'east' },
+          portsaid: { dir: 'above', dx: 0, gap: 20, inline: 'east' }
         };
         if (VPOS[c.id]) {
-          const below = VPOS[c.id].dir === 'below';
-          const east = VPOS[c.id].dir === 'east';
-          const fs2 = '18px';
+          const v = VPOS[c.id];
+          const below = v.dir === 'below';
           const lb = this.add.text(0, 0, c.name, {
-            fontFamily: FONT_DISP, fontSize: fs2,
+            fontFamily: FONT_DISP, fontSize: '18px',
             color: done ? '#dfe8cf' : open ? '#f6e6bd' : '#b9b3a0', rtl: true
           }).setOrigin(0.5, 0.5).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true);
-          const gap = VPOS[c.id].gap || 22;
-          const ly2 = east
-            ? p.y - 4
-            : below
-              ? Math.min(p.y + R + gap, by + bh - 42)
-              : Math.max(p.y - R - gap, by + 13);
-          const cx = east
-            ? p.x + R + 15
-            : clamp(p.x + VPOS[c.id].dx, bx + 14 + lb.width / 2, bx + bw - 14 - lb.width / 2);
-          lb.setOrigin(east ? 0 : 0.5, 0.5).setPosition(cx, ly2);
+          const gap = v.gap || 22;
+          const ly2 = below
+            ? Math.min(p.y + R + gap, by + bh - 42)
+            : Math.max(p.y - R - gap, by + 13);
+          const cx = clamp(p.x + (v.dx || 0), bx + 14 + lb.width / 2, bx + bw - 14 - lb.width / 2);
+          lb.setPosition(cx, ly2);
           const txt = clearedIn(c) + ' / ' + c.missions.length;
-          // below: the fraction sits under the name. above and east: it sits beside
-          // it, so it never lands on the header or on a neighbouring station
-          const fx = below ? cx : (east ? cx + lb.width + 12 : cx + lb.width / 2 + 12);
-          const fr = this.add.text(fx, below ? ly2 + 18 : ly2, txt, {
+          const fr = this.add.text(0, 0, txt, {
             fontFamily: FONT_UI, fontSize: '13px',
             color: done ? '#9fd49a' : open ? '#e8c98a' : '#8f8877'
-          }).setOrigin(below ? 0.5 : 0, 0.5).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
-          const mx = below ? cx + fr.width / 2 + 10 : fr.x + fr.width + 10;
+          }).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
+          let mx;
+          if (v.inline === 'west') {
+            fr.setOrigin(1, 0.5).setPosition(cx - lb.width / 2 - 12, ly2);
+            mx = fr.x - fr.width - 10;
+          } else if (v.inline === 'east') {
+            fr.setOrigin(0, 0.5).setPosition(cx + lb.width / 2 + 12, ly2);
+            mx = fr.x + fr.width + 10;
+          } else {
+            fr.setOrigin(0.5, 0.5).setPosition(cx, ly2 + 18);
+            mx = cx + fr.width / 2 + 10;
+          }
           const fy = fr.y;
           if (done) {
             this.add.text(mx, fy, '✓', { fontFamily: FONT_DISP, fontSize: '15px', color: '#8fe08a' })
