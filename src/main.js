@@ -64,6 +64,22 @@ async function boot() {
 
   window.game = new Phaser.Game(config);
 
+  // A watchdog for the one failure a player cannot recover from: an exception
+  // thrown out of a scene callback can stop the render loop dead, and the game
+  // then sits there frozen with no error on screen. If the frame counter has not
+  // moved for a few seconds while the tab is visible, kick the loop back to life.
+  let lastFrame = -1, stalls = 0;
+  setInterval(() => {
+    const g = window.game;
+    if (!g || !g.loop || document.visibilityState !== 'visible') { stalls = 0; return; }
+    if (g.loop.frame === lastFrame) {
+      if (++stalls >= 3) {
+        stalls = 0;
+        try { g.loop.stop(); g.loop.start(); } catch (e) {}
+      }
+    } else { stalls = 0; lastFrame = g.loop.frame; }
+  }, 1200);
+
   // don't keep the tank firing in a hidden tab
   document.addEventListener('visibilitychange', () => {
     const g = window.game;

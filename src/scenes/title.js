@@ -157,17 +157,35 @@ class TitleScene extends Phaser.Scene {
 
   music() {
     if (this._mus) return;
-    this._mus = true;
     // the loader may already have started the loop on its tap; never double it
     const live = this.game.registry.get('music');
     if (live) { this.tweens.add({ targets: live, volume: 0.24, duration: 900 }); return; }
-    try { if (this.sound.context && this.sound.context.state === 'suspended') this.sound.context.resume(); } catch (e) {}
-    const snd = this.sound.add('mus_love-theme', { loop: true, volume: 0 });
-    snd.play();
-    if (localStorage.getItem('embaba.music') !== '0')
-      this.tweens.add({ targets: snd, volume: 0.24, duration: 2200 });
-    this.game.registry.set('music', snd);
-    if (this.game.registry.get('muted')) snd.setVolume(0);
+    // on a slow line the theme can still be on the wire when the menu appears.
+    // Asking for a sound that is not decoded yet throws, and an exception thrown
+    // from scene create takes the whole render loop down with it, so wait for it.
+    if (!this.cache.audio.exists('mus_love-theme')) {
+      if (this._musWait) return;
+      this._musWait = true;
+      let tries = 0;
+      const t = this.time.addEvent({
+        delay: 500, loop: true, callback: () => {
+          if (this.cache.audio.exists('mus_love-theme')) { t.remove(false); this._musWait = false; this.music(); }
+          else if (++tries > 40) { t.remove(false); this._musWait = false; }
+        }
+      });
+      return;
+    }
+    this._mus = true;
+    try {
+      if (this.sound.context && this.sound.context.state === 'suspended') this.sound.context.resume();
+      const snd = this.sound.add('mus_love-theme', { loop: true, volume: 0 });
+      if (!snd || !snd.play) return;
+      snd.play();
+      if (localStorage.getItem('embaba.music') !== '0')
+        this.tweens.add({ targets: snd, volume: 0.24, duration: 2200 });
+      this.game.registry.set('music', snd);
+      if (this.game.registry.get('muted')) snd.setVolume(0);
+    } catch (e) { this._mus = false; }
   }
 
   /* --- reusable button ------------------------------------------------ */
