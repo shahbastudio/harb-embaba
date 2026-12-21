@@ -243,7 +243,7 @@ class TitleScene extends Phaser.Scene {
      into a ready level instead of staring at a bar */
   loadGameAssets() {
     this.ready = false;
-    this.loadProgress = UI.text(this, this.rx - 18, 552, 'بحمّل الشارع… ٠٪',
+    this.loadProgress = UI.text(this, this.rx - 18, 486, 'بحمّل الشارع… ٠٪',
       { size: T.f.caption, color: '#b7a68c', originX: 1, depth: 6 });
     queueGameAssets(this);
     if (!this.load.list.size) {
