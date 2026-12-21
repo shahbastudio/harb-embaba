@@ -193,13 +193,13 @@ class MapScene extends Phaser.Scene {
     const river = (pts, w, core) => {
       const line = spline(pts);
       water.lineStyle(w, 0x2f5f62, 0.95).strokePoints(line, false);
-      water.lineStyle(Math.max(1, w * 0.42), 0x6ba7a2, core).strokePoints(line, false);
+      water.lineStyle(Math.max(1, w * 0.40), 0x8fc9c6, core).strokePoints(line, false);
     };
-    river(NILE, 6.5, 0.5);
-    DELTA.forEach((b) => river(b, 4.2, 0.4));
+    river(NILE, 9, 0.62);
+    DELTA.forEach((b) => river(b, 5.4, 0.5));
     // the two lakes: Nasser behind Aswan, and Qarun out by Fayoum
     const nasser = [[748, 795], [762, 832], [757, 884], [745, 930], [731, 930], [738, 876], [744, 832]];
-    water.fillStyle(0x2f5f62, 0.95);
+    water.fillStyle(0x3a7376, 0.95);
     water.fillPoints(nasser.map(([x, y]) => P(x, y)), true);
 
 
@@ -430,15 +430,15 @@ class MapScene extends Phaser.Scene {
         const VPOS = {
           alex: { dir: 'below', dx: -35, gap: 22, inline: null },
           cairo: { dir: 'below', dx: -30, gap: 30, inline: 'west' },
-          embaba: { dir: 'above', dx: 0, gap: 30, inline: 'east' },
-          portsaid: { dir: 'east', dy: 16, gap: 15, inline: 'east' }
+          embaba: { dir: 'east', dy: 0, gap: 16, inline: null },
+          portsaid: { dir: 'east', dy: 12, gap: 15, inline: null }
         };
         if (VPOS[c.id]) {
           const v = VPOS[c.id];
           const below = v.dir === 'below';
           const lb = this.add.text(0, 0, c.name, {
             fontFamily: FONT_DISP, fontSize: '18px',
-            color: done ? '#dfe8cf' : open ? '#f6e6bd' : '#b9b3a0', rtl: true
+            color: done ? '#e6f0d6' : open ? '#f6e6bd' : '#ded5bd', rtl: true
           }).setOrigin(0.5, 0.5).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true);
           const gap = v.gap || 22;
           const east = v.dir === 'east';
@@ -454,19 +454,21 @@ class MapScene extends Phaser.Scene {
           const txt = arNum(clearedIn(c)) + ' من ' + arNum(c.missions.length);
           const fr = this.add.text(0, 0, txt, {
             fontFamily: FONT_UI, fontSize: '13px',
-            color: done ? '#9fd49a' : open ? '#e8c98a' : '#8f8877'
+            color: done ? '#a8dca2' : open ? '#e8c98a' : '#c9bd9c'
           }).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
           let mx;
           if (v.inline === 'west') {
-            fr.setOrigin(1, 0.5).setPosition(cx - lb.width / 2 - 12, ly2);
-            mx = fr.x - fr.width - 10;
+            const leftEdge = east ? cx : cx - lb.width / 2;
+            fr.setOrigin(1, 0.5).setPosition(leftEdge - 12, ly2);
+            mx = leftEdge - fr.width - 10;
           } else if (v.inline === 'east') {
             const fx2 = east ? cx + lb.width + 12 : cx + lb.width / 2 + 12;
             fr.setOrigin(0, 0.5).setPosition(fx2, ly2);
             mx = fr.x + fr.width + 10;
           } else {
-            fr.setOrigin(0.5, 0.5).setPosition(cx, ly2 + 18);
-            mx = cx + fr.width / 2 + 10;
+            const fx = east ? cx + lb.width - fr.width : cx - fr.width / 2;
+            fr.setOrigin(0, 0.5).setPosition(fx, ly2 + 18);
+            mx = fx + fr.width + 10;
           }
           const fy = fr.y;
           if (done) {
@@ -492,7 +494,7 @@ class MapScene extends Phaser.Scene {
         const fs = isNext || isSel ? '25px' : '20px';
         const label = this.add.text(0, 0, c.name, {
           fontFamily: FONT_DISP, fontSize: fs,
-          color: done ? '#dfe8cf' : open ? '#f6e6bd' : '#b9b3a0', rtl: true
+          color: done ? '#e6f0d6' : open ? '#f6e6bd' : '#ded5bd', rtl: true
         }).setOrigin(0, 0.5).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true);
         const fw = label.width;
         const PAD = 12, GAPX = 15;
@@ -514,9 +516,9 @@ class MapScene extends Phaser.Scene {
           rings.push(lead);
         }
         // the fraction reads as one Latin-order string, so it cannot flip in RTL
-        const frac = this.add.text(lx, ly + 20, clearedIn(c) + ' / ' + c.missions.length, {
+        const frac = this.add.text(lx, ly + 20, arNum(clearedIn(c)) + ' من ' + arNum(c.missions.length), {
           fontFamily: FONT_UI, fontSize: '14px',
-          color: done ? '#9fd49a' : open ? '#e8c98a' : '#8f8877'
+          color: done ? '#a8dca2' : open ? '#e8c98a' : '#c9bd9c'
         }).setOrigin(rightSide ? 0 : 1, 0.5).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
         const markX = rightSide ? lx + frac.width + 11 : lx - frac.width - 11;
         if (done) {
