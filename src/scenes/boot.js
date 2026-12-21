@@ -92,10 +92,13 @@ class PreloadScene extends Phaser.Scene {
     Object.keys(U).forEach(k => this.load.image('ui_' + k, 'assets/' + U[k].file));
     A.music.forEach(k => this.load.audio('mus_' + k, 'assets/audio/music/' + k + '.ogg'));
     // the tank skins: same hull, recoloured, so the picker can show them
-    ['default', 'rose', 'sky', 'kitty', 'web', 'gold', 'night', 'sand'].forEach(k => {
-      this.load.image('skin_' + k, 'assets/skins/' + k + '.webp');
-      this.load.image('skin_' + k + '_turret', 'assets/skins/' + k + '_turret.webp');
-    });
+    // tank skins stay unloaded until he approves a set; nothing ships on spec
+    if (window.SKINS_APPROVED) {
+      Object.keys(window.SKINS_APPROVED).forEach(k => {
+        this.load.image('skin_' + k, 'assets/skins/' + k + '.webp');
+        this.load.image('skin_' + k + '_turret', 'assets/skins/' + k + '_turret.webp');
+      });
+    }
 
     this.buildLoaderUI();
 

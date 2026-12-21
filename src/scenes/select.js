@@ -30,17 +30,35 @@ class SelectScene extends Phaser.Scene {
     this.chosen = currentSkin();
     if (SKINS.every(s => s.key !== this.chosen)) this.chosen = 'default';
 
-    this.add.image(0, 0, 'bg_mainmenu').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(0);
-    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0b0d09, 0.74).setOrigin(0).setDepth(1);
+    // the same street plate the menu uses, panning slowly, so this screen belongs
+    // to the same place instead of floating on a flat bed
+    const pan = this.add.image(0, 0, 'title_pan').setOrigin(0).setDepth(0);
+    pan.setScale(GAME_H / pan.height);
+    const room = Math.max(0, pan.displayWidth - GAME_W);
+    pan.x = -room * 0.28;
+    this.tweens.add({ targets: pan, x: -room * 0.72, duration: 54000, yoyo: true, repeat: -1,
+      ease: 'Sine.easeInOut' });
+    // enough bed under the cards to read, not a blackout over the street
+    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0a0d09, 0.56).setOrigin(0).setDepth(1);
+    this.add.image(0, 0, 'vignette').setOrigin(0).setDepth(9).setDisplaySize(GAME_W, GAME_H);
+    if (this.textures.exists('grainFull')) {
+      this.add.image(0, 0, 'grainFull').setOrigin(0).setDepth(10).setAlpha(0.12);
+    }
 
-    UI.text(this, GAME_W / 2, 46, 'اختار دبابتك', { size: 46, color: T.goldHi, display: true, originX: 0.5, originY: 0.5, depth: 6 })
-      .setShadow(0, 3, 'rgba(0,0,0,.8)', 8, false, true);
-    UI.text(this, GAME_W / 2, 88, 'الدبابة اللي تختارها تفضل معاك في كل مرة', { size: F.label, color: T.textMute, originX: 0.5, originY: 0.5, depth: 6 });
+    UI.text(this, GAME_W / 2, 46, 'اختار دبابتك',
+      { size: 46, color: T.goldHi, display: true, originX: 0.5, originY: 0.5, depth: 6, stroke: '#241503', strokeThickness: 7 })
+      .setShadow(0, 3, 'rgba(0,0,0,.85)', 10, false, true);
+    UI.text(this, GAME_W / 2, 88, 'الدبابة اللي تختارها تفضل معاك في كل مرة',
+      { size: F.label, color: '#e2d4b8', originX: 0.5, originY: 0.5, depth: 6, stroke: '#1b1206', strokeThickness: 4 });
 
     const cols = 4, cw = 268, ch = 176, gapX = 18, gapY = 18;
     const gw = cols * cw + (cols - 1) * gapX;
     const x0 = (GAME_W - gw) / 2 + cw / 2;
     const y0 = 200;
+    // the same khayamiya edge every other screen carries
+    this.add.tileSprite(0, 0, GAME_W, 26, 'khaya').setOrigin(0).setDepth(8).setAlpha(0.9);
+    this.add.tileSprite(0, GAME_H - 26, GAME_W, 26, 'khaya').setOrigin(0).setDepth(8).setAlpha(0.9);
+
     this.cards = [];
     SKINS.forEach((sk, i) => {
       const cx = x0 + (i % cols) * (cw + gapX);
@@ -49,7 +67,7 @@ class SelectScene extends Phaser.Scene {
       const g = this.add.graphics();
       const draw = (hot) => {
         g.clear();
-        g.fillStyle(0x151a13, hot ? 0.98 : 0.86);
+        g.fillStyle(0x141910, hot ? 0.98 : 0.90);
         g.fillRoundedRect(-cw / 2, -ch / 2, cw, ch, 8);
         g.lineStyle(2, this.chosen === sk.key ? 0xf0c878 : 0x4a523c, this.chosen === sk.key ? 1 : 0.8);
         g.strokeRoundedRect(-cw / 2, -ch / 2, cw, ch, 8);
