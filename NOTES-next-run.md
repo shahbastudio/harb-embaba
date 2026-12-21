@@ -1,32 +1,40 @@
+# Next run (1:26 AM) — state and queue
 
-## Next run, in the parent's order (2:00 AM)
+Live commit: **0178a55**. Notes for whoever picks this up.
 
-1. SHOOTING REGRESSION - FOUND AND FIXED (measurement, not a diff). The fire path
-   was identical to 3aaa1c2; the cause was the frame clamp in GameScene.update:
-   `Math.min(delta, 40)` made a slow frame slow the whole sim. The heavier plates
-   dropped his phone's fps and the gun went with it. Measured shots/sec at fixed
-   frame times, old clamp 40: 16.6ms 4.67 | 50ms 3.83 | 100ms 1.83 | 200ms 1.00.
-   After the fix (clamp 100 + cooldown carries its overshoot): 4.67 at every frame
-   time down to 10 fps. Rig: /tmp/pptr/dt2.js (calls g.update with synthetic deltas).
-2. GROUND VEHICLES OUT - DONE (7f32923). GROUND_TO_AIR in game.js redirects every
-   ground spawn to air (truck>jet, dozer>copter, tank>bomber); mission objectives and
-   ENEMY INTEL speak of aircraft on all six stations. Escort/ambulance is not in any
-   live mission.
-3. FREE STATION PICKER from the normal start: all six stations playable immediately,
-   difficulty still ramps, played stations keep their badge, missions inside a
-   station stay in order.
-4. MAP SCREEN REBUILD ("حسن ui الخريطة كتير"): real Egypt outline, city nodes on
-   their real coordinates, clear selected state, station name + progress at a glance,
-   ordered path between stations, locked/played/unplayed distinct without colour
-   alone, same typography as the rest. Send the parent a still BEFORE he sees it.
-5. BRIEFING MAP: still a debug view (2x2 quadrants with grey rectangles). Draw a
-   street map: thin road network with a few named arteries, dark blocks between,
-   Nile as a solid band with a bank, landmark as a drawn icon + name, districts as
-   labelled areas with no quadrant frames. Optional: the station's own plate,
-   darkened and desaturated, as the ground texture underneath.
-6. Campaign flow stays untouched.
+## Done this stretch
+- Fire-rate regression found and fixed: `Math.min(delta, 40)` in GameScene.update slowed the
+  whole sim on a slow frame. Now 100 ms, and the gun cooldown carries its overshoot, so fire
+  rate is flat from 60 fps to 10 fps (measured 4.67 shots/s at every frame time; it was 1.83 at
+  10 fps before). Rig: /tmp/pptr/dt2.js.
+- No ground vehicles: GROUND_TO_AIR in game.js (truck>jet, dozer>copter, tank>bomber), escort
+  parked (startEscort returns null), Luxor's escort mission replaced. Audit rig: /tmp/pptr/audit.js.
+- Twelve named plates installed as assets/scenery/cities/{alex,said,cairo,giza,luxor,aswan}-{1,2}.webp.
+  Pipeline: /tmp/install3.py (kerb align to row 681, tone match, push-back grade, 200 px wrap
+  dissolve, plates.js rewrite). Each plate is a self-looping street, one per mission.
+- Six stations, two missions each (12 in the chain), in missions.js, order Alexandria, Port Said,
+  Cairo, Giza (إمبابة, plate giza), Luxor, Aswan.
+- Map screen rewritten (src/scenes/map.js): outline, nodes, dashed route, selection, progress bar,
+  mission cards. Seam stills rig: /tmp/pptr/loops.js.
 
-State: live commit eb6789b. Six stations, twelve plates (webp ~450KB each), plates
-alternate + mirror with kerb alignment (PLATES.stages[*].offsets). MISSION_SPARE in
-missions.js holds Giza's other four missions. Rig: /tmp/pptr/plates2.js <cityIndex>
-<tag> captures a brief + two run stills for one city.
+## Queue, in the parent's order
+1. **Map screen fixes** (first pass is in, parent has the still and knows it is rough):
+   - node labels collide at the top (الإسكندرية over البحر المتوسط, القاهرة near الجيزة) —
+     give each station a hand-placed label offset in a data table rather than the auto position.
+   - the padlock renders as a boxed zero: the UI font has no emoji. Draw the lock with graphics
+     (a small shackle arc plus a body rect) instead of a glyph.
+   - locked labels too small/dim against the tan; bump size and add a shadow.
+2. **Free station picker** from the normal start: all six stations playable immediately,
+   difficulty still ramps, played stations keep their badge, missions inside a station stay in order.
+3. **Briefing street map**: replace the 2x2 quadrant grid with real streets — thin road network
+   with a few named arteries, dark blocks between, Nile as a solid band with a bank, landmark as a
+   drawn icon plus name, districts as labelled areas, no quadrant frames. Optional: the station's
+   own plate, darkened, as the ground texture under the roads.
+4. Campaign flow stays untouched.
+
+## Notes
+- The parent judges stills closely and rejects anything that reads as cheap or AI. Send a still
+  before the user sees a screen.
+- Rig pattern: `python3 -m http.server 8473` in the project root, `node <script>` from /tmp/pptr,
+  `pkill -f "http.server 8473"` after. Headless Chrome runs at 3-5 fps, so drive the sim with
+  `g.update(t, delta)` in a loop when a test needs real time to pass.
