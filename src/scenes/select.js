@@ -6,14 +6,10 @@
 'use strict';
 
 const SKINS = [
-  { key: 'default', name: 'الأصلي',  note: 'إمبابة كما هي' },
-  { key: 'rose',    name: 'وردي',    note: 'قلب وشرائط' },
-  { key: 'sky',     name: 'أزرق',    note: 'خط سرعة' },
-  { key: 'kitty',   name: 'كيتي',    note: 'ودان وشارب' },
-  { key: 'web',     name: 'العنكبوت', note: 'خيوط حمراء' },
-  { key: 'gold',    name: 'ذهبي',    note: 'تاج' },
-  { key: 'night',   name: 'ليلي',    note: 'هلال' },
-  { key: 'sand',    name: 'صحراوي',  note: 'تمويه رملي' }
+  { key: 'default', name: 'الأصلي ٢٠٠٥', note: 'زي ما هو' },
+  { key: 'kitty',   name: 'كيتي',        note: 'وردي وأبيض' },
+  { key: 'batman',  name: 'الخفاش',      note: 'أسود وذهبي' },
+  { key: 'spider',  name: 'العنكبوت',    note: 'أحمر وأزرق' }
 ];
 
 function currentSkin() {
@@ -26,6 +22,7 @@ class SelectScene extends Phaser.Scene {
 
   create() {
     applyRS(this);
+    this._going = false;          // a scene instance is reused, so never keep the latch
     const S = T.s, F = T.f;
     this.chosen = currentSkin();
     if (SKINS.every(s => s.key !== this.chosen)) this.chosen = 'default';

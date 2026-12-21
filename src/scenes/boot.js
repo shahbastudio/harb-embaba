@@ -4,6 +4,14 @@
    ========================================================================== */
 'use strict';
 
+/* the tank skins that ship: his own art, hull + turret each, plus the 2005 hull */
+window.SKIN_SET = ['kitty', 'batman', 'spider'];
+window.SKIN_PIVOT = {                      // turret rotation pivot, in turret pixels
+  kitty:  { w: 311, h: 81, px: 25.5, py: 46.7 },
+  batman: { w: 313, h: 80, px: 25.7, py: 46.2 },
+  spider: { w: 312, h: 79, px: 25.6, py: 45.6 }
+};
+
 /* every effect key the code plays; the rest of the archive's clips are unused */
 const SFX_USED = ['alert', 'bigexplode', 'bombfall', 'bosscopter', 'bosslaser', 'boltcharge',
   'bullethit', 'buttondown', 'buttonup', 'denied', 'diesel', 'enemyfire', 'enemytankgun',
@@ -93,12 +101,10 @@ class PreloadScene extends Phaser.Scene {
     A.music.forEach(k => this.load.audio('mus_' + k, 'assets/audio/music/' + k + '.ogg'));
     // the tank skins: same hull, recoloured, so the picker can show them
     // tank skins stay unloaded until he approves a set; nothing ships on spec
-    if (window.SKINS_APPROVED) {
-      Object.keys(window.SKINS_APPROVED).forEach(k => {
-        this.load.image('skin_' + k, 'assets/skins/' + k + '.webp');
-        this.load.image('skin_' + k + '_turret', 'assets/skins/' + k + '_turret.webp');
-      });
-    }
+    (window.SKIN_SET || []).forEach(k => {
+      this.load.image('skin_' + k, 'assets/skins/' + k + '.webp');
+      this.load.image('skin_' + k + '_turret', 'assets/skins/' + k + '_turret.webp');
+    });
 
     this.buildLoaderUI();
 

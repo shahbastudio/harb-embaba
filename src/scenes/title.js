@@ -318,6 +318,6 @@ class TitleScene extends Phaser.Scene {
     const mus = this.game.registry.get('music');
     if (mus) this.tweens.add({ targets: mus, volume: 0.07, duration: 700 });
     veilOut(this, 300);
-    this.time.delayedCall(340, () => this.scene.start('Game'));
+    this.time.delayedCall(340, () => this.scene.start('Select'));
   }
 }
