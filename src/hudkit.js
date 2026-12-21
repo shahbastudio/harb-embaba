@@ -46,6 +46,12 @@ function ledDigitBox(g, x, y, w, h, ch, color, dim) {
     g.fillStyle(lit ? color : dim, lit ? 1 : 0.5);
     g.fillRect(r[0], r[1], r[2], r[3]);
   });
+  if (ch === '1') {
+    // a bare bar reads as an exclamation mark: give the one its top-left flag
+    g.fillStyle(color, 1);
+    g.fillRect(x + t * 0.4, y, Math.max(3, w * 0.5), t);
+    g.fillRect(x + t * 0.4, y, t, Math.max(3, h * 0.2));
+  }
 }
 
 // one LED string: set('001200') redraws it, left aligned like the original
