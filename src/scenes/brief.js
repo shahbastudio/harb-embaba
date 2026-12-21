@@ -37,68 +37,117 @@ class BriefScene extends Phaser.Scene {
     panel.fillStyle(0x0a141b, 1).fillRect(MX, MY, MW, MH);
     panel.lineStyle(2, 0x3d5a5f, 0.9).strokeRect(MX, MY, MW, MH);
 
-    const VB = (window.EGY && window.EGY.viewBox || '0 0 1124 1000').split(/\s+/).map(Number);
-    const anchors = (window.EGY && window.EGY.cities) || {};
-    const norm = (s) => String(s || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').trim();
-    const a0 = anchors[norm(CITY_ANCHOR[city.id])] || [600, 400];
-    const spanW = 430;
-    const k = MW / spanW;
-    const P = (x, y) => ({ x: MX + MW / 2 + (x - a0[0]) * k, y: MY + MH / 2 + (y - a0[1]) * k });
+    /* the station's own ground, zoomed in: the districts around it, the
+       landmark it is named for, and the ground this mission is fought over
+       filled green. The whole country stays on the mission-select screen. */
+    const RIVER_W = 92;
+    const LFT = MX + RIVER_W + 8, RGT = MX + MW - 20;
+    const TOP = MY + 18, BOT = MY + MH - 18;
+    const midX = (LFT + RGT) / 2, midY = (TOP + BOT) / 2;
 
-    const grid = this.add.graphics().setDepth(1);
-    grid.lineStyle(1, 0x2a4650, 0.35);
-    for (let gx = 0; gx < MW; gx += 64) grid.lineBetween(MX + gx, MY, MX + gx, MY + MH);
-    for (let gy = 0; gy < MH; gy += 64) grid.lineBetween(MX, MY + gy, MX + MW, MY + gy);
-
-    const land = this.add.graphics().setDepth(2);
-    const maskG = this.make.graphics({ x: 0, y: 0, add: false });
-    maskG.fillRect(MX, MY, MW, MH);
-    land.setMask(maskG.createGeometryMask());
-    land.fillStyle(0x1e3038, 1);
-    land.lineStyle(2.2, 0x40636f, 0.95);
-    if (window.EGY && typeof parsePath === 'function') {
-      parsePath(window.EGY.path).forEach((sub) => {
-        const pts = sub.map(([x, y]) => P(x, y));
-        if (pts.length > 2) { land.fillPoints(pts, true); land.strokePoints(pts, true); }
-      });
-    }
-
-    // the ground this mission is fought over, filled green
-    const terr = this.add.graphics().setDepth(3);
-    terr.setMask(maskG.createGeometryMask());
-    const R = (city.territory || 60);
+    // a station's local map is the same every time it opens
     let sd = 0;
     for (let i = 0; i < city.id.length; i++) sd = (sd * 31 + city.id.charCodeAt(i)) & 0xffff;
     const rnd = () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; };
-    const poly = [];
-    for (let i = 0; i < 15; i++) {
-      const ang = (i / 15) * Math.PI * 2;
-      const rr = R * (0.66 + rnd() * 0.5);
-      poly.push(P(a0[0] + Math.cos(ang) * rr * 1.35, a0[1] + Math.sin(ang) * rr));
-    }
-    terr.fillStyle(0x22c247, 0.88).fillPoints(poly, true);
-    terr.lineStyle(2, 0xb6ffb0, 0.9).strokePoints(poly, true);
+    const J = (n) => (rnd() - 0.5) * (n || 18);
 
-    // place labels, the way the original stamped Arabic over its dark map
-    let li = 0;
-    Object.keys(anchors).forEach((nm) => {
-      const p = P(anchors[nm][0], anchors[nm][1]);
-      if (p.x < MX + 20 || p.x > MX + MW - 20 || p.y < MY + 14 || p.y > MY + MH - 14) return;
-      const here = nm === norm(CITY_ANCHOR[city.id]);
-      if (!here) {
-        const cp = P(a0[0], a0[1]);
-        if (Math.abs(p.x - cp.x) < 46 && Math.abs(p.y - cp.y) < 40) return;
-      }
-      const dy = here ? -34 : (li++ % 2 ? 18 : -18);
-      this.add.text(p.x, p.y + dy, nm, {
-        fontFamily: FONT_UI, fontSize: here ? '20px' : '16px',
-        color: here ? '#ffe6a8' : '#8fb8c8', rtl: true
-      }).setOrigin(0.5).setDepth(5).setAlpha(here ? 1 : 0.85)
-        .setShadow(0, 2, 'rgba(0,0,0,.95)', 5, false, true);
-      if (here) {
-        this.add.circle(p.x, p.y, 6, 0x22c247).setDepth(5).setStrokeStyle(2, 0x0a141b);
+    // the Nile down the left edge, with a wavy bank
+    const nile = this.add.graphics().setDepth(1);
+    const bank = [];
+    for (let yy = MY; yy <= MY + MH; yy += 20) bank.push({ x: MX + RIVER_W - 12 + Math.sin((yy - MY) / 74) * 9, y: yy });
+    bank.push({ x: MX + RIVER_W - 4, y: MY + MH }, { x: MX + RIVER_W - 4, y: MY });
+    nile.fillStyle(0x0d2634, 1).fillPoints(bank, true);
+    nile.lineStyle(2, 0x22556b, 0.8).strokePoints(bank.slice(0, -2), false);
+    this.add.text(MX + 34, MY + MH / 2, 'النيل', {
+      fontFamily: FONT_UI, fontSize: '17px', color: '#6fa8c4', rtl: true
+    }).setOrigin(0.5).setAngle(-90).setDepth(4).setAlpha(0.9);
+
+    // four districts: the mission's own at the bottom right, the neighbours around it
+    const xs = [LFT, midX + J(70), RGT];
+    const ys = [TOP, midY + J(56), BOT];
+    const P00 = { x: xs[0], y: ys[0] }, P01 = { x: xs[1] + J(), y: ys[0] + J(10) }, P02 = { x: xs[2], y: ys[0] };
+    const P10 = { x: xs[0], y: ys[1] + J() }, P11 = { x: xs[1] + J(), y: ys[1] + J() }, P12 = { x: xs[2], y: ys[1] + J() };
+    const P20 = { x: xs[0], y: ys[2] }, P21 = { x: xs[1] + J(), y: ys[2] }, P22 = { x: xs[2], y: ys[2] };
+    const cells = [
+      [P00, P01, P11, P10],   // 0 top left
+      [P01, P02, P12, P11],   // 1 top right
+      [P10, P11, P21, P20],   // 2 bottom left
+      [P11, P12, P22, P21]    // 3 bottom right: the mission's own district
+    ];
+    const HERE = 3;
+
+    const blocks = this.add.graphics().setDepth(2);
+    const blockMask = this.make.graphics({ x: 0, y: 0, add: false });
+    blockMask.fillRect(MX, MY, MW, MH);
+    blocks.setMask(blockMask.createGeometryMask());
+    cells.forEach((poly, i) => {
+      blocks.fillStyle(i === HERE ? 0x1b3a2c : 0x1b2a31, 1).fillPoints(poly, true);
+      // a few built-up blocks inside each district, so it reads as a city quarter
+      let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
+      poly.forEach((q) => { mnx = Math.min(mnx, q.x); mxx = Math.max(mxx, q.x); mny = Math.min(mny, q.y); mxy = Math.max(mxy, q.y); });
+      for (let b = 0; b < 16; b++) {
+        const bw = 14 + rnd() * 34, bh = 10 + rnd() * 22;
+        const bx = mnx + 10 + rnd() * Math.max(4, (mxx - mnx) - bw - 20);
+        const by = mny + 10 + rnd() * Math.max(4, (mxy - mny) - bh - 20);
+        blocks.fillStyle(i === HERE ? 0x24503a : 0x223640, 1).fillRect(bx, by, bw, bh);
       }
     });
+
+    // the ground this mission is fought over, filled green over its district
+    const terr = this.add.graphics().setDepth(3);
+    terr.setMask(blockMask.createGeometryMask());
+    terr.fillStyle(0x22c247, 0.30).fillPoints(cells[HERE], true);
+    terr.lineStyle(2.4, 0x66f07a, 0.95).strokePoints(cells[HERE], true);
+
+    // the streets between the districts
+    const roads = this.add.graphics().setDepth(4);
+    roads.setMask(blockMask.createGeometryMask());
+    roads.lineStyle(11, 0x0c161c, 1);
+    cells.forEach((poly) => roads.strokePoints(poly, true));
+    roads.lineStyle(2, 0x2c4753, 0.5);
+    cells.forEach((poly) => roads.strokePoints(poly, true));
+
+    // district labels at the heart of each quarter
+    const centre = (poly) => {
+      const x = poly.reduce((a, q) => a + q.x, 0) / poly.length;
+      const y = poly.reduce((a, q) => a + q.y, 0) / poly.length;
+      return { x, y };
+    };
+    const names = (city.districts && city.districts.length) ? city.districts.slice() : [city.name];
+    const order = [1, 0, 2, 3];
+    order.forEach((ci, k) => {
+      const nm = names[(k + 1) % names.length];
+      const c = centre(cells[ci]);
+      const here = ci === HERE;
+      this.add.text(c.x, c.y + (here ? 26 : 0), here ? (names[0] || city.name) : nm, {
+        fontFamily: FONT_UI, fontSize: here ? '19px' : '16px',
+        color: here ? '#b6ffb0' : '#8fb8c8', rtl: true
+      }).setOrigin(0.5).setDepth(6).setAlpha(here ? 1 : 0.88)
+        .setShadow(0, 2, 'rgba(0,0,0,.95)', 5, false, true);
+    });
+
+    // the landmark the station is named for
+    const here = centre(cells[HERE]);
+    const lm = { x: here.x + 34, y: here.y - 46 };
+    const lmG = this.add.graphics().setDepth(6);
+    lmG.fillStyle(0xffb04a, 1);
+    lmG.fillTriangle(lm.x, lm.y - 11, lm.x - 8, lm.y + 3, lm.x + 8, lm.y + 3);
+    lmG.fillStyle(0x2a1004, 1).fillCircle(lm.x, lm.y - 2, 3.2);
+    this.add.text(lm.x, lm.y + 8, city.landmark || city.name, {
+      fontFamily: FONT_DISP, fontSize: '17px', color: '#ffd79a', rtl: true
+    }).setOrigin(0.5, 0).setDepth(6).setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true);
+
+    // north and a scale, the way a printed map signs itself
+    this.add.text(MX + MW - 30, MY + MH - 54, 'ش', {
+      fontFamily: FONT_DISP, fontSize: '22px', color: '#cdbb9b', rtl: true
+    }).setOrigin(0.5).setDepth(6).setAlpha(0.85);
+    const arrow = this.add.graphics().setDepth(6);
+    arrow.fillStyle(0xcdbb9b, 0.85).fillTriangle(MX + MW - 30, MY + MH - 84, MX + MW - 37, MY + MH - 66, MX + MW - 23, MY + MH - 66);
+    const bar = this.add.graphics().setDepth(6);
+    bar.lineStyle(2, 0xcdbb9b, 0.7).lineBetween(MX + 24, MY + MH - 24, MX + 94, MY + MH - 24);
+    this.add.text(MX + 59, MY + MH - 44, '٥٠٠ م', {
+      fontFamily: FONT_UI, fontSize: '12px', color: '#cdbb9b', rtl: true
+    }).setOrigin(0.5).setDepth(6).setAlpha(0.75);
 
     /* ---------------- intel column ---------------- */
     const CX = 880, CW = W - CX - 22, CY = MY, CH = MH;
@@ -136,8 +185,15 @@ class BriefScene extends Phaser.Scene {
       return t;
     };
 
+    // the numeric rows read label-first in one LTR string: bidi keeps them straight
+    const lrow = (y, label, value) => {
+      const t = monoF(LX, y, label + ' ' + value, 16);
+      if (t.width > CW - 34) t.setScale(Math.max(0.66, (CW - 34) / t.width));
+      return t;
+    };
+
     let y = CY + 56;
-    row(y, 'Population:', fmtScore(it.pop || 0)); y += 28;
+    lrow(y, 'Population:', fmtScore(it.pop || 0)); y += 28;
     row(y, 'Primary:', it.what || '', true); y += 28;
     row(y, 'Objective:', it.obj || m.line || '', true);
 
@@ -160,8 +216,8 @@ class BriefScene extends Phaser.Scene {
 
     let ey = CY + 344;
     row(ey, 'Weapon:', en.weapon || '—', true); ey += 26;
-    row(ey, 'Armor:', en.armor || 0); ey += 26;
-    row(ey, 'Score:', fmtScore(en.score || 0)); ey += 34;
+    lrow(ey, 'Armor:', en.armor || 0); ey += 26;
+    lrow(ey, 'Score:', fmtScore(en.score || 0)); ey += 34;
 
     const rw = m.reward || {};
     const rline = rw.kind === 'weapon'

@@ -125,13 +125,25 @@ class GameScene extends Phaser.Scene {
     this.carryTime = (data && data.time) || 0;
   }
 
+  /* which plate set this run draws: a mission carries its own city's plates,
+     the campaign walks the stage list */
+  plateId() {
+    const c = this.missionData && this.missionData.city;
+    return (c && c.plate) ? c.plate : LEVELS[this.levelIndex].id;
+  }
+
   preload() {
     // the owner's plates: one layer set per stage, loaded when that stage starts
     const PS = window.PLATES && window.PLATES.stages;
-    const pid = LEVELS[this.levelIndex].id;
+    const pid = this.plateId();
     if (PS && PS[pid]) {
-      Object.keys(PS[pid].layers).forEach(k => {
-        const L = PS[pid].layers[k];
+      const P = PS[pid];
+      (P.platePaths || []).forEach((path, i) => {
+        const key = P.plates[i];
+        if (!this.textures.exists(key)) this.load.image(key, path);
+      });
+      Object.keys(P.layers).forEach(k => {
+        const L = P.layers[k];
         if (!this.textures.exists(L.key)) this.load.image(L.key, L.path);
       });
       return;
@@ -224,7 +236,7 @@ class GameScene extends Phaser.Scene {
   /* ------------------------------------------------------------------ world */
   buildWorld() {
     const PS = window.PLATES && window.PLATES.stages;
-    if (PS && PS[LEVELS[this.levelIndex].id]) return this.buildPlateWorld();
+    if (PS && PS[this.plateId()]) return this.buildPlateWorld();
     const TS = 1 / 3;   // the scenery is authored at 3x: 1/3 puts it back at design scale
 
     this.sky = this.add.image(0, 0, this.skyKey()).setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(0);
@@ -268,9 +280,13 @@ class GameScene extends Phaser.Scene {
       warraq: { col: 0x8fd0ff, a: 0.10 },
       bashtil: { col: 0xffd08a, a: 0.12 },
       attaba: { col: 0xff9a7a, a: 0.11 },
-      munira: { col: 0xffc27a, a: 0.12 }
+      munira: { col: 0xffc27a, a: 0.12 },
+      alex: { col: 0x9fd8ff, a: 0.10 },     // sea light
+      giza: { col: 0xffb070, a: 0.10 },     // the same warm street as إمبابة
+      aswan: { col: 0xffcf8a, a: 0.12 },    // low sun off the river
+      luxor: { col: 0xffa878, a: 0.11 }     // temple stone
     };
-    const grade = GRADES[LEVELS[this.levelIndex].id] || GRADES.embaba;
+    const grade = GRADES[this.plateId()] || GRADES.embaba;
     this.add.rectangle(0, 0, GAME_W, GAME_H, grade.col, grade.a * gradeScale)
       .setOrigin(0).setDepth(11).setBlendMode(Phaser.BlendModes.ADD);
 
@@ -344,6 +360,7 @@ class GameScene extends Phaser.Scene {
   /* load the next stage's plate while the player is busy with this one, so the
      stage change never waits on the network */
   prefetchNextStage() {
+    if (this.missionData) return;
     const nx = LEVELS[this.levelIndex + 1];
     const PS = window.PLATES && window.PLATES.stages;
     if (!nx || !PS || !PS[nx.id]) return;
@@ -358,13 +375,29 @@ class GameScene extends Phaser.Scene {
   /* the owner's own generated plates: five measured bands, the Nile behind the
      street, the shop row with the real boards painted into the blank panels */
   buildPlateWorld() {
-    const P = window.PLATES.stages[LEVELS[this.levelIndex].id];
+    const P = window.PLATES.stages[this.plateId()];
     const TS = 1 / (P.scale || window.PLATES.scale || 2);
     const sky = Phaser.Display.Color.HexStringToColor(P.skyColor).color;
     this.sky = this.add.rectangle(0, 0, GAME_W, GAME_H, sky).setOrigin(0).setDepth(0);
 
     this.plateLayers = [];
-    if (P.layers.flat) {
+    if (P.plates && P.plates.length > 1) {
+      // two street plates, side by side in a ring: as one scrolls off the left it
+      // wraps to the right end, takes the other plate's texture and flips, so the
+      // road changes every screen-and-a-bit and no plate repeats unmirrored
+      const img0 = this.textures.get(P.plates[0]).getSourceImage();
+      const w = img0.width, h = img0.height;
+      const top = Math.round((GAME_H - h) / 2);
+      this.plateBand = { w: w, top: top, next: P.plates.length, keys: P.plates, imgs: [] };
+      for (let i = 0; i < 2; i++) {
+        // each plate is nudged so its kerb lands on the same row as its partner's
+        const dy = (P.offsets && P.offsets[i]) || 0;
+        const im = this.add.image(i * w, top + dy, P.plates[i % P.plates.length])
+          .setOrigin(0, 0).setDepth(1);
+        this.plateBand.imgs.push(im);
+      }
+      this.far = this.blocks = this.street = this.ground = this.fg = this.plateBand.imgs[0];
+    } else if (P.layers.flat) {
       // one uninterrupted plate: sky, buildings, pavement and road are the same
       // texture at one scale, so no band can drift against its neighbour
       const L = P.layers.flat;
@@ -642,6 +675,22 @@ class GameScene extends Phaser.Scene {
   updateWorld(dt, vx) {
     const spd = this.groundSpeed + vx * 0.55;
     this.scroll += spd * dt;
+    if (this.plateBand) {
+      const B = this.plateBand;
+      for (const im of B.imgs) {
+        im.x -= spd * dt;
+        if (im.x + B.w <= 0) {
+          // wrap to the right end, take the next plate, mirror every other lap
+          im.x += B.w * 2;
+          const key = B.keys[B.next % B.keys.length];
+          im.setTexture(key);
+          im.setFlipX(B.next % 2 === 1);
+          B.next += 1;
+        }
+      }
+      this.grain.tilePositionX = (this.grain.tilePositionX + 8 * dt) % 128;
+      return;
+    }
     if (this.plateLayers) {
       this.plateLayers.forEach(l => { l.sprite.tilePositionX += spd * l.scroll * dt; });
       this.grain.tilePositionX = (this.grain.tilePositionX + 8 * dt) % 128;

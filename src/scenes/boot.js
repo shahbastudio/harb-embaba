@@ -68,8 +68,8 @@ function queueGameAssets(scene, opts) {
     const [key, file] = pair.split(':');
     if (!scene.textures.exists(key)) scene.load.image(key, 'assets/vehicles/' + file + '.webp');
   });
-  if (window.PLATES && window.PLATES.stages) {
-    const st = window.PLATES.stages.embaba;
+  const st = window.PLATES && window.PLATES.stages && window.PLATES.stages.embaba;
+  if (st && st.layers) {
     Object.keys(st.layers).forEach(k => {
       const L = st.layers[k];
       if (!scene.textures.exists(L.key)) scene.load.image(L.key, L.path);
