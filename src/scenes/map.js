@@ -319,7 +319,9 @@ class MapScene extends Phaser.Scene {
           lg.arc(px + 44, y + 32, 4.2, Math.PI, 0);
           lg.strokePath();
           panel.add(lg);
-        } else {
+        }
+        // a cleared mission is still his to play: the picker is not a queue
+        if (isCleared || isNext) {
           const zone = this.add.zone(px + 22 + barW / 2, y + 35, barW, 70).setOrigin(0.5)
             .setInteractive({ useHandCursor: true });
           zone.on('pointerup', () => {
@@ -329,6 +331,8 @@ class MapScene extends Phaser.Scene {
             this.scene.start('Brief', { mission: job });
           });
           panel.add(zone);
+        }
+        if (isNext) {
           const glow = this.add.rectangle(px + 22 + barW / 2, y + 35, barW, 70)
             .setStrokeStyle(2, 0xe08a3c, 0.9);
           panel.add(glow);
