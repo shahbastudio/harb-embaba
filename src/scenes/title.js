@@ -245,7 +245,7 @@ class TitleScene extends Phaser.Scene {
     this.ready = false;
     this.loadProgress = UI.text(this, this.rx - 18, 486, 'بحمّل الشارع… ٠٪',
       { size: T.f.caption, color: '#b7a68c', originX: 1, depth: 6 });
-    queueGameAssets(this, { audio: false });   // the 77 sound files stream in once he is playing
+    queueGameAssets(this);
     if (!this.load.list.size) {
       this.ready = true;
       this.loadProgress.destroy();

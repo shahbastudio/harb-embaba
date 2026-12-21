@@ -43,6 +43,25 @@ async function boot() {
   await waitFonts();
 
   if (splash) { splash.classList.add('gone'); setTimeout(() => splash.remove(), 500); }
+
+  // the sound files now arrive while he plays, so a missing key must never
+  // throw in the middle of a scene transition
+  const proto = Phaser.Sound.BaseSoundManager.prototype;
+  const _play = proto.play, _add = proto.add;
+  proto.play = function (key) {
+    try { if (!this.game.cache.audio.exists(key)) return null; } catch (e) { return null; }
+    return _play.apply(this, arguments);
+  };
+  const SILENT = {
+    play() { return this; }, stop() { return this; }, pause() { return this; },
+    resume() { return this; }, setVolume() { return this; }, setMute() { return this; },
+    destroy() {}, isPlaying: false, volume: 0, key: ''
+  };
+  proto.add = function (key) {
+    try { if (!this.game.cache.audio.exists(key)) return SILENT; } catch (e) { return SILENT; }
+    return _add.apply(this, arguments);
+  };
+
   window.game = new Phaser.Game(config);
 
   // don't keep the tank firing in a hidden tab
