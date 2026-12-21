@@ -49,9 +49,9 @@ const MISSION_CITIES = [
   { id: 'luxor', name: 'الأقصر', sub: 'الكرنك', art: true, plate: 'luxor', territory: 26,
     districts: ['الأقصر', 'الكرنك', 'البيبان', 'الرملة'], landmark: 'معبد الكرنك',
     missions: [
-      { kind: 'escort', hp: 3, speed: 62, title: 'بين المعابد',
-        line: 'الإسعاف يعدّي الشارع من غير ما يتضرب', reward: { kind: 'weapon', tier: 2, ms: 12000 },
-        intel: { pop: 45200, what: 'شارع الأقصر بين المعابد والأسواق', obj: 'وصّل الإسعاف لآخر الشارع سليم' },
+      { kind: 'kills', target: 5, time: 60, title: 'بين المعابد',
+        line: 'أسقط ٥ طيارات في ٦٠ ثانية', reward: { kind: 'weapon', tier: 2, ms: 12000 },
+        intel: { pop: 45200, what: 'شارع الأقصر بين المعابد والأسواق', obj: 'أسقط ٥ طيارات قبل ما الوقت يخلص' },
         enemy: { sheet: 'v_heli', weapon: 'رشاش دوّار', armor: 2, score: 110 } }
     ] },
 

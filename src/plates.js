@@ -1,8 +1,7 @@
-/* the owner's street plates: two per station, alternated (and mirrored) as the
-   level scrolls, so the road visibly changes without a hard seam. Six stations,
-   in the order missions.js lists them; 'embaba' is the campaign's name for Giza.
-   offsets: each plate is nudged vertically so its kerb lands on the same row as
-   its partner's, otherwise the seam shows a step in the pavement. */
+/* the owner's named street plates: two per station, alternated as the level
+   scrolls. The boards carry Arabic shop names, so the plates are never mirrored.
+   Every plate is baked with its kerb on the same row, tone-matched to its partner
+   and given a 120 px cross-fade on its left edge, so the A|B join has no cut. */
 window.PLATES = {
  "active": true,
  "scale": 1,
@@ -15,8 +14,8 @@ window.PLATES = {
     "pl_alex_2"
    ],
    "offsets": [
-    17,
-    11
+    0,
+    0
    ],
    "layers": {
     "flat": {
@@ -40,21 +39,21 @@ window.PLATES = {
     "pl_portsaid_2"
    ],
    "offsets": [
-    -6,
-    -6
+    0,
+    0
    ],
    "layers": {
     "flat": {
      "key": "pl_portsaid_1",
-     "path": "assets/scenery/cities/portsaid-1.webp",
+     "path": "assets/scenery/cities/said-1.webp",
      "top": 0,
      "height": 720,
      "scroll": 1.0
     }
    },
    "platePaths": [
-    "assets/scenery/cities/portsaid-1.webp",
-    "assets/scenery/cities/portsaid-2.webp"
+    "assets/scenery/cities/said-1.webp",
+    "assets/scenery/cities/said-2.webp"
    ]
   },
   "cairo": {
@@ -65,8 +64,8 @@ window.PLATES = {
     "pl_cairo_2"
    ],
    "offsets": [
-    -15,
-    -16
+    0,
+    0
    ],
    "layers": {
     "flat": {
@@ -90,7 +89,7 @@ window.PLATES = {
     "pl_giza_2"
    ],
    "offsets": [
-    9,
+    0,
     0
    ],
    "layers": {
@@ -115,8 +114,8 @@ window.PLATES = {
     "pl_luxor_2"
    ],
    "offsets": [
-    5,
-    6
+    0,
+    0
    ],
    "layers": {
     "flat": {
@@ -140,8 +139,8 @@ window.PLATES = {
     "pl_aswan_2"
    ],
    "offsets": [
-    3,
-    10
+    0,
+    0
    ],
    "layers": {
     "flat": {
@@ -165,7 +164,7 @@ window.PLATES = {
     "pl_giza_2"
    ],
    "offsets": [
-    9,
+    0,
     0
    ],
    "layers": {

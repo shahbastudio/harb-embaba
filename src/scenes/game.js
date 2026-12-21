@@ -391,11 +391,18 @@ class GameScene extends Phaser.Scene {
       const img0 = this.textures.get(P.plates[0]).getSourceImage();
       const w = img0.width, h = img0.height;
       const top = Math.round((GAME_H - h) / 2);
-      this.plateBand = { w: w, top: top, next: P.plates.length, keys: P.plates, imgs: [] };
+      // the ring is A, B, A, B. The boards carry Arabic shop names, so nothing is
+      // ever mirrored: the join is smoothed by the baked cross-fade on each
+      // plate's left edge instead.
+      const seq = [];
+      P.plates.forEach((k, pi) => {
+        seq.push({ k: k, dy: (P.offsets && P.offsets[pi]) || 0 });
+      });
+      this.plateBand = { w: w, top: top, next: 2, seq: seq, imgs: [] };
       for (let i = 0; i < 2; i++) {
-        // each plate is nudged so its kerb lands on the same row as its partner's
-        const dy = (P.offsets && P.offsets[i]) || 0;
-        const im = this.add.image(i * w, top + dy, P.plates[i % P.plates.length])
+        const s0 = seq[i % seq.length];
+        const dy = s0.dy || 0;
+        const im = this.add.image(i * w, top + dy, s0.k)
           .setOrigin(0, 0).setDepth(1);
         this.plateBand.imgs.push(im);
       }
@@ -427,7 +434,8 @@ class GameScene extends Phaser.Scene {
     // the plates already carry their own light: only a breath of haze and the lens on top
     this.sunWash = this.add.image(0, 0, 'sunWash').setOrigin(0).setDisplaySize(GAME_W, GAME_H)
       .setDepth(12).setAlpha(0.13).setBlendMode(Phaser.BlendModes.ADD);
-    this.add.image(0, 0, 'vignette').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(30).setAlpha(0.14);
+    // a soft vignette: the street falls away at the edges, the tank sits in the clear
+    this.add.image(0, 0, 'vignette').setOrigin(0).setDisplaySize(GAME_W, GAME_H).setDepth(30).setAlpha(0.30);
     this.grain = this.addGrain(0.05);
 
     this.buildWorldExtras(0.05);
@@ -688,9 +696,9 @@ class GameScene extends Phaser.Scene {
         if (im.x + B.w <= 0) {
           // wrap to the right end, take the next plate, mirror every other lap
           im.x += B.w * 2;
-          const key = B.keys[B.next % B.keys.length];
-          im.setTexture(key);
-          im.setFlipX(B.next % 2 === 1);
+          const s = B.seq[B.next % B.seq.length];
+          im.setTexture(s.k);
+          im.y = B.top + (s.dy || 0);
           B.next += 1;
         }
       }
@@ -1558,6 +1566,8 @@ class GameScene extends Phaser.Scene {
   }
 
   startEscort(def) {
+    // no vehicle drives with him: the ambulance escort is parked until he asks for it
+    return null;
     if (!this.textures.exists('v_ambulance')) return null;
     const y = DRIVE_Y + 6;
     const e = this.add.container(-200, y).setDepth(11);
