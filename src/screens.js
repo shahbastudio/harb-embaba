@@ -215,11 +215,19 @@ SC.pause = function (scene, opts) {
   scene.tweens.add({ targets: stamp, scale: { from: 1.7, to: 1 }, alpha: { from: 0, to: 1 },
     angle: { from: -26, to: -13 }, duration: 260, delay: 210, ease: 'Back.easeOut' });
 
+  // the switch must show the truth every time the slip opens
+  box.onShow = () => {
+    const on = opts.musicOn ? opts.musicOn() : true;
+    musBtn.label.setText(on ? 'الموسيقى: شغالة ♫' : 'الموسيقى: مقفولة');
+    musBtn.setAlpha(on ? 1 : 0.72);
+  };
+
   return {
     container: box,
     show(on) {
       box.setVisible(on);
       if (on) {
+        if (box.onShow) box.onShow();
         slip.y = cy - 60; slip.setAlpha(0);
         scene.tweens.add({ targets: slip, y: cy, alpha: 1, duration: 300, ease: 'Back.easeOut' });
         scene.tweens.add({ targets: box, alpha: 1, duration: 160 });

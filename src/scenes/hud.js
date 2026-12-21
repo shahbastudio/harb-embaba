@@ -71,10 +71,10 @@ class HudScene extends Phaser.Scene {
     this.iconBtn(GAME_W / 2 - 60, 26, '❙❙', () => this.g.togglePause());
     this.iconBtn(GAME_W / 2 - 8, 26, this.muted ? '🔇' : '🔊', () => this.g.toggleMute());
     this.musicOn = this.g.musicOn ? this.g.musicOn() : true;
-    this.musicBtn = this.iconBtn(GAME_W / 2 + 44, 26, this.musicOn ? '♪' : '♪̸', () => this.g.toggleMusic());
+    this.musicBtn = this.iconBtn(GAME_W / 2 + 44, 26, this.musicOn ? '♫' : '♪', () => this.g.toggleMusic());
     this.g.events.on('hud:music', (on) => {
       this.musicOn = on;
-      if (this.musicBtn && this.musicBtn.setText) this.musicBtn.setText(on ? '♪' : '♪̸');
+      if (this.musicBtn && this.musicBtn.setText) this.musicBtn.setText(on ? '♫' : '♪');
       if (this.musicBtn && this.musicBtn.setAlpha) this.musicBtn.setAlpha(on ? 1 : 0.45);
     });
     if (!this.musicOn && this.musicBtn && this.musicBtn.setAlpha) this.musicBtn.setAlpha(0.45);
