@@ -162,12 +162,14 @@ class MapScene extends Phaser.Scene {
     // It is the one line that makes the shape read as Egypt at a glance.
     const NILE = [[755.6, 784.1], [731.6, 618.9], [742, 545], [728, 470], [700, 405],
                   [662, 345], [632, 296], [614, 232], [602, 168.6], [600, 150]];
+    // the delta fans: each mouth curves out on its own line, and the middle one
+    // stops short of the coast instead of running to it
     const DELTA = [
-      [[600, 152], [583, 128], [566, 102], [546, 82]],
-      [[600, 152], [611, 124], [626, 96], [642, 74]],
-      [[600, 152], [598, 118], [599, 92], [600, 70]]
+      [[600, 152], [589, 138], [575, 118], [560, 98], [546, 80]],
+      [[600, 152], [608, 136], [620, 114], [632, 94], [644, 76]],
+      [[600, 152], [598, 138], [601, 122]]
     ];
-    const water = this.add.graphics();
+    const water = this.add.graphics().setDepth(1);
     const spline = (pts) => {
       const v = pts.map(([x, y]) => P(x, y));
       return new Phaser.Curves.Spline(v).getPoints(90);
@@ -322,6 +324,29 @@ class MapScene extends Phaser.Scene {
           this.tweens.add({ targets: glow, scaleX: 1.02, scaleY: 1.08, alpha: 0, duration: 1500, repeat: -1, ease: 'Quad.easeOut' });
         }
       });
+
+      // the panel's lower half carries the station's own line, so it never reads
+      // as an unfinished panel
+      const m0 = c.missions[0];
+      const iy = cy0 + c.missions.length * step + 10;
+      const rows = [
+        'المحطة · ' + c.name + ' — ' + c.sub,
+        'المعلم · ' + c.landmark,
+        'الأحياء · ' + (c.districts || []).join(' · '),
+        'المهمة · ' + m0.title + ' — ' + m0.line,
+        'السكان · ' + ((m0.intel && m0.intel.pop) || 0).toLocaleString('en-US')
+      ];
+      const wrapW = barW - 32;
+      const texts = rows.map((t, i2) => this.add.text(px + pw - 30, iy + 14 + i2 * 30, t, {
+        fontFamily: FONT_UI, fontSize: '14px', color: i2 === 3 ? '#e0d3ae' : '#bdb298', rtl: true,
+        wordWrap: { width: wrapW, useAdvancedWrap: true }
+      }).setOrigin(1, 0));
+      const boxH = texts.reduce((a, t) => Math.max(a, t.y + t.height), iy) - iy + 14;
+      const box = this.add.graphics();
+      box.fillStyle(0x000000, 0.3).fillRect(px + 22, iy, barW, boxH);
+      box.lineStyle(1, 0x3b3218, 0.95).strokeRect(px + 22, iy, barW, boxH);
+      panel.add(box);
+      texts.forEach((t) => panel.add(t));
     };
 
     // every label sits beside its own node, 8 px from the marker. Only القاهرة and
@@ -353,6 +378,9 @@ class MapScene extends Phaser.Scene {
         const isSel = selected.id === c.id;
         const R = isNext ? 14 : 11;
 
+        // a solid footing first: the Nile runs under the valley stations and a
+        // soft shadow alone let the water tint through the marker
+        nodeGfx.fillStyle(0x0b0f0a, 1).fillCircle(p.x, p.y, R + 3);
         nodeGfx.fillStyle(0x000000, 0.55).fillCircle(p.x + 2, p.y + 3, R + 2);
         nodeGfx.fillStyle(done ? 0x8fe08a : open ? 0xe08a3c : 0x3a4a3c, 1).fillCircle(p.x, p.y, R);
         nodeGfx.lineStyle(2.5, 0x0b0f0a, 1).strokeCircle(p.x, p.y, R);
@@ -369,6 +397,59 @@ class MapScene extends Phaser.Scene {
           fontFamily: FONT_DISP, fontSize: (isNext ? 17 : 15) + 'px',
           color: done ? '#12300f' : open ? '#2a1400' : '#cfd6c8'
         }).setOrigin(0.5).setDepth(7);
+
+        // the two northern stations are 8 px apart, so their labels stack instead
+        // of running into one line: Alexandria below its ring, Port Said above
+        const VPOS = {
+          alex: { dir: 'below', dx: -35, gap: 22 },
+          cairo: { dir: 'east', gap: 15 },
+          portsaid: { dir: 'above', dx: 0, gap: 20 }
+        };
+        if (VPOS[c.id]) {
+          const below = VPOS[c.id].dir === 'below';
+          const east = VPOS[c.id].dir === 'east';
+          const fs2 = '18px';
+          const lb = this.add.text(0, 0, c.name, {
+            fontFamily: FONT_DISP, fontSize: fs2,
+            color: done ? '#dfe8cf' : open ? '#f6e6bd' : '#b9b3a0', rtl: true
+          }).setOrigin(0.5, 0.5).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true);
+          const gap = VPOS[c.id].gap || 22;
+          const ly2 = east
+            ? p.y - 4
+            : below
+              ? Math.min(p.y + R + gap, by + bh - 42)
+              : Math.max(p.y - R - gap, by + 13);
+          const cx = east
+            ? p.x + R + 15
+            : clamp(p.x + VPOS[c.id].dx, bx + 14 + lb.width / 2, bx + bw - 14 - lb.width / 2);
+          lb.setOrigin(east ? 0 : 0.5, 0.5).setPosition(cx, ly2);
+          const txt = clearedIn(c) + ' / ' + c.missions.length;
+          // below: the fraction sits under the name. above and east: it sits beside
+          // it, so it never lands on the header or on a neighbouring station
+          const fx = below ? cx : (east ? cx + lb.width + 12 : cx + lb.width / 2 + 12);
+          const fr = this.add.text(fx, below ? ly2 + 18 : ly2, txt, {
+            fontFamily: FONT_UI, fontSize: '13px',
+            color: done ? '#9fd49a' : open ? '#e8c98a' : '#8f8877'
+          }).setOrigin(below ? 0.5 : 0, 0.5).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
+          const mx = below ? cx + fr.width / 2 + 10 : fr.x + fr.width + 10;
+          const fy = fr.y;
+          if (done) {
+            this.add.text(mx, fy, '✓', { fontFamily: FONT_DISP, fontSize: '15px', color: '#8fe08a' })
+              .setOrigin(0.5).setDepth(6);
+          } else if (!open) {
+            const lg = this.add.graphics().setDepth(6);
+            drawLock(lg, mx, fy);
+            rings.push(lg);
+          }
+          const hit0 = this.add.zone(p.x, p.y, 90, 54).setOrigin(0.5).setInteractive({ useHandCursor: open });
+          hit0.on('pointerup', () => {
+            if (!open) { this.sound.play('sfx_buttonup', { volume: 0.2 }); return; }
+            this.sound.play('sfx_buttondown', { volume: 0.22 });
+            selected = c; drawNodes(); drawPanel();
+          });
+          rings.push(lb, fr);
+          return;
+        }
 
         // the label sits beside its own marker, 8 px clear of the ring, and is
         // measured before it is placed so it can never leave the board
