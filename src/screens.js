@@ -349,49 +349,59 @@ SC.win = function (scene, d) {
   box.add(rays);
   scene.tweens.add({ targets: rays, angle: 12, duration: 9000, repeat: -1, yoyo: true });
 
-  const cw = 800, ch = 440, cx = W / 2, cy = H / 2 - 20;
+  // the card is sized to its contents - no dead cream band between the subtitle
+  // and the stats - and the frame closes on all four sides
+  const cw = 860, ch = 272, cx = W / 2, cy = H / 2 - 20;
+  const MAST = 68, BAND = 16, FOOT = 22, RAIL = 18;
   const card = scene.add.container(cx, cy);
   const g = scene.add.graphics();
   g.fillStyle(0x000000, 0.45).fillRect(-cw / 2 + 12, -ch / 2 + 14, cw, ch);
-  g.fillStyle(0xefe2c4, 1).fillRect(-cw / 2, -ch / 2, cw, ch);          // cream poster stock
-  g.fillStyle(0x1d2116, 1).fillRect(-cw / 2, -ch / 2, cw, 74);          // olive masthead
-  SC.hazard(g, -cw / 2, -ch / 2 + 74, cw, 16, 20);
-  SC.hazard(g, -cw / 2, ch / 2 - 22, cw, 22, 20);
+  g.fillStyle(0xefe2c4, 1).fillRect(-cw / 2, -ch / 2, cw, ch);            // cream poster stock
+  g.fillStyle(0x1d2116, 1).fillRect(-cw / 2, -ch / 2, cw, MAST);          // olive masthead
+  SC.hazard(g, -cw / 2, -ch / 2 + MAST, cw, BAND, 20);
+  SC.hazard(g, -cw / 2, ch / 2 - FOOT, cw, FOOT, 20);
+  // the sides close the frame with the masthead's own olive, not a second pattern
+  g.fillStyle(0x1d2116, 1).fillRect(-cw / 2, -ch / 2 + MAST, RAIL, ch - MAST - FOOT);
+  g.fillRect(cw / 2 - RAIL, -ch / 2 + MAST, RAIL, ch - MAST - FOOT);
+  g.fillStyle(0x8d7444, 0.5);
+  g.fillRect(-cw / 2 + RAIL, -ch / 2 + MAST + BAND, 1.4, ch - MAST - FOOT - BAND);
+  g.fillRect(cw / 2 - RAIL - 1.4, -ch / 2 + MAST + BAND, 1.4, ch - MAST - FOOT - BAND);
   card.add(g);
 
-  const head = scene.add.text(0, -ch / 2 + 36, 'خلصت الشارع', {
-    fontFamily: FONT_DISP, fontSize: '56px', color: '#f6e9c8', rtl: true
+  const head = scene.add.text(0, -ch / 2 + 34, 'خلصت الشارع', {
+    fontFamily: FONT_DISP, fontSize: '52px', color: '#f6e9c8', rtl: true
   }).setOrigin(0.5);
   card.add(head);
-  card.add(scene.add.text(0, -ch / 2 + 108, 'الزعيم وقع، وإمبابة سلمت', {
+  card.add(scene.add.text(-46, -ch / 2 + 102, 'الزعيم وقع، وإمبابة سلمت', {
     fontFamily: FONT_UI, fontSize: '20px', color: '#4a4128', rtl: true
   }).setOrigin(0.5));
 
-  // three stamped blocks
-  const stats = [['النقاط', fmtScore(d.score || 0)], ['القتلات', String(d.kills || 0)], ['أعلى نتيجة', fmtScore(d.best || 0)]];
-  const bw = 210, gap = 18;
+  // three stamped blocks, sat left of centre so the record stamp has its corner
+  const stats = [['النقاط', fmtScore(d.score || 0)], ['القتلات', arNum(String(d.kills || 0))], ['أعلى نتيجة', fmtScore(d.best || 0)]];
+  const bw = 210, gap = 16;
   stats.forEach((s, i) => {
-    const bx = (i - 1) * (bw + gap);
+    const bx = -46 + (i - 1) * (bw + gap);
     const bg = scene.add.graphics();
-    bg.fillStyle(0x20220f, 0.06).fillRect(bx - bw / 2, -12, bw, 108);
-    bg.lineStyle(1.6, 0x8d7444, 0.7).strokeRect(bx - bw / 2, -12, bw, 108);
+    bg.fillStyle(0x20220f, 0.06).fillRect(bx - bw / 2, -6, bw, 96);
+    bg.lineStyle(1.6, 0x8d7444, 0.7).strokeRect(bx - bw / 2, -6, bw, 96);
     card.add(bg);
-    card.add(scene.add.text(bx, 12, s[0], { fontFamily: FONT_UI, fontSize: '15px', color: '#6b5c38', rtl: true }).setOrigin(0.5));
-    card.add(scene.add.text(bx, 56, s[1], { fontFamily: FONT_DISP, fontSize: '40px', color: '#1d2116', rtl: true }).setOrigin(0.5));
+    card.add(scene.add.text(bx, 16, s[0], { fontFamily: FONT_UI, fontSize: '15px', color: '#6b5c38', rtl: true }).setOrigin(0.5));
+    const fs = s[1].length >= 7 ? 26 : s[1].length === 6 ? 32 : 38;
+    card.add(scene.add.text(bx, 56, s[1], { fontFamily: FONT_DISP, fontSize: fs + 'px', color: '#1d2116', rtl: true }).setOrigin(0.5));
   });
 
-  // the record stamp, slammed down
+  // the record stamp: inside the poster, in the space kept for it
   if (d.isBest) {
-    const stamp = scene.add.container(cw / 2 - 96, -ch / 2 + 40).setAngle(-14).setAlpha(0);
+    const stamp = scene.add.container(cw / 2 - 84, 40).setAngle(-12).setAlpha(0);
     const sg = scene.add.graphics();
-    sg.fillStyle(0xc8392b, 0.12).fillCircle(0, 0, 66);
-    sg.lineStyle(6, 0xc8392b, 0.9).strokeCircle(0, 0, 62);
-    sg.lineStyle(2, 0xc8392b, 0.55).strokeCircle(0, 0, 50);
+    sg.fillStyle(0xc8392b, 0.10).fillCircle(0, 0, 44);
+    sg.lineStyle(5, 0xc8392b, 0.9).strokeCircle(0, 0, 41);
+    sg.lineStyle(1.8, 0xc8392b, 0.55).strokeCircle(0, 0, 33);
     stamp.add(sg);
-    stamp.add(scene.add.text(0, -14, 'رقم', { fontFamily: FONT_DISP, fontSize: '26px', color: '#b22c1f', rtl: true }).setOrigin(0.5));
-    stamp.add(scene.add.text(0, 16, 'قياسي', { fontFamily: FONT_DISP, fontSize: '26px', color: '#b22c1f', rtl: true }).setOrigin(0.5));
+    stamp.add(scene.add.text(0, -11, 'رقم', { fontFamily: FONT_DISP, fontSize: '20px', color: '#b22c1f', rtl: true }).setOrigin(0.5));
+    stamp.add(scene.add.text(0, 12, 'قياسي', { fontFamily: FONT_DISP, fontSize: '20px', color: '#b22c1f', rtl: true }).setOrigin(0.5));
     card.add(stamp);
-    scene.tweens.add({ targets: stamp, alpha: 1, scale: { from: 2.1, to: 1 }, angle: { from: -30, to: -14 },
+    scene.tweens.add({ targets: stamp, alpha: 1, scale: { from: 2.1, to: 1 }, angle: { from: -30, to: -12 },
       duration: 260, delay: 620, ease: 'Back.easeOut',
       onStart: () => { scene.sound.play('sfx_upgrade', { volume: 0.4 }); scene.cameras.main.shake(180, 0.006); } });
   }
@@ -502,7 +512,7 @@ SC.lose = function (scene, d) {
   }).setOrigin(0.5));
 
   // stats on soot-black tiles with a red hairline, not on nothing
-  const stats = [['النقاط', fmtScore(d.score || 0)], ['القتلات', String(d.kills || 0)], ['أعلى نتيجة', fmtScore(d.best || 0)]];
+  const stats = [['النقاط', fmtScore(d.score || 0)], ['القتلات', arNum(String(d.kills || 0))], ['أعلى نتيجة', fmtScore(d.best || 0)]];
   const bw = 176, gap = 14;
   stats.forEach((st, i) => {
     const bx = 96 + (i - 1) * (bw + gap);

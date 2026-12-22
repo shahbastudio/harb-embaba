@@ -106,7 +106,9 @@ class BriefScene extends Phaser.Scene {
       for (let rj = 0; rj < ROWS; rj++) {
         const x0 = vx[ci] + 5, x1 = vx[ci + 1] - 5, y0 = hy[rj] + 5, y1 = hy[rj + 1] - 5;
         const hereCell = cellDistrict(ci, rj) === HERE;
-        ground.fillStyle(hereCell ? 0x14211d : 0x101a20, 1).fillRect(x0, y0, x1 - x0, y1 - y0);
+        const gTone = hereCell ? 0x14211d : 0x101a20;
+        const tone = hereCell ? 0x1d3a2b : 0x1b2830;
+        ground.fillStyle(gTone, 1).fillRect(x0, y0, x1 - x0, y1 - y0);
         const nb = 2 + Math.floor(rnd() * 4);
         for (let b = 0; b < nb; b++) {
           const bw = 10 + rnd() * Math.min(50, (x1 - x0) * 0.55);
@@ -114,8 +116,22 @@ class BriefScene extends Phaser.Scene {
           const bx = x0 + 4 + rnd() * Math.max(2, (x1 - x0) - bw - 8);
           const by = y0 + 4 + rnd() * Math.max(2, (y1 - y0) - bh - 8);
           if (hitsOpen(bx - 3, by - 3, bw + 6, bh + 6)) continue;
-          const tone = hereCell ? 0x1d3a2b : 0x1b2830;
           ground.fillStyle(tone, 1).fillRect(bx, by, bw, bh);
+          // a cut corner: a block is a built shape, not a stamped rectangle
+          if (rnd() > 0.45) {
+            const c = 4 + rnd() * 5;
+            const right = rnd() > 0.5, low = rnd() > 0.5;
+            const px = right ? bx + bw : bx, py = low ? by + bh : by;
+            ground.fillStyle(gTone, 1)
+              .fillTriangle(px, py, px + (right ? -c : c), py, px, py + (low ? -c : c));
+          }
+          // an alley cut through the block, or a courtyard left open inside it
+          if (rnd() > 0.72 && bw > 22) {
+            const ax = bx + bw * (0.34 + rnd() * 0.3);
+            ground.fillStyle(gTone, 1).fillRect(ax, by + 2, 3, bh - 4);
+          } else if (rnd() > 0.78 && bw > 26 && bh > 22) {
+            ground.fillStyle(gTone, 1).fillRect(bx + bw * 0.24, by + bh * 0.26, bw * 0.5, bh * 0.46);
+          }
           // about a third of the blocks step out on one side, so the city does not
           // read as a field of identical rectangles
           if (rnd() > 0.62) {
@@ -132,28 +148,34 @@ class BriefScene extends Phaser.Scene {
       }
     }
 
-    // the roads, two of them arterials
+    // the roads: a surface with a kerb down each side and a dashed centre line,
+    // and the dashes stop short of every junction so no line runs through one
     const roads = this.add.graphics().setDepth(4);
     roads.setMask(clipMask);
+    const centreDash = (x0, y0, x1, y1, crosses, alpha) => {
+      const vert = Math.abs(x1 - x0) < 0.5;
+      const from = vert ? Math.min(y0, y1) : Math.min(x0, x1);
+      const to = vert ? Math.max(y0, y1) : Math.max(x0, x1);
+      for (let d = from + 10; d < to - 12; d += 16) {
+        if (crosses.some((c) => Math.abs(d + 3.5 - c) < 15)) continue;
+        roads.lineStyle(1.5, 0x9fb4bb, alpha);
+        if (vert) roads.lineBetween(x0, d, x0, d + 7);
+        else roads.lineBetween(d, y0, d + 7, y0);
+      }
+    };
     for (let i = 0; i <= COLS; i++) {
       const w = (i === 3 || i === 0) ? 14 : 8;
-      if (i === 3) {
-        for (let d = TOP + 10; d < BOT - 10; d += 22) {
-          roads.lineStyle(1.6, 0x8fa6ad, 0.35).lineBetween(vx[i], d, vx[i], Math.min(d + 11, BOT - 10));
-        }
-      }
       roads.lineStyle(w, 0x4a5f66, 1).lineBetween(vx[i], TOP, vx[i], BOT);
-      roads.lineStyle(1.2, 0x6f868d, 0.45).lineBetween(vx[i], TOP, vx[i], BOT);
+      roads.lineStyle(1.1, 0x7f979e, 0.32).lineBetween(vx[i] - w / 2 + 1.2, TOP, vx[i] - w / 2 + 1.2, BOT);
+      roads.lineStyle(1.1, 0x7f979e, 0.32).lineBetween(vx[i] + w / 2 - 1.2, TOP, vx[i] + w / 2 - 1.2, BOT);
+      centreDash(vx[i], TOP, vx[i], BOT, hy, i === 3 ? 0.5 : 0.2);
     }
     for (let j = 0; j <= ROWS; j++) {
       const w = (j === 2 || j === 0) ? 14 : 8;
-      if (j === 2) {
-        for (let d = LFT + 10; d < RGT - 10; d += 22) {
-          roads.lineStyle(1.6, 0x8fa6ad, 0.35).lineBetween(d, hy[j], Math.min(d + 11, RGT - 10), hy[j]);
-        }
-      }
       roads.lineStyle(w, 0x4a5f66, 1).lineBetween(LFT, hy[j], RGT, hy[j]);
-      roads.lineStyle(1.2, 0x6f868d, 0.45).lineBetween(LFT, hy[j], RGT, hy[j]);
+      roads.lineStyle(1.1, 0x7f979e, 0.32).lineBetween(LFT, hy[j] - w / 2 + 1.2, RGT, hy[j] - w / 2 + 1.2);
+      roads.lineStyle(1.1, 0x7f979e, 0.32).lineBetween(LFT, hy[j] + w / 2 - 1.2, RGT, hy[j] + w / 2 - 1.2);
+      centreDash(LFT, hy[j], RGT, hy[j], vx, j === 2 ? 0.5 : 0.2);
     }
 
     // the ground this mission is fought over: a green wash over its own district,

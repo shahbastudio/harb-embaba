@@ -37,11 +37,6 @@ function missionIndex(city, i) {
   return n + i;
 }
 
-function arNum(n) {
-  const d = '٠١٢٣٤٥٦٧٨٩';
-  return String(n).replace(/[0-9]/g, (c) => d[+c]);
-}
-
 class MapScene extends Phaser.Scene {
   constructor() { super('Map'); }
 

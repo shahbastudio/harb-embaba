@@ -34,8 +34,12 @@ class HudScene extends Phaser.Scene {
     [178, 326, 774, 906, 1094].forEach((x) => rivet(g, x, SY + SH / 2));
 
     /* ---------------- 1. score ---------------- */
-    this.ledScore = ledString(this, L.score.x + 14, SY + 7, { digitW: 16, digitH: 26, gap: 4 });
-    this.ledScore.set('000000');
+    // Arabic-Indic, like every other number in the game: the LED green stays,
+    // the Latin seven-segment digits do not
+    this.scoreText = this.add.text(L.score.x + L.score.w - 12, SY + SH / 2, '٠', {
+      fontFamily: FONT_UI, fontStyle: 'bold', fontSize: '30px', color: '#5cff77'
+    }).setOrigin(1, 0.5).setDepth(23);
+    this.scoreText.setShadow(0, 0, '#1f7a34', 12, false, true);
 
     /* ---------------- 2. lives ---------------- */
     this.livesG = this.add.graphics().setDepth(23);
@@ -49,9 +53,11 @@ class HudScene extends Phaser.Scene {
     this.prog.profile = ridgeProfile(this.prog.n, 41);
     this.drawProgress(0);
 
-    /* ---------------- 4. mega-weapon level ---------------- */
-    this.ledMega = ledString(this, L.mega.x + 16, SY + 7, { digitW: 20, digitH: 26, gap: 6 });
-    this.ledMega.set('M1');
+    /* ---------------- 4. mega weapon ---------------- */
+    // not a letter and a digit: a bolt for the weapon and a bar that drains
+    // while it is armed, so the slot says what it is without a legend
+    this.megaG = this.add.graphics().setDepth(23);
+    this.drawMega(0, 0);
 
     /* ---------------- 5. armour pips ---------------- */
     this.pipsG = this.add.graphics().setDepth(23);
@@ -108,29 +114,38 @@ class HudScene extends Phaser.Scene {
     this.waveBox.add(this.waveT);
 
     /* ---------------- boss bar ---------------- */
+    // no full-width band: the word sits on the sky with a heavy outline, and the
+    // bar is a sunk track with a fill inside it, so full and empty read apart
     this.bossBox = this.add.container(W / 2, 200).setAlpha(0).setDepth(27);
-    this.bossLabel = UI.text(this, 0, -40, 'الزعيم', { size: T.f.h2, color: '#ffd9b4', display: true, originX: 0.5, originY: 0.5 });
     const bFrame = this.add.graphics();
-    UI.surface(bFrame, -320, -10, 640, 26, { fill: 0x241d12, fillAlpha: 0.92, radius: 3, stroke: SC.sand, strokeAlpha: 0.8 });
-    this.bossFill = this.add.rectangle(316, 3, 628, 16, 0xc8392b).setOrigin(1, 0.5);
-    this.bossFill2 = this.add.rectangle(316, 3, 628, 5, 0xff8a5c).setOrigin(1, 0.5).setAlpha(0.75);
-    const bPlate = this.add.graphics();
-    UI.surface(bPlate, -340, -60, 680, 96, { fill: SC.oliveDk, fillAlpha: 0.55, radius: 4, stroke: SC.sandDk, strokeAlpha: 0.5 });
-    this.bossBox.add([bPlate, bFrame, this.bossFill, this.bossFill2, this.bossLabel]);
-    this.bossLabel.setShadow(0, 2, 'rgba(0,0,0,.75)', 6, false, true);
+    bFrame.fillStyle(0x0d0b08, 0.72).fillRect(-328, -15, 656, 34);
+    bFrame.lineStyle(2, 0x8a7442, 0.85).strokeRect(-328, -15, 656, 34);
+    bFrame.fillStyle(0x000000, 0.62).fillRect(-318, -7, 636, 18);
+    bFrame.lineStyle(1, 0x000000, 0.5).strokeRect(-318, -7, 636, 18);
+    this.bossFill = this.add.rectangle(312, 2, 624, 12, 0xc8392b).setOrigin(1, 0.5);
+    this.bossFill2 = this.add.rectangle(312, -1, 624, 4, 0xff8a5c).setOrigin(1, 0.5).setAlpha(0.8);
+    this.bossLabel = UI.text(this, 0, -46, 'الزعيم', { size: 36, color: '#ffe6c0', display: true, originX: 0.5, originY: 0.5 });
+    this.bossLabel.setStroke('#170b05', 7);
+    this.bossLabel.setShadow(0, 3, 'rgba(0,0,0,.8)', 12, false, true);
+    this.bossBox.add([bFrame, this.bossFill, this.bossFill2, this.bossLabel]);
 
     /* ---------------- touch controls ---------------- */
     if (this.g.isTouch) {
-      this.stickBase = this.add.circle(132, H - 60, 58, 0xffffff, 0.05)
-        .setStrokeStyle(2, 0xffffff, 0.14).setDepth(2);
-      this.stickRing = this.add.circle(132, H - 60, 28, 0xffffff, 0.03)
-        .setStrokeStyle(1, 0xffffff, 0.10).setDepth(2);
-      this.stickDot = this.add.circle(132, H - 60, 24, 0xd6a45a, 0.30).setDepth(3);
+      // a control has to be visible on a phone in daylight: these are drawn at
+      // full contrast, not as a rumour of a stick
+      this.stickBase = this.add.circle(132, H - 60, 58, 0xffffff, 0.12)
+        .setStrokeStyle(2.5, 0xffffff, 0.62).setDepth(2);
+      this.stickRing = this.add.circle(132, H - 60, 28, 0xffffff, 0.08)
+        .setStrokeStyle(1.5, 0xffffff, 0.34).setDepth(2);
+      this.stickDot = this.add.circle(132, H - 60, 24, 0xd6a45a, 0.9)
+        .setStrokeStyle(2, 0x2a1a06, 0.55).setDepth(3);
       this.aimHint = UI.text(this, W - 132, H - 60, 'صوّب\nواضرب',
-        { size: T.f.label, color: T.textMute, originX: 0.5, originY: 0.5, align: 'center', depth: 3 });
-      this.aimRing = this.add.circle(W - 132, H - 60, 58, 0xffffff, 0.03)
-        .setStrokeStyle(1.6, 0xffffff, 0.10).setDepth(2);
-      this.tweens.add({ targets: [this.aimRing, this.aimHint], alpha: 0.35, duration: 1400, yoyo: true, repeat: -1 });
+        { size: T.f.h3 || T.f.label, color: '#ffe9c4', originX: 0.5, originY: 0.5, align: 'center', depth: 3 });
+      this.aimHint.setStroke('#1a0d04', 5);
+      this.aimHint.setShadow(0, 2, 'rgba(0,0,0,.9)', 8, false, true);
+      this.aimRing = this.add.circle(W - 132, H - 60, 58, 0xffffff, 0.08)
+        .setStrokeStyle(2, 0xffffff, 0.5).setDepth(2);
+      this.tweens.add({ targets: [this.aimRing, this.aimHint], alpha: 0.72, duration: 1500, yoyo: true, repeat: -1 });
     }
 
     /* ---------------- pause: a stencilled order slip ---------------- */
@@ -274,7 +289,8 @@ class HudScene extends Phaser.Scene {
 
     if (this.last.score !== g.score) {
       this.last.score = g.score;
-      this.ledScore.set(String(Math.max(0, Math.round(g.score))).padStart(6, '0'));
+      // no leading zeros: a row of Arabic-Indic zeros reads as a row of dots
+      this.scoreText.setText(arNum(String(Math.max(0, Math.round(g.score)))));
     }
     if (this.last.lives !== g.lives) {
       this.last.lives = g.lives;
@@ -288,9 +304,12 @@ class HudScene extends Phaser.Scene {
       this.last.nukes = g.nukes;
       this.drawNukes(g.nukes || 0);
     }
-    if (this.last.mega !== g.weaponTier) {
-      this.last.mega = g.weaponTier;
-      this.ledMega.set(g.weaponTier > 0 ? 'M2' : 'M1');
+    const mfrac = (g.weaponTier > 0 && g.weaponDur)
+      ? clamp((g.weaponUntil - g.time0) / g.weaponDur, 0, 1) : 0;
+    const mkey = g.weaponTier + ':' + Math.round(mfrac * 24);
+    if (this.last.mega !== mkey) {
+      this.last.mega = mkey;
+      this.drawMega(g.weaponTier || 0, mfrac);
     }
     const pr = g.stageProgress ? g.stageProgress() : 0;
     if (this.last.prog === undefined || Math.abs(pr - this.last.prog) > 0.004) this.drawProgress(pr);
@@ -305,7 +324,7 @@ class HudScene extends Phaser.Scene {
       }
     }
     if (this.stickDot && g.stick) {
-      this.stickDot.x = 168 + clamp((g.stick.active ? g.stick.x - g.stick.x0 : 0) * 0.8, -52, 52);
+      this.stickDot.x = 132 + clamp((g.stick.active ? g.stick.x - g.stick.x0 : 0) * 0.8, -52, 52);
     }
   }
 
@@ -336,8 +355,33 @@ class HudScene extends Phaser.Scene {
     }
   }
 
+  /* the mega weapon slot: a bolt, and a bar that drains while it is armed */
+  drawMega(tier, frac) {
+    const g = this.megaG;
+    if (!g) return;
+    const SY = 8, SH = 40, L = { x: 788, w: 104 };
+    const on = tier > 0;
+    const col = on ? LED_GREEN : 0x2f4a37;
+    const cx = L.x + 26, cy = SY + SH / 2 - 1;
+    g.clear();
+    g.fillStyle(col, on ? 1 : 0.6);
+    g.beginPath();
+    g.moveTo(cx + 4, cy - 15);
+    g.lineTo(cx - 8, cy + 1);
+    g.lineTo(cx - 1, cy + 1);
+    g.lineTo(cx - 5, cy + 15);
+    g.lineTo(cx + 9, cy - 2);
+    g.lineTo(cx + 2, cy - 2);
+    g.closePath();
+    g.fillPath();
+    const bx = L.x + 46, bw = 46, by = SY + SH / 2 - 3;
+    g.fillStyle(0x000000, 0.6).fillRect(bx, by - 4, bw, 8);
+    g.lineStyle(1, 0x000000, 0.45).strokeRect(bx, by - 4, bw, 8);
+    if (frac > 0) g.fillStyle(col, 1).fillRect(bx + bw * (1 - frac), by - 3, bw * frac, 6);
+  }
+
   bossHP(hp, max) {
-    const w = 628 * clamp(hp / max, 0, 1);
+    const w = 624 * clamp(hp / max, 0, 1);
     this.bossFill.width = w;
     this.bossFill2.width = w;
     this.tweens.add({ targets: [this.bossFill, this.bossFill2], scaleY: 1.3, duration: 70, yoyo: true });

@@ -285,8 +285,15 @@ function lerp(a, b, t) { return a + (b - a) * t; }
 function rand(a, b) { return a + Math.random() * (b - a); }
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
+/* one numeral system across the whole interface: Arabic-Indic everywhere a
+   number is shown, the posters and the menu included */
+function arNum(n) {
+  const d = '٠١٢٣٤٥٦٧٨٩';
+  return String(n).replace(/[0-9]/g, (c) => d[+c]);
+}
+
 function fmtScore(n) {
-  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '،');
+  return arNum(String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '،'));
 }
 
 // Phaser text helper that always uses the right Arabic style

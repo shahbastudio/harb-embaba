@@ -511,7 +511,7 @@ class GameScene extends Phaser.Scene {
     this.tankSpeed = 330;
     this.aimX = x + 300; this.aimY = 240;
     this.fireCooldown = 0;
-    this.weaponTier = 0; this.weaponUntil = 0;
+    this.weaponTier = 0; this.weaponUntil = 0; this.weaponDur = 0;
     this.invuln = 0;
     this.turretAngle = -Math.PI / 3;
     this.recoil = 0;
@@ -1192,6 +1192,7 @@ class GameScene extends Phaser.Scene {
 
   setWeapon(tier, ms) {
     this.weaponTier = tier;
+    this.weaponDur = ms / 1000;
     this.weaponUntil = this.time0 + ms / 1000;
     this.events.emit('hud:weapon', tier, ms);
   }
