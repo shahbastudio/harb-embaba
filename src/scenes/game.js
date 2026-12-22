@@ -257,6 +257,7 @@ class GameScene extends Phaser.Scene {
     this.nukes = 0;                       // trefoils at the bottom-left
     this.combo = 1; this.comboAt = 0;
     this.waveIndex = -1;
+    this._wavePending = false;
     this.over = false; this.won = false;
     this.started = false; this.paused = false;
     // stage-to-stage latches: scene.restart() reuses this instance, so anything
@@ -890,6 +891,7 @@ class GameScene extends Phaser.Scene {
 
   /* ---------------------------------------------------------------- update */
   update(time, delta) {
+    this.waveWatch();
     // a slow frame must not slow the world: clamping at 40 ms made the gun fire
     // at a fraction of its rate and the shells crawl on a phone that dips below
     // 25 fps. 100 ms still guards against the multi-second delta of a tab switch.
@@ -1582,6 +1584,21 @@ class GameScene extends Phaser.Scene {
       () => { this.checkWaveClear(); });
   }
 
+  /* One place decides that a wave is over and the next one starts. It looks at
+     state (street closed, nothing alive, nobody dead) instead of trusting a
+     chain of timers, so a dropped timer can never leave the street empty. */
+  waveWatch() {
+    if (this.over || this.bossActive || this._wavePending) return;
+    if (!this.waveClosed || !this.enemies || this.enemies.countActive(true) > 0) return;
+    this._wavePending = true;
+    this.time.delayedCall(400, () => {
+      this._wavePending = false;
+      if (this.over || this.bossActive) return;
+      if (!this.waveClosed || this.enemies.countActive(true) > 0) return;
+      this.nextWave();
+    });
+  }
+
   checkWaveClear() {
     if (this.over || this.bossActive) return;
     const alive = this.enemies.countActive(true);
@@ -1591,11 +1608,9 @@ class GameScene extends Phaser.Scene {
       if (this.mission && this.mission.state === 'active' && this.mission.def.kind === 'clean' &&
           this.mission.def.wave === this.waveIndex) this.resolveMission(this.waveHits === 0);
     }
-    this.time.delayedCall(500, () => {
-      if (this.over || this.bossActive) return;
-      if (this.enemies.countActive(true) > 0) { this.checkWaveClear(); return; }
-      this.nextWave();
-    });
+    // the advance itself is driven from update() by waveWatch(): a single delayed
+    // call here used to be the only way into the next wave, and when it was lost
+    // the run sat on a closed, empty street forever - the الوراق empty loop.
   }
 
   /* ------------------------------------------------------------------ boss */
