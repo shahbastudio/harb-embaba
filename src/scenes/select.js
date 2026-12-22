@@ -115,6 +115,13 @@ class SelectScene extends Phaser.Scene {
       z.on('pointerdown', () => {
         this.chosen = sk.key;
         try { localStorage.setItem('embaba.skin', sk.key); } catch (e) {}
+        // in a room the pick has to travel: the friend's screen draws this vehicle,
+        // so the choice goes out on the hello channel the room already uses
+        try {
+          if (window.COOP && COOP.room && COOP.send.hi) {
+            COOP.send.hi({ name: 'لاعب', skin: sk.key });
+          }
+        } catch (e) {}
         this.sound.play('sfx_buttondown', { volume: 0.3 });
         this.cards.forEach(c => { c.draw(false); if (c.tag) c.tag.setVisible(c.key === this.chosen); });
       });

@@ -91,6 +91,40 @@ SC.btn = function (scene, o) {
   return c;
 };
 
+/* Fullscreen, as a real control: a tap target in the top corner, the same in the
+   street, the room and the menu. It was only ever an F key, which a phone has no
+   way to press. */
+SC.fullscreenBtn = function (scene, x, y) {
+  const c = scene.add.container(x, y).setDepth(60);
+  const g = scene.add.graphics();
+  const draw = (hot) => {
+    g.clear();
+    g.fillStyle(0x000000, 0.42).fillRect(-23, -23, 46, 46);
+    g.fillStyle(0x1a2119, hot ? 0.95 : 0.8).fillRect(-21, -21, 42, 42);
+    g.lineStyle(1.8, hot ? 0xf0c878 : 0x8d7444, 0.95).strokeRect(-21, -21, 42, 42);
+    const col = hot ? 0xf0c878 : 0xe8dcc2, L = 9, o = 11;
+    g.lineStyle(2.4, col, 1);
+    [[-o, -o, 1, 1], [o, -o, -1, 1], [-o, o, 1, -1], [o, o, -1, -1]].forEach(([px, py, sx, sy]) => {
+      g.lineBetween(px, py, px + L * sx, py);
+      g.lineBetween(px, py, px, py + L * sy);
+    });
+  };
+  draw(false);
+  c.add(g);
+  const hit = scene.add.rectangle(0, 0, 46, 46, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
+  hit.on('pointerover', () => draw(true));
+  hit.on('pointerout', () => draw(false));
+  hit.on('pointerup', () => {
+    try { if (scene.sound) scene.sound.play('sfx_buttondown'); } catch (e) {}
+    try {
+      if (scene.scale.isFullscreen) scene.scale.stopFullscreen();
+      else scene.scale.startFullscreen();
+    } catch (e) {}
+  });
+  c.add(hit);
+  return c;
+};
+
 /* stencilled menu plate — right-anchored, same API as UI.button */
 SC.menuBtn = function (scene, o) {
   const w = o.w || 348, h = o.h || 58;

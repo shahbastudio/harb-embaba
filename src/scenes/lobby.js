@@ -113,6 +113,9 @@ class LobbyScene extends Phaser.Scene {
     UI.text(this, 40, H - 110, 'اللعب مع صاحبك بيشتغل على طول من غير سيرفر: الاتصال مباشر بين المتصفحين',
       { size: 14, color: '#9a927e', originX: 0, originY: 0.5, depth: 6 }).setAlpha(0.9);
 
+    // fullscreen from the room too, same control as the street
+    SC.fullscreenBtn(this, W - 44, 44);
+
     /* ---- the chat, in the same panel for the room and the street ---- */
     CoopUI.show(true);
     CoopUI.strip(false);

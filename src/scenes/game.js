@@ -615,18 +615,22 @@ class GameScene extends Phaser.Scene {
      two can never bump, block or push each other. */
   buildCoop() {
     const W = GAME_W;
-    const LANE = 78;
+    // The asphalt runs from the kerb line (GROUND_Y) to the bottom of the screen.
+    // The lanes have to live inside that band: at a 78px gap the far lane's wheels
+    // sat above the kerb, which is why the friend's tank read as parked on the
+    // pavement. 40px keeps both tracks on the road.
+    const LANE = 40;
     this.laneGap = LANE;
     const far = DRIVE_Y - LANE;
 
     // the far lane, drawn as a band of road with its own edge
     const lg = this.add.graphics().setDepth(6);
-    lg.fillStyle(0x000000, 0.20).fillRect(0, far - 30, W, 52);
+    lg.fillStyle(0x000000, 0.20).fillRect(0, far - 16, W, 38);
     lg.lineStyle(2, 0xffffff, 0.20);
-    for (let x = -20; x < W + 20; x += 30) lg.lineBetween(x, far + 26, x + 15, far + 26);
-    lg.lineStyle(1.5, 0xffffff, 0.12).lineBetween(0, far - 34, W, far - 34);
+    for (let x = -20; x < W + 20; x += 30) lg.lineBetween(x, far + 18, x + 15, far + 18);
+    lg.lineStyle(1.5, 0xffffff, 0.12).lineBetween(0, far - 18, W, far - 18);
     // a soft dark seam between the lanes, so the two bands never read as one
-    lg.fillStyle(0x000000, 0.14).fillRect(0, far + 30, W, 10);
+    lg.fillStyle(0x000000, 0.14).fillRect(0, far + 22, W, 8);
 
     // which lane is whose, in Arabic, next to each vehicle
     const badge = (x, y, n, col) => {
@@ -666,6 +670,7 @@ class GameScene extends Phaser.Scene {
     this.rLaneY = far;
     this.rX = this.tankX + 120;
     this.rTarget = null;
+    this._peerSkin = sk;
 
     CoopUI.show(true);
     CoopUI.strip(true);            // docked to the bottom edge, clear of both lanes
@@ -675,6 +680,9 @@ class GameScene extends Phaser.Scene {
     // the room's traffic, for this scene only
     COOP.handlers = {};
     COOP.on('state', (d) => { this.rTarget = d; });
+    // a skin picked after the room was opened arrives here, and the vehicle on
+    // this screen changes to match instead of staying on the old default
+    COOP.on('hello', (d) => { if (d && d.skin) this.applyPeerSkin(d.skin); });
     COOP.on('chat', (m, from) => {
       CoopUI.line(from === COOP.selfId ? 'انت' : (COOP.names[from] || 'صاحبك'), m.t);
     });
@@ -710,6 +718,30 @@ class GameScene extends Phaser.Scene {
       }
       this.events.emit('hud:mission:progress', { got: d.got, target: this.mission.def.target });
     });
+  }
+
+  /* the friend changed vehicle: swap the hull and turret in place */
+  applyPeerSkin(sk) {
+    if (!sk || sk === this._peerSkin || !this.rHull) return;
+    const has = sk !== 'default' && this.textures.exists('skin_' + sk);
+    if (sk !== 'default' && !has) return;      // their sheet has not arrived yet
+    const seat = (window.SKIN_PIVOT && window.SKIN_PIVOT[sk]) || null;
+    const sc = 0.86;
+    this._peerSkin = sk;
+    this.rHull.setTexture(has ? 'skin_' + sk : 'v_tank_hull');
+    this.rHull.setScale(seat && seat.hullW ? (seat.hullW * sc) / this.rHull.width : (ART / 3) * sc);
+    const turKey = (has && this.textures.exists('skin_' + sk + '_turret')) ? 'skin_' + sk + '_turret' : 'v_tank_turret';
+    this.rTurret.setTexture(turKey);
+    if (seat) {
+      this.rTurret.setOrigin(seat.px / seat.w, seat.py / seat.h)
+        .setScale((seat.turretScale || ART / 3) * sc)
+        .setPosition(this.rX + seat.ax * sc, this.rLaneY + seat.ay * sc);
+      this.rPivot = { x: seat.ax * sc, y: seat.ay * sc };
+    } else {
+      this.rTurret.setOrigin(14 / 64, 15 / 26).setScale((ART / 3) * sc)
+        .setPosition(this.rX, this.rLaneY - 34 * ART * sc);
+      this.rPivot = { x: 0, y: -34 * ART * sc };
+    }
   }
 
   coopMission(payload) {
