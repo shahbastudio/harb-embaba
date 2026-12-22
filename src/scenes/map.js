@@ -157,7 +157,7 @@ class MapScene extends Phaser.Scene {
 
     // in a room, the friend's pick arrives here and opens the same briefing
     if (typeof COOP !== 'undefined' && COOP.room) {
-      COOP.handlers = COOP.handlers || {};
+      COOP.clear();
       COOP.on('mission', (msg) => {
         if (!msg || msg.kind !== 'mission') return;
         const city = MISSION_CITIES.find((c) => c.id === msg.city);

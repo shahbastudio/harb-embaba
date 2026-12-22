@@ -135,6 +135,9 @@ class LobbyScene extends Phaser.Scene {
   }
 
   wireNet() {
+    // one owner per scene: a second pass through the room screen used to add a
+    // second chat handler and every message then arrived twice
+    COOP.clear();
     COOP.on('join', (id) => {
       const n = COOP.names[id] || 'صاحبك';
       this.status.setText('صاحبك وصل');
@@ -235,7 +238,7 @@ class LobbyScene extends Phaser.Scene {
     this._gone = true;
     this.game.registry.set('coopOn', true);
     this.game.registry.set('coopRole', COOP.host ? 'host' : 'guest');
-    COOP.handlers = {};        // the map owns the room's traffic from here
+    COOP.clear();              // the map owns the room's traffic from here
     this.scene.start('Map', { coop: true });
   }
 
@@ -256,7 +259,7 @@ class LobbyScene extends Phaser.Scene {
       // was connected, while the guest's identical call went through
       // drop this room's handlers before the scene goes away: the peer's traffic
       // keeps arriving during the change and was landing on destroyed objects
-      COOP.handlers = {};
+      COOP.clear();
       // hand off through the vehicle picker, the one path this game already
       // takes into a level: the room screen starting Game directly was being
       // swallowed on whichever peer created the room

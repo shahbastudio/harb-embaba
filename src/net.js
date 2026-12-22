@@ -15,7 +15,7 @@ const COOP = {
   names: {},          // peer id -> what they call themselves
   skins: {},          // peer id -> the vehicle they picked
   host: false,        // the player who opened the room owns the mission state
-  handlers: {},
+  handlers: {}, always: {},
   stats: { sent: 0, recv: 0 },
   room: null,
   send: {},           // action name -> send function
@@ -44,11 +44,20 @@ const COOP = {
     return this._ready;
   },
 
-  on(kind, fn) { (this.handlers[kind] = this.handlers[kind] || []).push(fn); },
+  /* two bags of handlers. A scene owns `handlers` and throws them away when it
+     leaves; `always` belongs to the module and must survive every scene change,
+     because it is what keeps the rooms chip honest. Both were one bag, and every
+     scene change silently killed the chip's listeners. */
+  on(kind, fn, keep) {
+    const bag = keep ? this.always : this.handlers;
+    (bag[kind] = bag[kind] || []).push(fn);
+  },
+  clear() { this.handlers = {}; },
   emit(kind, data, from) {
     // a handler that throws must never take the frame down with it: traffic keeps
     // arriving while scenes change, and the old scene's objects are gone by then
-    (this.handlers[kind] || []).forEach((f) => { try { f(data, from); } catch (e) {} });
+    (this.always[kind] || []).concat(this.handlers[kind] || [])
+      .forEach((f) => { try { f(data, from); } catch (e) {} });
   },
 
   async join(code, opts) {
@@ -323,14 +332,18 @@ const CoopUI = {
     const key = msg.id || (who + '|' + msg.at + '|' + msg.t);
     if (this._seenIds.has(key)) return;
     this._seenIds.add(key);
+    if (this._seenIds.size > 400) {
+      const it = this._seenIds.values();
+      for (let i = 0; i < 200; i++) this._seenIds.delete(it.next().value);
+    }
     this.line(who, msg.t);
   }
 };
 
 /* the room list has to follow the transport: a peer arriving, a peer leaving and
    a room closing all change what the chip shows */
-COOP.on('join', () => CoopUI.renderRooms && CoopUI.renderRooms());
-COOP.on('leave', () => CoopUI.renderRooms && CoopUI.renderRooms());
+COOP.on('join', () => CoopUI.renderRooms && CoopUI.renderRooms(), true);
+COOP.on('leave', () => CoopUI.renderRooms && CoopUI.renderRooms(), true);
 COOP.on('roomclosed', () => {
   if (!CoopUI.renderRooms) return;
   CoopUI.renderRooms();
@@ -339,4 +352,4 @@ COOP.on('roomclosed', () => {
     CoopUI.el.hidden = true;
     CoopUI.el.classList.remove('presence', 'min');
   }
-});
+}, true);

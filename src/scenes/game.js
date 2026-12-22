@@ -679,7 +679,7 @@ class GameScene extends Phaser.Scene {
     CoopUI.peerCount('٢/٢');
 
     // the room's traffic, for this scene only
-    COOP.handlers = {};
+    COOP.clear();
     COOP.on('state', (d) => { this.rTarget = d; });
     // a skin picked after the room was opened arrives here, and the vehicle on
     // this screen changes to match instead of staying on the old default
