@@ -702,6 +702,12 @@ class GameScene extends Phaser.Scene {
       }
       if (this.coopRole !== 'guest' || !this.mission) return;
       if (d.got !== undefined) this.mission.got = d.got;
+      if (d.owner === 'guest' && this.mission.state === 'active') {
+        // the friend's tank is gone: the counter is mine now, so my kills count
+        // and the mission can still be finished on this screen
+        this.coopRole = 'host';
+        CoopUI.sys('صاحبك خلص شغله — المهمة بقت عليك');
+      }
       if (d.state === 'done' || d.state === 'failed') {
         this.mission.state = d.state;
         this.events.emit('hud:mission:done', { ok: d.state === 'done', reward: this.mission.def.reward,
@@ -1967,6 +1973,12 @@ class GameScene extends Phaser.Scene {
   gameOver() {
     if (this.over) return;
     if (this.missionData) {
+      // The counter is the host's, so a host that dies used to leave the friend
+      // with a mission nobody was counting any more: the survivor sat in a street
+      // that could never finish. Ownership passes over before this run ends.
+      if (this.coop && this.coopRole === 'host' && this.mission && this.mission.state === 'active') {
+        this.coopMission({ got: this.mission.got, state: 'active', owner: 'guest' });
+      }
       this.over = true; this.firing = false;
       this.voice('gameover');
       this.juice.slowMo(0.3, 900, 800);
