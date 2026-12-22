@@ -706,6 +706,11 @@ class GameScene extends Phaser.Scene {
       if (d.k === 'shot') { this.peerShotFx(d); if (this.coopRole === 'host') this.peerShot(d); return; }
       if (d.k === 'dmg') { if (this.coopRole === 'guest') this.applyNetDamage(d); return; }
       if (d.k === 'snap') { if (this.coopRole === 'guest') this.applySnap(d); return; }
+      if (d.k === 'pick') {
+        const nm = { armor: 'الدرع', rapid: 'الرشاش السريع', laser: 'الليزر', atomic: 'النووي' }[d.kind] || 'حاجة';
+        CoopUI.sys('صاحبك خد ' + nm);
+        return;
+      }
     });
 
     // the room this street belongs to: closing it ends this run, and says so
@@ -945,8 +950,9 @@ class GameScene extends Phaser.Scene {
       this.tweens.add({ targets: fl, alpha: 0, duration: 110, onComplete: () => fl.destroy() });
     }
     const EPS = window.ENEMYPACK;
-    const key = (EPS && EPS.active && this.textures.exists(EPS.shell)) ? EPS.shell
-      : (this.textures.exists('shell') ? 'shell' : null);
+    const key = d.l ? (this.textures.exists('laserbolt') ? 'laserbolt' : null)
+      : ((EPS && EPS.active && this.textures.exists(EPS.shell)) ? EPS.shell
+        : (this.textures.exists('shell') ? 'shell' : null));
     if (!key) return;
     const sh = this.add.image(x, y, key).setOrigin(0.5, 0.5).setRotation(a)
       .setDepth(17).setScale(1.1);
@@ -1417,7 +1423,10 @@ class GameScene extends Phaser.Scene {
     // both sides tell the room they fired: the friend has to SEE the shot, not just
     // feel its damage
     if (this.coop && COOP.send.ev) {
-      try { COOP.send.ev({ k: 'shot', x: m.x, y: m.y, a: this.turretAngle, d: shot.damage || 1 }); } catch (e) {}
+      try {
+        COOP.send.ev({ k: 'shot', x: m.x, y: m.y, a: this.turretAngle,
+          d: shot.damage || 1, l: !!shot.isLaser });
+      } catch (e) {}
     }
     // on a phone the shake and the zoom punch redraw the whole street with a new
     // camera transform on every trigger pull: that is the freeze he feels, so the
@@ -1568,8 +1577,10 @@ class GameScene extends Phaser.Scene {
         e.wantSheet = null;
       }
       // in a room the guest's enemies are drawn from the host's snapshot: they do
-      // not fly, fire or leave on their own, or the two streets drift apart again
-      if (this.coop && this.coopRole === 'guest') return;
+      // not fly or leave on their own, or the two streets drift apart. They DO
+      // still shoot at the guest's tank, because a player's own hull and shield are
+      // his own business - otherwise the guest could never be hit at all.
+      const frozen = this.coop && this.coopRole === 'guest';
       e.t += dt;
       const onScreen = e.x > 40 && e.x < GAME_W - 40;
 
@@ -1580,6 +1591,7 @@ class GameScene extends Phaser.Scene {
           this.enemyFire(e);
         }
       }
+      if (frozen) return;   // position, holding and leaving are the host's call
       // ground units stop and hold their stretch of street; the dozer keeps
       // coming, because its whole job is the plow (the original's "war plow")
       const gdef = ENEMY[e.type];
@@ -1860,6 +1872,10 @@ class GameScene extends Phaser.Scene {
     if (!pickup.active) return;
     const kind = pickup.kind;
     pickup.destroy();
+    // the friend should know what was taken off the street, and by whom
+    if (this.coop && COOP.send.ev) {
+      try { COOP.send.ev({ k: 'pick', kind }); } catch (e) {}
+    }
     if (kind === 'armor') {
       this.armor = Math.min(this.maxArmor, this.armor + 1);
       this.events.emit('hud:armor', this.armor);
