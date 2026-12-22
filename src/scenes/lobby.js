@@ -61,11 +61,15 @@ class LobbyScene extends Phaser.Scene {
       size: 62, color: '#f6e6bd', display: true, originX: 1, originY: 0, depth: 6
     }).setShadow(0, 3, 'rgba(0,0,0,.9)', 10, false, true);
 
-    UI.text(this, px + pw - 26, py + 132, 'ابعت اللينك ده لصاحبك', { size: 16, color: '#cdbb9b', originX: 1, originY: 0, depth: 6 });
-    this.linkText = UI.text(this, px + pw - 26, py + 156, coopLink(this.code), {
-      size: 16, color: '#9fd3b8', originX: 1, originY: 0, depth: 6
+    // The link sits under the two seats, left-aligned, in the band that used to be
+    // empty. Right-aligned on the code line it ran leftwards straight across the
+    // صاحبك seat, which is what the phone still showed.
+    const linkMax = 360;
+    UI.text(this, px + 26, py + 268, 'ابعت اللينك ده لصاحبك', { size: 16, color: '#cdbb9b', originX: 0, originY: 0, depth: 6 });
+    this.linkText = UI.text(this, px + 26, py + 292, coopLink(this.code), {
+      size: 15, color: '#9fd3b8', originX: 0, originY: 0, depth: 6
     });
-    if (this.linkText.width > pw - 60) this.linkText.setScale((pw - 60) / this.linkText.width);
+    if (this.linkText.width > linkMax) this.linkText.setScale(linkMax / this.linkText.width);
 
     this.status = UI.text(this, px + 26, py + 48, 'بندور على صاحبك…', {
       size: 20, color: '#e8c98a', originX: 0, originY: 0, depth: 6
@@ -90,20 +94,24 @@ class LobbyScene extends Phaser.Scene {
     });
 
     /* ---- buttons ---- */
+    // SC.btn returns a container at the default depth, which put every button in
+    // this room *under* the card's own graphics: invisible, but still clickable.
     this.copyBtn = SC.btn(this, { x: px + 130, y: py + ph - 52, w: 200, h: 52, label: 'انسخ اللينك',
-      fill: 0x4a5433, line: 0xe4cf9f, onClick: () => this.copyLink() });
+      fill: 0x4a5433, line: 0xe4cf9f, onClick: () => this.copyLink() }).setDepth(7);
     this.startBtn = SC.btn(this, { x: px + pw - 160, y: py + ph - 52, w: 260, h: 58, label: 'ابدأ الحرب',
-      primary: true, onClick: () => this.start() });
+      primary: true, onClick: () => this.start() }).setDepth(7);
     this.startBtn.setAlpha(0.5);
     // two ways in: a free street, or the mission map together
     this.missionsBtn = SC.btn(this, { x: px + pw - 160, y: py + ph - 116, w: 260, h: 48, label: 'المهمات مع بعض',
-      fill: 0x39442a, line: 0xd9bb85, onClick: () => this.toMissions() });
+      fill: 0x39442a, line: 0xd9bb85, onClick: () => this.toMissions() }).setDepth(7);
     this.missionsBtn.setAlpha(0.5);
-    SC.btn(this, { x: 130, y: H - 60, w: 200, h: 52, label: 'رجوع', fill: 0x39442a, line: 0xd9bb85,
-      onClick: () => this.back() });
+    SC.btn(this, { x: 130, y: H - 60, w: 200, h: 52, label: 'رجوع', fill: 0x4a5433, line: 0xe4cf9f,
+      onClick: () => this.back() }).setDepth(7);
 
-    UI.text(this, W - 40, H - 60, 'اللعب مع صاحبك بيشتغل على طول من غير سيرفر: الاتصال مباشر بين المتصفحين',
-      { size: 14, color: '#9a927e', originX: 1, originY: 0.5, depth: 6 }).setAlpha(0.9);
+    // the chat panel docks bottom-right in the room, so the hint moves left to stay
+    // readable and clear of both the panel and رجوع
+    UI.text(this, 40, H - 110, 'اللعب مع صاحبك بيشتغل على طول من غير سيرفر: الاتصال مباشر بين المتصفحين',
+      { size: 14, color: '#9a927e', originX: 0, originY: 0.5, depth: 6 }).setAlpha(0.9);
 
     /* ---- the chat, in the same panel for the room and the street ---- */
     CoopUI.show(true);

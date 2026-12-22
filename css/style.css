@@ -138,7 +138,7 @@ html,body{
 @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 
 /* ---------------- co-op room: chat + status, over the canvas ---------------- */
-.coopui{position:fixed;left:16px;bottom:16px;width:330px;max-width:44vw;z-index:40;
+.coopui{position:fixed;left:auto;right:16px;bottom:16px;width:330px;max-width:44vw;z-index:40;
   background:rgba(9,12,10,.92);border:1px solid #8d7444;border-radius:10px;
   box-shadow:0 10px 26px rgba(0,0,0,.55);color:#f2e2c4;font-family:Almarai,sans-serif;
   display:flex;flex-direction:column;overflow:hidden;direction:rtl}
