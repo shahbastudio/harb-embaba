@@ -43,3 +43,27 @@ The _work raw PNGs for stages 2-4 are bottom crops; stage5_work is not a plain c
 
 ## Map label gotcha
 Two label tables: VPOS for alex/cairo/embaba/portsaid, SIDE/DY for luxor/aswan.
+
+## Title screen, pass of 10:12-10:20 (pushed 9a1d1bc)
+- Best-score tag: number was T.f.h2 (30px) against a 15px label -> now 16px, tag narrowed 240 -> 214.
+- "ابدأ من": bare text at y 562 sat on the kerb stripes and was clipped by the chip row -> own opaque
+  plate at y 566 (capH 22, right-aligned to the row), chip row moved 598 -> 606.
+- Locked street chips: the padlock glyph fell back to a small round mark that read as an Arabic zero
+  ("٠ المنيرة"). Replaced with the word مقفولة in 10px under the street name, name 13px at y -8.
+- 'spark' particle texture was NEVER created anywhere in src/. Every emitter (title sand, game fxSpark /
+  fxEmber, the game.js:480 emitter) was drawing Phaser's green __MISSING box. Added sparkTexture() in
+  core.js (radial white dot, 32px) and call it in boot.js next to grainTexture. This was the source of the
+  "stray green marks" on the title backdrop. Gameplay FX changed as a side effect - check them once.
+
+## Playthrough pass, reported 10:20 (no fixes yet, waiting on him)
+1. Win card (scenes/screens SC.missionResult): primary كمّل on the LEFT, تاني on the RIGHT - inverted vs pause
+   and the tank picker. Swap the two x offsets.
+2. "MISSION 1" Latin banner at mission start; map + brief say المهمة ١. Same banner is used by the campaign.
+3. HUD weapon cell at zero weapons: black pill, bolt icon at very low contrast -> reads dead.
+4. Copy: "أسقط ٠ طيارات في ٦٠ ثانية" - zero takes the singular (٠ طائرة).
+
+## Rig note for the campaign
+Title -> Select transition took ~7-10 s in headless with a cold cache (queueGameAssets loader still running),
+so a scripted Select.go() lands on a scene whose clock is not ticking and the delayedCall never fires.
+Wait for getScenes(true) to contain 'Select' before calling go(), do not sleep a fixed 2 s.
+livecheck5/6/7.js in /tmp/pptr show the failure mode.
