@@ -201,16 +201,16 @@ html,body{
 .coopui.strip.min{height:auto;background:none;border:0}
 
 /* join-by-code: top of the screen, above the canvas, big enough to type blind */
-.joincode{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:70;
-  display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;
+.joincode{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:70;
+  display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;
   background:rgba(13,16,21,.97);border:1.5px solid #6b5527;box-shadow:0 6px 20px rgba(0,0,0,.5)}
 .joincode[hidden]{display:none}
 .joincode label{color:#f0c878;font-size:14px;font-weight:700}
-.joincode input{width:132px;padding:8px 10px;border-radius:6px;border:1.5px solid #8d7444;
+.joincode input{width:112px;padding:5px 8px;border-radius:6px;border:1.5px solid #8d7444;
   background:#0b0f0c;color:#f4e6cf;font-size:20px;letter-spacing:6px;text-align:center;
   text-transform:uppercase;font-family:inherit}
 .joincode input:focus{outline:2px solid #d6a45a;outline-offset:1px}
-.joincode button{padding:8px 14px;border-radius:6px;border:0;background:#d6a45a;color:#20220f;
+.joincode button{padding:5px 10px;border-radius:6px;border:0;background:#d6a45a;color:#20220f;
   font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
 .joincode button.ghost{background:#39442a;color:#e8dcc2;border:1.5px solid #8d7444}
 @media (max-width:560px){ .joincode{left:8px;right:8px;transform:none;flex-wrap:wrap;justify-content:center} }

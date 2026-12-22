@@ -117,7 +117,7 @@ class LobbyScene extends Phaser.Scene {
     SC.fullscreenBtn(this, W - 44, 44);
 
     // join by code: the same five characters the room shows, typed by hand
-    const joinBtn = SC.btn(this, { x: px + pw - 160, y: py + 74, w: 210, h: 42,
+    const joinBtn = SC.btn(this, { x: px + 26 + 105, y: py + ph - 128, w: 210, h: 42,
       label: 'عندك كود؟ ادخل', fill: 0x39442a, line: 0xd9bb85,
       onClick: () => this.askCode() }).setDepth(7);
     this.joinBtn = joinBtn;
