@@ -52,13 +52,29 @@ class MapScene extends Phaser.Scene {
 
     const prog = missionProgress();
     const chain = missionChain();
-    const nextJob = chain.filter((j) => !missionCleared(j.city.id, j.index))[0] || null;
     const clearedIn = (c) => c.missions.filter((m, i) => missionCleared(c.id, i)).length;
     const isDone = (c) => c.missions.length > 0 && clearedIn(c) >= c.missions.length;
     const started = (c) => clearedIn(c) > 0;
-    // a station opens once he has reached it, and it stays open for a replay after
-    // he clears it: the picker is his, not a queue
-    const canOpen = (c) => isDone(c) || started(c) || (nextJob && c.id === nextJob.city.id);
+    // every station is open from the first launch, and clearing one city unlocks
+    // nothing in another: only the four missions inside a city gate, in order.
+    // So "next" is a per-city idea and the board must not imply an order between
+    // stations.
+    const nextIn = (c) => {
+      for (let i = 0; i < c.missions.length; i++) {
+        if (!missionCleared(c.id, i)) return { city: c, def: c.missions[i], index: i };
+      }
+      return null;
+    };
+    let lastCity = '';
+    try { lastCity = localStorage.getItem('embaba.lastcity') || ''; } catch (e) {}
+    // the cue points at the station he is in: the one he played last, else one he
+    // has started and not finished, else the first unfinished one
+    const homeCity = MISSION_CITIES.find((c) => c.id === lastCity && !isDone(c))
+      || MISSION_CITIES.find((c) => started(c) && !isDone(c))
+      || MISSION_CITIES.find((c) => !isDone(c))
+      || MISSION_CITIES[0];
+    const nextJob = nextIn(homeCity);
+    const canOpen = () => true;
 
     /* ---------------- the board ---------------- */
     const bx = 34, by = 92, bw = 706, bh = H - 200;
@@ -296,19 +312,22 @@ class MapScene extends Phaser.Scene {
       c.missions.forEach((m, i) => {
         const idx = missionIndex(c, i);
         const isCleared = missionCleared(c.id, i);
+        // inside a city the four missions still gate in order: the first is always
+        // open, the rest need the one before them cleared
+        const isOpen = isCleared || i === 0 || missionCleared(c.id, i - 1);
         const isNext = nextJob && nextJob.city.id === c.id && nextJob.index === i;
         const y = cy0 + i * step;
         const card = this.add.graphics();
         card.fillStyle(0x000000, 0.45).fillRect(px + 22 + 4, y + 4, barW, cardH);
-        card.fillStyle(isCleared ? 0x22301f : isNext ? 0x3a3020 : 0x1d2018, 1).fillRect(px + 22, y, barW, cardH);
-        card.lineStyle(isNext ? 2.4 : 1.4, isCleared ? 0x8fe08a : isNext ? 0xe08a3c : 0x4a4a3c, isNext ? 0.95 : 0.6)
+        card.fillStyle(isCleared ? 0x22301f : isNext ? 0x3a3020 : isOpen ? 0x24281c : 0x1d2018, 1).fillRect(px + 22, y, barW, cardH);
+        card.lineStyle(isNext ? 2.4 : 1.4, isCleared ? 0x8fe08a : isNext ? 0xe08a3c : isOpen ? 0x6b6a52 : 0x4a4a3c, isNext ? 0.95 : 0.6)
           .strokeRect(px + 22, y, barW, cardH);
-        card.fillStyle(isCleared ? 0x8fe08a : isNext ? 0xe08a3c : 0x4a4a3c, 1).fillRect(px + 22, y, 6, cardH);
+        card.fillStyle(isCleared ? 0x8fe08a : isNext ? 0xe08a3c : isOpen ? 0x6b6a52 : 0x4a4a3c, 1).fillRect(px + 22, y, 6, cardH);
         panel.add(card);
         const tSize = cardH >= 58 ? 23 : 20;
         panel.add(this.add.text(px + pw - 44, y + Math.round(cardH * 0.14), (i + 1) + '. ' + m.title, {
           fontFamily: FONT_DISP, fontSize: tSize + 'px',
-          color: isCleared ? '#bcd7b4' : isNext ? '#f6e6bd' : '#8d8477', rtl: true
+          color: isCleared ? '#bcd7b4' : isNext ? '#f6e6bd' : isOpen ? '#e6d3b3' : '#8d8477', rtl: true
         }).setOrigin(1, 0));
         panel.add(this.add.text(px + pw - 44, y + cardH - 22, m.line, {
           fontFamily: FONT_UI, fontSize: '13px', color: isCleared ? '#93a88c' : '#b8a888', rtl: true
@@ -317,7 +336,7 @@ class MapScene extends Phaser.Scene {
           panel.add(this.add.text(px + 44, y + cardH / 2, '✓', {
             fontFamily: FONT_DISP, fontSize: '28px', color: '#8fe08a'
           }).setOrigin(0.5));
-        } else if (!isNext) {
+        } else if (!isOpen) {
           const lg = this.add.graphics();
           lg.fillStyle(0x9aa392, 0.75);
           lg.fillRoundedRect(px + 38, y + cardH / 2 - 2, 12, 10, 2);
@@ -328,11 +347,13 @@ class MapScene extends Phaser.Scene {
           panel.add(lg);
         }
         // a cleared mission is still his to play: the picker is not a queue
-        if (isCleared || isNext) {
+        if (isOpen) {
           const zone = this.add.zone(px + 22 + barW / 2, y + cardH / 2, barW, cardH).setOrigin(0.5)
             .setInteractive({ useHandCursor: true });
           zone.on('pointerup', () => {
             this.sound.play('sfx_buttondown', { volume: 0.3 });
+            // remember the station he is playing, so the map's cue comes back to it
+            try { localStorage.setItem('embaba.lastcity', c.id); } catch (e) {}
             const job = { def: m, city: c, index: i, flat: idx };
             window.__lastMission = job;
             this.scene.start('Brief', { mission: job });
@@ -412,7 +433,7 @@ class MapScene extends Phaser.Scene {
         // soft shadow alone let the water tint through the marker
         nodeGfx.fillStyle(0x0b0f0a, 1).fillCircle(p.x, p.y, R + 3);
         nodeGfx.fillStyle(0x000000, 0.55).fillCircle(p.x + 2, p.y + 3, R + 2);
-        nodeGfx.fillStyle(done ? 0x8fe08a : open ? 0xe08a3c : 0x3a4a3c, 1).fillCircle(p.x, p.y, R);
+        nodeGfx.fillStyle(done ? 0x8fe08a : isNext ? 0xe08a3c : 0x7a8a66, 1).fillCircle(p.x, p.y, R);
         nodeGfx.lineStyle(2.5, 0x0b0f0a, 1).strokeCircle(p.x, p.y, R);
         if (isSel) nodeGfx.lineStyle(2.5, 0xffe6a8, 0.95).strokeCircle(p.x, p.y, R + 7);
         if (isNext) {
@@ -422,12 +443,8 @@ class MapScene extends Phaser.Scene {
           rings.push(ring);
         }
 
-        // the order, on the node itself
-        this.add.text(p.x, p.y + 1, String(i + 1), {
-          fontFamily: FONT_DISP, fontSize: (isNext ? 17 : 15) + 'px',
-          color: done ? '#12300f' : open ? '#2a1400' : '#cfd6c8'
-        }).setOrigin(0.5).setDepth(7);
-
+        // no order numbers on the nodes any more: the stations are all open from
+        // the start, so numbering them 1..6 would promise a sequence that is gone
         // the two northern stations are 8 px apart, so their labels stack instead
         // of running into one line: Alexandria below its ring, Port Said above
         // the north is tight: Cairo and Giza are 22 px apart, so the pair is taken
@@ -446,7 +463,7 @@ class MapScene extends Phaser.Scene {
           const below = v.dir === 'below';
           const lb = this.add.text(0, 0, c.name, {
             fontFamily: FONT_DISP, fontSize: '18px',
-            color: done ? '#e6f0d6' : open ? '#f6e6bd' : '#ded5bd', rtl: true
+            color: done ? '#e6f0d6' : isNext ? '#f6e6bd' : '#ded5bd', rtl: true
           }).setOrigin(0.5, 0.5).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true);
           const gap = v.gap || 22;
           const east = v.dir === 'east';
@@ -462,7 +479,7 @@ class MapScene extends Phaser.Scene {
           const txt = arNum(clearedIn(c)) + ' من ' + arNum(c.missions.length);
           const fr = this.add.text(0, 0, txt, {
             fontFamily: FONT_UI, fontSize: '13px',
-            color: done ? '#a8dca2' : open ? '#e8c98a' : '#c9bd9c'
+            color: done ? '#a8dca2' : isNext ? '#e8c98a' : '#c9bd9c'
           }).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
           let mx;
           if (v.inline === 'west') {
@@ -568,7 +585,7 @@ class MapScene extends Phaser.Scene {
     }).setOrigin(0.5, 0);
 
     /* ---------------- the key ---------------- */
-    [['خلصت', '✓'], ['الجاية', '›'], ['مقفولة', '']].forEach(([t, mark], i) => {
+    [['خلصت', '✓'], ['الجاية', '›']].forEach(([t, mark], i) => {
       const x = W - 74 - i * 168;
       this.add.text(x, H - 26, mark, { fontFamily: FONT_DISP, fontSize: '17px', color: '#cdbb9b' })
         .setOrigin(0.5).setAlpha(0.9);

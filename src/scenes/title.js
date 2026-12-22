@@ -127,8 +127,7 @@ class TitleScene extends Phaser.Scene {
 
   /* ---- where the run starts: every street reached stays open ---- */
   buildStagePicker() {
-    let unlocked = 0;
-    try { unlocked = Math.min(LEVELS.length - 1, +(localStorage.getItem('embaba.unlocked') || 0)); } catch (e) {}
+    // every street is open from the first launch: no chip is locked any more
     this.startStage = 0;
     const y = 606, w = 104, h = 40, gap = 8, right = 622;
     const chips = [];
@@ -145,7 +144,7 @@ class TitleScene extends Phaser.Scene {
     capT.setPosition(right - 8, capY).setDepth(6);
     LEVELS.forEach((L, i) => {
       const x = right - w / 2 - i * (w + gap);
-      const open = i <= unlocked;
+      const open = true;
       const c = this.add.container(x, y).setDepth(6);
       const g = this.add.graphics();
       const t = this.add.text(0, 0, L.name, {
@@ -169,13 +168,6 @@ class TitleScene extends Phaser.Scene {
           chips.forEach((ch, j) => ch.draw(j === i));
           this.sound.play('sfx_buttondown', { volume: 0.3 });
         });
-      } else {
-        // the padlock glyph fell back to a small round mark at this size and read
-        // as an Arabic zero, so the chip looked like "٠ المنيرة". A word can't be
-        // misread, so the state is spelled out under the street name.
-        t.setFontSize(13).setY(-8);
-        const lock = UI.text(this, 0, 11, 'مقفولة', { size: 10, color: '#bdb1a0' }).setOrigin(0.5, 0.5);
-        c.add(lock);
       }
       chips.push({ draw });
       draw(i === this.startStage);
