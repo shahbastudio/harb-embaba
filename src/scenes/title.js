@@ -62,20 +62,24 @@ class TitleScene extends Phaser.Scene {
     this.buttons.forEach(b => b.container.setDepth(6));
     UI.focusGroup(this, this.buttons);
 
-    // best score chip
-    // the best score on a sand tag, not a navy panel
-    const cg = this.add.graphics().setDepth(4);
-    cg.fillStyle(0x000000, 0.42).fillRect(rx - 366 + 5, 522 + 6, 348, 54);
-    cg.fillStyle(0x4a5433, 0.96).fillRect(rx - 366, 522, 348, 54);
-    cg.lineStyle(2, 0x8d7444, 0.9).strokeRect(rx - 366, 522, 348, 54);
-    cg.fillStyle(0x8d7444, 1).fillRect(rx - 366, 522, 7, 54);
-    const chipLabel = UI.text(this, rx - 36, 549, 'أعلى نتيجة', { size: T.f.label, color: '#cdbb9b', originX: 1, depth: 5 });
-    UI.text(this, rx - 36 - chipLabel.width - 18, 549, fmtScore(best),
-      { size: T.f.h2, color: '#f4e2bd', originX: 1, depth: 5 });
+    // best score: a sand tag in the empty top-left corner. It used to sit at y 522
+    // in the menu column, which is exactly where the fifth menu row now is, so the
+    // row drew on top of it and the number disappeared.
+    const bx = 22, by = 34, bw = 240, bh = 40;
+    const cg = this.add.graphics().setDepth(11);
+    cg.fillStyle(0x000000, 0.45).fillRect(bx + 4, by + 5, bw, bh);
+    cg.fillStyle(0x4a5433, 0.95).fillRect(bx, by, bw, bh);
+    cg.lineStyle(1.6, 0x8d7444, 0.85).strokeRect(bx, by, bw, bh);
+    cg.fillStyle(0xf3d18a, 1).fillRect(bx, by, 5, bh);
+    const chipLabel = UI.text(this, bx + bw - 16, by + bh / 2, 'أعلى نتيجة',
+      { size: T.f.label, color: '#cdbb9b', originX: 1, depth: 12 });
+    UI.text(this, bx + bw - 16 - chipLabel.width - 14, by + bh / 2, fmtScore(best),
+      { size: T.f.h2, color: '#f4e2bd', originX: 1, depth: 12 });
 
     this.buildStagePicker();
 
-    UI.text(this, rx - 18, 596, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف  ·  F لملء الشاشة',
+    // keys sit at the bottom edge, below the menu and the street picker
+    UI.text(this, rx - 18, 678, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف  ·  F لملء الشاشة',
       { size: T.f.caption, color: '#c9b79c', originX: 1 }).setDepth(4)
       .setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
 
@@ -83,27 +87,25 @@ class TitleScene extends Phaser.Scene {
     // inspired-by line, the maker's name as a real link, and one honest line
     // about the sound. No archive links, no notes about the art.
     const creditY = GAME_H - 116;
-    const c1 = txt(this, GAME_W - 34, creditY, 'مستوحاة من لعبة حرب امبابة الأصلية',
+    txt(this, GAME_W - 34, creditY, 'مستوحاة من لعبة حرب امبابة الأصلية',
+      14, '#b3a795', { originX: 1 }).setDepth(6);
+    const madeBy = txt(this, GAME_W - 34, creditY + 24, 'أعاد بناءها',
       15, '#b3a795', { originX: 1 }).setDepth(6);
-    const madeBy = txt(this, GAME_W - 34, creditY + 22, 'أعاد بناءها',
-      15, '#b3a795', { originX: 1 }).setDepth(6);
-    const who = txt(this, GAME_W - 34 - madeBy.width - 6, creditY + 22, 'Abdelrhman Ali',
+    const who = txt(this, GAME_W - 34 - madeBy.width - 6, creditY + 24, 'Abdelrhman Ali',
       15, '#f0d79a', { originX: 1 }).setDepth(7);
     who.setInteractive({ useHandCursor: true });
     who.on('pointerover', () => who.setColor('#fff0cf'));
     who.on('pointerout', () => who.setColor('#e8c98a'));
     who.on('pointerup', () => window.open('https://x.com/abdelrhman_alli/', '_blank', 'noopener'));
     // the same treatment for Instagram, sitting on the same line as a pair
-    const dot = txt(this, who.x - who.width - 3, creditY + 22, '·', 15, '#8d8477', { originX: 1 }).setDepth(6);
-    const ig = txt(this, dot.x - 9, creditY + 22, '@abdelrhman_ali_official', 14, '#f0d79a', { originX: 1 }).setDepth(7);
+    const dot = txt(this, who.x - who.width - 3, creditY + 24, '·', 15, '#8d8477', { originX: 1 }).setDepth(6);
+    const ig = txt(this, dot.x - 9, creditY + 24, '@abdelrhman_ali_official', 14, '#f0d79a', { originX: 1 }).setDepth(7);
     ig.setInteractive({ useHandCursor: true });
     ig.on('pointerover', () => ig.setColor('#fff0cf'));
     ig.on('pointerout', () => ig.setColor('#e8c98a'));
     ig.on('pointerup', () => window.open('https://www.instagram.com/abdelrhman_ali_official/', '_blank', 'noopener'));
-    txt(this, GAME_W - 34, creditY + 46, 'الأصوات مستوحاة من لعبة حرب امبابة اللي كبرنا واحنا بنلعبها',
-      14, '#a2968a', { originX: 1 }).setDepth(6);
-    txt(this, GAME_W - 34, creditY + 66, 'الموسيقى: أحمد علي — حرب امبابة ٢٠٠٥',
-      13, '#948a7d', { originX: 1 }).setDepth(6);
+    txt(this, GAME_W - 34, creditY + 50, 'الأصوات والموسيقى: أحمد علي — حرب امبابة ٢٠٠٥',
+      13, '#a2968a', { originX: 1 }).setDepth(6);
 
     this.khaya(0, GAME_H - 26, GAME_W, 26);
     this.khaya(0, 0, GAME_W, 26);
@@ -128,9 +130,9 @@ class TitleScene extends Phaser.Scene {
     let unlocked = 0;
     try { unlocked = Math.min(LEVELS.length - 1, +(localStorage.getItem('embaba.unlocked') || 0)); } catch (e) {}
     this.startStage = 0;
-    const y = 632, w = 104, h = 40, gap = 8, right = 622;
+    const y = 598, w = 104, h = 40, gap = 8, right = 622;
     const chips = [];
-    const cap = this.add.text(right - (w + gap) * LEVELS.length + 6, y - 34, 'ابدأ من', {
+    const cap = this.add.text(right - (w + gap) * LEVELS.length + 6, y - 36, 'ابدأ من', {
       fontFamily: FONT_UI, fontSize: '12px', color: '#c9b79c', rtl: true
     }).setOrigin(0, 0.5).setDepth(5);
     cap.setShadow(0, 2, 'rgba(0,0,0,.9)', 4, false, true);
