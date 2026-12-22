@@ -108,6 +108,8 @@ class TitleScene extends Phaser.Scene {
       { size: 16, color: '#f4e2bd', originX: 1, depth: 12 });
 
     this.buildStagePicker();
+    // rooms are reachable from the menu, not only from inside a street
+    if (typeof CoopUI !== 'undefined') CoopUI.presence();
 
     // keys sit at the bottom edge, below the menu and the street picker
     // fullscreen is a real control now, bottom-right, next to the key hint; the

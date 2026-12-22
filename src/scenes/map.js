@@ -97,6 +97,7 @@ class MapScene extends Phaser.Scene {
   preload() {}
 
   create() {
+    if (typeof CoopUI !== 'undefined') CoopUI.presence();
     applyRS(this);
     const W = GAME_W, H = GAME_H;
     const S = this.S = MAP_SKINS[MAP_SKIN] || MAP_SKINS.atlas;

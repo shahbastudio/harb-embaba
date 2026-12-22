@@ -687,6 +687,21 @@ class GameScene extends Phaser.Scene {
     COOP.on('chat', (m, from) => {
       CoopUI.line(from === COOP.selfId ? 'انت' : (COOP.names[from] || 'صاحبك'), m.t);
     });
+    // the room this street belongs to: closing it ends this run, and says so
+    this.coopRoomId = COOP.activeId;
+    COOP.on('roomclosed', (d) => {
+      if (!d || d.id !== this.coopRoomId) return;
+      if (this.over || !this.mission || this.mission.state !== 'active') return;
+      this.over = true; this.firing = false;
+      const def = this.mission.def, flat = this.missionData ? this.missionData.flat : 0;
+      const score = this.score;
+      CoopUI.sys('قفلت الغرفة، الشارع وقف هنا');
+      this.time.delayedCall(300, () => {
+        this.scene.stop('Hud');
+        this.scene.start('End', { missionResult: true, ok: false, closedRoom: true,
+          def, flat, score, retry: window.__lastMission || null });
+      });
+    });
     COOP.on('leave', () => {
       CoopUI.sys('صاحبك خرج من الشارع');
       // the door shutting must not take this run with it: if the friend owned

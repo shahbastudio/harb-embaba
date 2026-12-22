@@ -857,6 +857,9 @@ SC.missionTracker = function (scene) {
 SC.missionResult = function (scene, d) {
   const W = GAME_W, H = GAME_H;
   const ok = !!d.ok;
+  // a run can also end because the player closed the room it was played in: that
+  // is not a failure, and it is not nothing either
+  const closed = !!d.closedRoom;
   const box = scene.add.container(0, 0).setDepth(42);
   box.add(scene.add.rectangle(0, 0, W, H, 0x0a0b08, 0.72).setOrigin(0));
 
@@ -864,20 +867,21 @@ SC.missionResult = function (scene, d) {
   const card = scene.add.container(cx, cy);
   const g = scene.add.graphics();
   g.fillStyle(0x000000, 0.5).fillRect(-cw / 2 + 9, -ch / 2 + 11, cw, ch);
-  g.fillStyle(ok ? 0x2b3a26 : 0x3a2420, 1).fillRect(-cw / 2, -ch / 2, cw, ch);
-  g.lineStyle(3, ok ? 0x8fe08a : 0xe8624a, 0.9).strokeRect(-cw / 2, -ch / 2, cw, ch);
-  g.fillStyle(ok ? 0x8fe08a : 0xe8624a, 1).fillRect(-cw / 2, -ch / 2, cw, 5);
+  g.fillStyle(closed ? 0x3a3320 : (ok ? 0x2b3a26 : 0x3a2420), 1).fillRect(-cw / 2, -ch / 2, cw, ch);
+  g.lineStyle(3, closed ? 0xd6a45a : (ok ? 0x8fe08a : 0xe8624a), 0.9).strokeRect(-cw / 2, -ch / 2, cw, ch);
+  g.fillStyle(closed ? 0xd6a45a : (ok ? 0x8fe08a : 0xe8624a), 1).fillRect(-cw / 2, -ch / 2, cw, 5);
   card.add(g);
 
-  card.add(scene.add.text(0, -ch / 2 + 52, ok ? 'المهمة تمّت' : 'المهمة فشلت', {
-    fontFamily: FONT_DISP, fontSize: '54px', color: ok ? '#bff0b4' : '#ff9a80', rtl: true
+  card.add(scene.add.text(0, -ch / 2 + 52, closed ? 'الغرفة اتقفلت' : (ok ? 'المهمة تمّت' : 'المهمة فشلت'), {
+    fontFamily: FONT_DISP, fontSize: '54px', color: closed ? '#f0d79a' : (ok ? '#bff0b4' : '#ff9a80'), rtl: true
   }).setOrigin(0.5));
   card.add(scene.add.text(0, -ch / 2 + 110, d.def ? d.def.title : '', {
     fontFamily: FONT_UI, fontSize: '22px', color: '#f2e2bd', rtl: true
   }).setOrigin(0.5));
 
   const r = (d.def && d.def.reward) || {};
-  const rl = !ok ? 'المكافأة راحت مع المهمة'
+  const rl = closed ? 'المهمة اتوقفت هنا، مش خسرتها'
+    : !ok ? 'المكافأة راحت مع المهمة'
     : r.kind === 'weapon'
       ? 'المكافأة: سلاح ' + (r.tier === 2 ? 'ليزر' : 'سريع') + ' ' + Math.round((r.ms || 0) / 1000) + ' ثانية'
       : 'المكافأة: ' + fmtScore(r.amount || 0) + ' نقطة';
@@ -887,12 +891,26 @@ SC.missionResult = function (scene, d) {
 
   // primary on the right, like the pause card and the tank picker: in RTL the
   // right-hand button is the one you read first, so the retry must not sit there
-  const again = SC.btn(scene, { x: -130, y: ch / 2 - 54, w: 210, h: 58, label: 'تاني',
-    onClick: () => scene.scene.start('Game', { mission: d.retry }) });
-  const back = SC.btn(scene, { x: 130, y: ch / 2 - 54, w: 230, h: 58,
-    label: ok ? 'كمّل' : 'الخريطة', primary: true,
-    onClick: () => scene.scene.start('Map') });
-  card.add([again, back]);
+  if (closed) {
+    card.add(scene.add.text(0, -ch / 2 + 196, 'الغرفة اتقفلت، والشارع لسه قدامك', {
+      fontFamily: FONT_UI, fontSize: '18px', color: '#e8c98a', rtl: true
+    }).setOrigin(0.5));
+    // the run is over, but nobody is pushed out of the game: the same street is
+    // one tap away, solo
+    card.add(SC.btn(scene, { x: 214, y: ch / 2 - 54, w: 232, h: 58, label: 'كمّل لوحدك',
+      primary: true, onClick: () => scene.scene.start('Game', { mission: d.retry }) }));
+    card.add(SC.btn(scene, { x: -6, y: ch / 2 - 54, w: 170, h: 54, label: 'تاني',
+      onClick: () => scene.scene.start('Game', { mission: d.retry }) }));
+    card.add(SC.btn(scene, { x: -206, y: ch / 2 - 54, w: 190, h: 54, label: 'الخريطة',
+      onClick: () => scene.scene.start('Map') }));
+  } else {
+    const again = SC.btn(scene, { x: -130, y: ch / 2 - 54, w: 210, h: 58, label: 'تاني',
+      onClick: () => scene.scene.start('Game', { mission: d.retry }) });
+    const back = SC.btn(scene, { x: 130, y: ch / 2 - 54, w: 230, h: 58,
+      label: ok ? 'كمّل' : 'الخريطة', primary: true,
+      onClick: () => scene.scene.start('Map') });
+    card.add([again, back]);
+  }
   box.add(card);
 
   card.setScale(1.06).setAlpha(0);

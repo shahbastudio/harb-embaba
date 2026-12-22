@@ -214,6 +214,17 @@ html,body{
   border:1.5px solid #6b5527;border-radius:8px;padding:0 14px;font-size:14px;
   background:#1a2119;box-shadow:0 3px 10px rgba(0,0,0,.5)}
 .coopui.strip.min{height:auto;background:none;border:0}
+/* outside a room the chip is just the count, bottom-right, clear of the canvas
+   controls which sit above it */
+.coopui.presence .coopui-toggle{position:fixed;top:auto;left:auto;right:14px;bottom:14px;
+  height:34px;padding:0 14px;font-size:14px;border-radius:8px;background:#1a2119;
+  box-shadow:0 3px 10px rgba(0,0,0,.55)}
+.coopui.presence.min .coopui-head,.coopui.presence.min #coopui-log,
+.coopui.presence.min #coopui-form{display:none}
+/* once the panel is open the chip goes back above it, instead of sitting on the
+   message box */
+.coopui.presence:not(.min) .coopui-toggle{position:absolute;top:-30px;left:0;right:auto;
+  bottom:auto;height:28px;padding:0 12px;border-radius:6px 6px 0 0}
 
 /* join-by-code: top of the screen, above the canvas, big enough to type blind */
 .joincode{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:70;

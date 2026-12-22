@@ -223,6 +223,19 @@ const CoopUI = {
   },
   show(on) { this.mount(); if (this.el) this.el.hidden = !on; if (on) this.renderRooms(); },
 
+  /* outside the room the chip still has to exist: a player can be in up to three
+     rooms and needs to see them from the menu and the map, not only in a street */
+  presence() {
+    this.mount();
+    if (!this.el) return;
+    const n = (typeof COOP !== 'undefined' && COOP.roomOrder) ? COOP.roomOrder.length : 0;
+    if (!n) { this.el.hidden = true; this.el.classList.remove('min', 'presence'); return; }
+    this.el.hidden = false;
+    this.el.classList.add('min', 'presence');
+    const t = this.toggle;
+    if (t) t.textContent = 'الغرف ' + arNum(String(n));
+  },
+
   /* the list of rooms this player is in. One room is not a list, so it stays
      hidden until there is a second one to choose between. */
   renderRooms() {
@@ -265,6 +278,22 @@ const CoopUI = {
       });
       el.appendChild(row);
     });
+    // opening a second room from the list, so nobody has to back out to the room
+    // screen to do it
+    if (list.length < (COOP.maxRooms || 3)) {
+      const add = document.createElement('div');
+      add.className = 'coopui-room add';
+      add.textContent = '＋ غرفة جديدة';
+      add.addEventListener('click', async () => {
+        const code = coopCode();
+        try {
+          await COOP.join(code, { host: true, name: 'لاعب' });
+          this.renderRooms();
+          this.sys('فتحت غرفة ' + code);
+        } catch (e) { this.sys('مش قادرين نفتح غرفة تانية'); }
+      });
+      el.appendChild(add);
+    }
   },
   strip(on) { this.mount(); if (this.el) this.el.classList.toggle('strip', !!on); },
   label(t) { this.mount(); if (this.title) this.title.textContent = t; },
@@ -286,4 +315,12 @@ const CoopUI = {
    a room closing all change what the chip shows */
 COOP.on('join', () => CoopUI.renderRooms && CoopUI.renderRooms());
 COOP.on('leave', () => CoopUI.renderRooms && CoopUI.renderRooms());
-COOP.on('roomclosed', () => CoopUI.renderRooms && CoopUI.renderRooms());
+COOP.on('roomclosed', () => {
+  if (!CoopUI.renderRooms) return;
+  CoopUI.renderRooms();
+  // the last room is gone: the chip has nothing left to count
+  if (!COOP.roomOrder.length && CoopUI.el) {
+    CoopUI.el.hidden = true;
+    CoopUI.el.classList.remove('presence', 'min');
+  }
+});
