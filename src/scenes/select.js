@@ -20,6 +20,18 @@ function skinTexture(key) { return 'skin_' + (key || 'default'); }
 class SelectScene extends Phaser.Scene {
   constructor() { super('Select'); }
 
+  preload() {
+    // the 2005 hull is the first card's art. It arrives with the street assets,
+    // so load it here too: an empty card next to three tanks reads as broken.
+    if (!this.textures.exists('art_tank_hull')) {
+      this.load.image('art_tank_hull', 'assets/vehicles/tank_hull.webp');
+    }
+    SKINS.forEach((sk) => {
+      if (sk.key === 'default') return;
+      if (!this.textures.exists('skin_' + sk.key)) this.load.image('skin_' + sk.key, 'assets/skins/' + sk.key + '.webp');
+    });
+  }
+
   init(data) { this.level = (data && data.level) || 0; }
 
   create() {
@@ -66,10 +78,18 @@ class SelectScene extends Phaser.Scene {
       const g = this.add.graphics();
       const draw = (hot) => {
         g.clear();
-        g.fillStyle(0x141910, hot ? 0.98 : 0.90);
-        g.fillRoundedRect(-cw / 2, -ch / 2, cw, ch, 8);
-        g.lineStyle(2, this.chosen === sk.key ? 0xf0c878 : 0x4a523c, this.chosen === sk.key ? 1 : 0.8);
-        g.strokeRoundedRect(-cw / 2, -ch / 2, cw, ch, 8);
+        const chosen = this.chosen === sk.key;
+        // a card that can be pressed has to look like it. The old face was a
+        // near-black panel with a grey edge, which read as switched off; now the
+        // face is solid, the edge is the game's sand, the top edge is lit, and
+        // the chosen card carries a gold frame and a tag instead of a hairline.
+        g.fillStyle(0x000000, 0.45).fillRoundedRect(-cw / 2 + 5, -ch / 2 + 6, cw, ch, 10);
+        g.fillStyle(chosen ? 0x333a26 : hot ? 0x2c3323 : 0x242b1d, 1)
+          .fillRoundedRect(-cw / 2, -ch / 2, cw, ch, 10);
+        g.lineStyle(chosen ? 3 : 2, chosen ? 0xf3d18a : hot ? 0xe6c684 : 0x8d7444, chosen || hot ? 1 : 0.85)
+          .strokeRoundedRect(-cw / 2, -ch / 2, cw, ch, 10);
+        g.fillStyle(0xffffff, chosen ? 0.16 : 0.09).fillRoundedRect(-cw / 2 + 4, -ch / 2 + 4, cw - 8, 3, 2);
+        if (chosen) g.fillStyle(0xf3d18a, 1).fillRoundedRect(-cw / 2 + 12, -ch / 2 + 12, 84, 26, 4);
       };
       card.add(g);
       // the 2005 tank is not a skin: it is the archive's own hull art
@@ -79,8 +99,12 @@ class SelectScene extends Phaser.Scene {
         img.setScale(Math.min((cw - 26) / img.width, 104 / img.height));
         card.add(img);
       }
-      card.add(UI.text(this, 0, 46, sk.name, { size: 24, color: '#f2d79c', display: true, originX: 0.5, originY: 0.5 }));
-      card.add(UI.text(this, 0, 70, sk.note, { size: 13, color: '#a29684', originX: 0.5, originY: 0.5 }));
+      card.add(UI.text(this, 0, 46, sk.name, { size: 24, color: '#f6e3b8', display: true, originX: 0.5, originY: 0.5 }));
+      card.add(UI.text(this, 0, 70, sk.note, { size: 13, color: '#cbbfa6', originX: 0.5, originY: 0.5 }));
+      // the tag on the chosen card, in the game's own gold plate
+      const tag = UI.text(this, -cw / 2 + 54, -ch / 2 + 25, 'مختارة', { size: 15, color: '#2a2008', display: true, originX: 0.5, originY: 0.5 });
+      tag.setVisible(this.chosen === sk.key);
+      card.add(tag);
       const z = this.add.zone(cx, cy, cw, ch).setInteractive({ useHandCursor: true }).setDepth(7);
       z.on('pointerover', () => draw(true));
       z.on('pointerout', () => draw(false));
@@ -88,17 +112,20 @@ class SelectScene extends Phaser.Scene {
         this.chosen = sk.key;
         try { localStorage.setItem('embaba.skin', sk.key); } catch (e) {}
         this.sound.play('sfx_buttondown', { volume: 0.3 });
-        this.cards.forEach(c => c.draw(false));
+        this.cards.forEach(c => { c.draw(false); if (c.tag) c.tag.setVisible(c.key === this.chosen); });
       });
       card.draw = draw;
+      card.tag = tag;
+      card.key = sk.key;
       draw(false);
       this.cards.push(card);
     });
 
     SC.btn(this, { x: GAME_W / 2 + 130, y: GAME_H - 74, w: 300, h: 62, label: 'ابدأ الحرب', primary: true,
       onClick: () => this.go() });
+    // the way back is a real button too, not a dark plate that reads disabled
     SC.btn(this, { x: GAME_W / 2 - 190, y: GAME_H - 74, w: 220, h: 56, label: 'رجوع',
-      fill: 0x39442a, line: 0xd9bb85, onClick: () => this.back() });
+      fill: 0x4a5433, line: 0xe4cf9f, onClick: () => this.back() });
 
     this.input.keyboard.on('keydown-ENTER', () => this.go());
     this.input.keyboard.on('keydown-ESC', () => this.back());

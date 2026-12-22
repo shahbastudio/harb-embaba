@@ -1,6 +1,5 @@
-# لعبة حرب امبابة — نسخة المتصفح
-
-A browser remake of the 2005 Arabic game **حرب امبابة** (a Heavy Weapon Deluxe mod), built with Phaser 3. Front-end only: no server code, no accounts, no network calls.
+حرب إمبابة رجعت. لعبة كبرنا عليها واحنا صغيرين، رجّعناها تتلعب تاني على البراوزر عشان نفتكر أيام زمان.
+الأصل: Heavy Weapon سنة ٢٠٠٥، والنسخة المصرية منها هي حرب إمبابة.
 
 ## Run it
 
@@ -37,7 +36,6 @@ Best score is kept in `localStorage` under `embaba.best`.
 ```
 index.html            entry point
 css/style.css         page shell, Arabic font faces, loading splash
-lib/phaser.min.js     Phaser 3.90.0
 src/core.js           constants, palette, texture helpers, the "juice" system
 src/art.js            procedural textures (particles, gradients, khayamiya tile)
 src/ui.js             the design system: colour + type + spacing tokens, panel/button/badge
@@ -89,7 +87,3 @@ Each stage has its own four waves, named after its own landmarks, and its own en
 
 - The results card is the only per-stage screen; there is no per-stage best score.
 - The touch stick is a fixed ring in the corner. Touch input itself is free: the left half of the screen steers, the right half fires.
-
-## Note on the renderer
-
-The build machine had no GPU, so captures were recorded with Phaser's canvas renderer (`index.html?r=canvas`). On normal hardware the game uses WebGL automatically and the live tint effects are active. `?rs=1.5` renders at 1.5x for hi-dpi screens.
