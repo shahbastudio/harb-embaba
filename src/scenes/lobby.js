@@ -110,7 +110,7 @@ class LobbyScene extends Phaser.Scene {
 
     // the chat panel docks bottom-right in the room, so the hint moves left to stay
     // readable and clear of both the panel and رجوع
-    UI.text(this, 40, H - 110, 'اللعب مع صاحبك بيشتغل على طول من غير سيرفر: الاتصال مباشر بين المتصفحين',
+    UI.text(this, 40, H - 110, 'اللعب مع صاحبك الاتصال فيه مباشر بينك وبينه، عشان كده بتبعتله كود أو لينك',
       { size: 14, color: '#9a927e', originX: 0, originY: 0.5, depth: 6 }).setAlpha(0.9);
 
     // fullscreen from the room too, same control as the street
