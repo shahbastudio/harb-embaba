@@ -19,13 +19,18 @@ const COOP = {
   send: {},           // action name -> send function
   _ready: null,
 
-  /* the room object only exists once the module script has landed */
+  /* The transport is 219 KB and only the co-op room needs it, so it is fetched
+     the first time someone opens a room instead of on every page load. */
   waitTrystero() {
     if (window.Trystero) return Promise.resolve(window.Trystero);
     if (this._ready) return this._ready;
     this._ready = new Promise((resolve, reject) => {
-      const t = setTimeout(() => reject(new Error('trystero-timeout')), 12000);
-      window.addEventListener('trystero-ready', () => { clearTimeout(t); resolve(window.Trystero); }, { once: true });
+      const t = setTimeout(() => reject(new Error('trystero-timeout')), 20000);
+      // resolved against the page, not against this file: a classic script's
+      // relative import lands under /src otherwise
+      import(new URL('lib/trystero-nostr.mjs', document.baseURI).href)
+        .then((T) => { clearTimeout(t); window.Trystero = T; resolve(T); })
+        .catch((e) => { clearTimeout(t); reject(e); });
     });
     return this._ready;
   },

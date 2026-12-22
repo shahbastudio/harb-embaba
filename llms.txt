@@ -1,0 +1,33 @@
+# حرب إمبابة — Embaba War
+
+> A browser tank shooter rebuilt from the 2005 Egyptian game حرب إمبابة (Ahmed Ali Studio). One tank, one Egyptian street, waves of jets, helicopters, bombers and bosses. Free, no download, runs in a modern browser on desktop or a phone held sideways.
+
+- Canonical URL: https://harb-embaba.pages.dev/
+- Languages: Arabic (primary, right to left), English
+- Price: free, no account, no download
+- Platform: any modern web browser (desktop, Android, iOS)
+- Players: 1, or 2 in the online co-op room
+- Built with: Phaser 3, front end only, no game server; co-op connects peers directly over WebRTC
+- Rebuilt and maintained by: Abdelrhman Ali
+- Original game: حرب إمبابة (2005), Ahmed Ali Studio, built on Heavy Weapon
+
+## What the game is
+
+A side-scrolling tank game. The player drives a tank along the bottom of an Egyptian street, aims the turret with the mouse or a thumb, and shoots down aircraft and bosses while civilians and traffic carry on behind. The art and sound are the original 2005 assets; the streets, cafes, tuk-tuks and signs are drawn in code.
+
+## Content
+
+- Mission map: six cities on a map of Egypt - Alexandria, Port Said, Cairo, Embaba, Luxor, Aswan - with 24 missions, four per city. Cities are all open; missions inside a city unlock in order.
+- Campaign ("الحرب"): five streets - Embaba, Warraq, Bashtil, Attaba, Munira - with rising waves and a boss at the end of each.
+- Co-op ("لعب مع صاحبك"): one player opens a room and shares a code or link; both players drive the same street in separate lanes with shared missions and one shared counter.
+
+## How to play
+
+- Keyboard: A / D or the arrow keys to drive, mouse to aim, space to fire.
+- Phone: left thumb drives, right thumb aims and fires.
+- P pause, M sound, R retry, L fullscreen.
+- On a phone the game is meant to be played with the screen sideways.
+
+## Pages
+
+- [Game](https://harb-embaba.pages.dev/): the game itself, a single canvas page.

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://harb-embaba.pages.dev/sitemap.xml
