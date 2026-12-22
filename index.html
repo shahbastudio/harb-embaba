@@ -75,6 +75,16 @@
     </div>
   </div>
 
+  <!-- joining by code: a real field, at the top of the screen so a phone keyboard
+       (which covers the bottom half) never hides it while you type -->
+  <form id="joincode" class="joincode" hidden autocomplete="off">
+    <label for="joincode-input">عندك كود؟ اكتبه وادخل</label>
+    <input id="joincode-input" type="text" maxlength="5" inputmode="latin" autocapitalize="characters"
+           autocorrect="off" spellcheck="false" placeholder="٥ حروف أو أرقام">
+    <button type="submit">ادخل</button>
+    <button type="button" id="joincode-cancel" class="ghost">إلغاء</button>
+  </form>
+
   <!-- co-op: the room overlay lives outside the canvas so typing works on a phone -->
   <div id="coopui" class="coopui" hidden>
     <button type="button" id="coopui-toggle" class="coopui-toggle" aria-expanded="true">الشات</button>

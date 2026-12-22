@@ -116,6 +116,12 @@ class LobbyScene extends Phaser.Scene {
     // fullscreen from the room too, same control as the street
     SC.fullscreenBtn(this, W - 44, 44);
 
+    // join by code: the same five characters the room shows, typed by hand
+    const joinBtn = SC.btn(this, { x: px + pw - 160, y: py + 74, w: 210, h: 42,
+      label: 'عندك كود؟ ادخل', fill: 0x39442a, line: 0xd9bb85,
+      onClick: () => this.askCode() }).setDepth(7);
+    this.joinBtn = joinBtn;
+
     /* ---- the chat, in the same panel for the room and the street ---- */
     CoopUI.show(true);
     CoopUI.strip(false);
@@ -260,7 +266,31 @@ class LobbyScene extends Phaser.Scene {
     } catch (e) { window.__goErr = String(e && e.stack || e).slice(0, 300); }
   }
 
+  /* typing a code from the other phone: five characters, case does not matter,
+     and the field sits at the top so the keyboard cannot cover it */
+  askCode() {
+    const form = document.getElementById('joincode');
+    const input = document.getElementById('joincode-input');
+    const cancel = document.getElementById('joincode-cancel');
+    if (!form || !input) return;
+    form.hidden = false;
+    input.value = '';
+    setTimeout(() => input.focus(), 40);
+    const close = () => { form.hidden = true; };
+    cancel.onclick = close;
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const code = (input.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+      if (code.length < 5) { input.value = ''; input.placeholder = '٥ حروف أو أرقام'; return; }
+      close();
+      try { COOP.leave(); } catch (err) {}
+      this._gone = true;
+      this.scene.restart({ host: false, code });
+    };
+  }
+
   back() {
+    const f = document.getElementById('joincode'); if (f) f.hidden = true;
     COOP.leave();
     CoopUI.show(false);
     this.scene.start('Title');
