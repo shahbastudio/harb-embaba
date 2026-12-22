@@ -185,3 +185,17 @@ html,body{
   .coopui:not(.strip) #coopui-form{padding:6px}
 }
 
+
+/* the chat chip: tap to fold the chat away, tap again to bring it back */
+.coopui-toggle{position:absolute;top:-30px;left:0;height:28px;padding:0 12px;
+  background:#1a2119;color:#f0c878;border:1.5px solid #6b5527;border-bottom:0;
+  border-radius:6px 6px 0 0;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.coopui-toggle:hover{background:#24301f;color:#ffe0a0}
+.coopui.strip .coopui-toggle{top:auto;bottom:0;left:auto;right:8px;height:22px;
+  border:1.5px solid #6b5527;border-radius:6px 6px 0 0;font-size:11px;padding:0 10px}
+.coopui.min{width:auto;max-width:none;height:auto;background:none;border:0;padding:0}
+.coopui.min .coopui-head,.coopui.min #coopui-log,.coopui.min #coopui-form{display:none}
+.coopui.min .coopui-toggle{position:fixed;top:auto;left:auto;right:12px;bottom:12px;height:34px;
+  border:1.5px solid #6b5527;border-radius:8px;padding:0 14px;font-size:14px;
+  background:#1a2119;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+.coopui.strip.min{height:auto;background:none;border:0}

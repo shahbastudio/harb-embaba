@@ -132,6 +132,18 @@ const CoopUI = {
     this.form = document.getElementById('coopui-form');
     this.status = document.getElementById('coopui-status');
     this.title = document.getElementById('coopui-title');
+    // the chat has to be dismissable: a message box that cannot be closed owns
+    // the bottom of a phone screen, which is where the tank is driven
+    this.toggle = document.getElementById('coopui-toggle');
+    if (this.toggle) {
+      this.toggle.addEventListener('click', (e) => {
+        e.preventDefault();
+        const min = !this.el.classList.contains('min');
+        this.el.classList.toggle('min', min);
+        this.toggle.setAttribute('aria-expanded', String(!min));
+        if (!min && this.input) setTimeout(() => this.input.focus(), 30);
+      });
+    }
     this.form.addEventListener('submit', (e) => {
       e.preventDefault();
       const v = this.input.value.trim();
