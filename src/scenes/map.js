@@ -256,10 +256,13 @@ class MapScene extends Phaser.Scene {
       panel.removeAll(true);
       const c = selected;
       const px = W - 452, pw = 418;
+      // the station panel carries four runs now, so it runs to the foot of the
+      // screen instead of stopping with the map
+      const rbh = H - by - 44;   // clear of the legend strip along the foot
       const pg = this.add.graphics();
-      pg.fillStyle(0x000000, 0.55).fillRect(px + 7, by + 9, pw, bh);
-      pg.fillStyle(0x101a14, 1).fillRect(px, by, pw, bh);
-      pg.lineStyle(2.5, 0x6b5527, 0.9).strokeRect(px, by, pw, bh);
+      pg.fillStyle(0x000000, 0.55).fillRect(px + 7, by + 9, pw, rbh);
+      pg.fillStyle(0x101a14, 1).fillRect(px, by, pw, rbh);
+      pg.lineStyle(2.5, 0x6b5527, 0.9).strokeRect(px, by, pw, rbh);
       panel.add(pg);
 
       const done = clearedIn(c), total = c.missions.length || 1;
@@ -285,43 +288,48 @@ class MapScene extends Phaser.Scene {
       bar.lineStyle(1, 0x3b3218, 1).strokeRect(px + 22, by + 95, barW, 12);
       panel.add(bar);
 
-      const cy0 = by + 132, step = 84;
+      const cy0 = by + 128;
+      const intelH = 152;                      // the station block under the runs
+      const rowsAvail = (by + rbh) - 18 - intelH - cy0;
+      const step = Math.max(56, Math.min(84, Math.floor(rowsAvail / Math.max(1, c.missions.length))));
+      const cardH = step - 14;
       c.missions.forEach((m, i) => {
         const idx = missionIndex(c, i);
         const isCleared = missionCleared(c.id, i);
         const isNext = nextJob && nextJob.city.id === c.id && nextJob.index === i;
         const y = cy0 + i * step;
         const card = this.add.graphics();
-        card.fillStyle(0x000000, 0.45).fillRect(px + 22 + 4, y + 4, barW, 70);
-        card.fillStyle(isCleared ? 0x22301f : isNext ? 0x3a3020 : 0x1d2018, 1).fillRect(px + 22, y, barW, 70);
+        card.fillStyle(0x000000, 0.45).fillRect(px + 22 + 4, y + 4, barW, cardH);
+        card.fillStyle(isCleared ? 0x22301f : isNext ? 0x3a3020 : 0x1d2018, 1).fillRect(px + 22, y, barW, cardH);
         card.lineStyle(isNext ? 2.4 : 1.4, isCleared ? 0x8fe08a : isNext ? 0xe08a3c : 0x4a4a3c, isNext ? 0.95 : 0.6)
-          .strokeRect(px + 22, y, barW, 70);
-        card.fillStyle(isCleared ? 0x8fe08a : isNext ? 0xe08a3c : 0x4a4a3c, 1).fillRect(px + 22, y, 6, 70);
+          .strokeRect(px + 22, y, barW, cardH);
+        card.fillStyle(isCleared ? 0x8fe08a : isNext ? 0xe08a3c : 0x4a4a3c, 1).fillRect(px + 22, y, 6, cardH);
         panel.add(card);
-        panel.add(this.add.text(px + pw - 44, y + 12, (i + 1) + '. ' + m.title, {
-          fontFamily: FONT_DISP, fontSize: '23px',
+        const tSize = cardH >= 58 ? 23 : 20;
+        panel.add(this.add.text(px + pw - 44, y + Math.round(cardH * 0.14), (i + 1) + '. ' + m.title, {
+          fontFamily: FONT_DISP, fontSize: tSize + 'px',
           color: isCleared ? '#bcd7b4' : isNext ? '#f6e6bd' : '#8d8477', rtl: true
         }).setOrigin(1, 0));
-        panel.add(this.add.text(px + pw - 44, y + 42, m.line, {
-          fontFamily: FONT_UI, fontSize: '14px', color: isCleared ? '#93a88c' : '#b8a888', rtl: true
+        panel.add(this.add.text(px + pw - 44, y + cardH - 22, m.line, {
+          fontFamily: FONT_UI, fontSize: '13px', color: isCleared ? '#93a88c' : '#b8a888', rtl: true
         }).setOrigin(1, 0));
         if (isCleared) {
-          panel.add(this.add.text(px + 44, y + 34, '✓', {
+          panel.add(this.add.text(px + 44, y + cardH / 2, '✓', {
             fontFamily: FONT_DISP, fontSize: '28px', color: '#8fe08a'
           }).setOrigin(0.5));
         } else if (!isNext) {
           const lg = this.add.graphics();
           lg.fillStyle(0x9aa392, 0.75);
-          lg.fillRoundedRect(px + 38, y + 32, 12, 10, 2);
+          lg.fillRoundedRect(px + 38, y + cardH / 2 - 2, 12, 10, 2);
           lg.lineStyle(2, 0x9aa392, 0.75);
           lg.beginPath();
-          lg.arc(px + 44, y + 32, 4.2, Math.PI, 0);
+          lg.arc(px + 44, y + cardH / 2 - 2, 4.2, Math.PI, 0);
           lg.strokePath();
           panel.add(lg);
         }
         // a cleared mission is still his to play: the picker is not a queue
         if (isCleared || isNext) {
-          const zone = this.add.zone(px + 22 + barW / 2, y + 35, barW, 70).setOrigin(0.5)
+          const zone = this.add.zone(px + 22 + barW / 2, y + cardH / 2, barW, cardH).setOrigin(0.5)
             .setInteractive({ useHandCursor: true });
           zone.on('pointerup', () => {
             this.sound.play('sfx_buttondown', { volume: 0.3 });
@@ -332,7 +340,7 @@ class MapScene extends Phaser.Scene {
           panel.add(zone);
         }
         if (isNext) {
-          const glow = this.add.rectangle(px + 22 + barW / 2, y + 35, barW, 70)
+          const glow = this.add.rectangle(px + 22 + barW / 2, y + cardH / 2, barW, cardH)
             .setStrokeStyle(2, 0xe08a3c, 0.9);
           panel.add(glow);
           this.tweens.add({ targets: glow, scaleX: 1.02, scaleY: 1.08, alpha: 0, duration: 1500, repeat: -1, ease: 'Quad.easeOut' });
@@ -343,7 +351,7 @@ class MapScene extends Phaser.Scene {
       // as an unfinished panel
       const m0 = c.missions[0];
       const rw = m0.reward || {};
-      const iy = cy0 + c.missions.length * step + 10;
+      const iy = Math.min(cy0 + c.missions.length * step + 6, by + rbh - intelH);
       const head = this.add.text(px + pw - 30, iy + 12, c.name + ' — ' + c.sub, {
         fontFamily: FONT_DISP, fontSize: '23px', color: '#f3d18a', rtl: true
       }).setOrigin(1, 0);

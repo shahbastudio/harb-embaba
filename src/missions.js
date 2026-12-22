@@ -21,6 +21,15 @@ const MISSION_CITIES = [
         line: 'خلّص الموجة التانية من غير ما تتضرب', reward: { kind: 'weapon', tier: 1, ms: 14000 },
         intel: { pop: 61000, what: 'كورنيش الإسكندرية المشمس', obj: 'خلّص الموجة التانية من غير ما تتضرب' },
         enemy: { sheet: 'v_heli', weapon: 'رشاش دوّار', armor: 2, score: 110 } }
+    ,
+      { kind: 'kills', only: 'copter', target: 4, time: 75, title: 'مروحيات فوق البحر',
+        line: 'أسقط ٤ هليكوبتر في ٧٥ ثانية', reward: { kind: 'score', amount: 2100 },
+        intel: { pop: 64000, what: 'كورنيش الإسكندرية', obj: 'أسقط ٤ هليكوبتر قبل ما الوقت يخلص' },
+        enemy: { sheet: 'v_heli', weapon: 'رشاش دوّار', armor: 2, score: 110 } },
+      { kind: 'boss', title: 'زعيم الكورنيش',
+        line: 'اقضي على زعيم الكورنيش', reward: { kind: 'weapon', tier: 2, ms: 14000 },
+        intel: { pop: 72000, what: 'كورنيش الإسكندرية', obj: 'اقضي على زعيم الكورنيش' },
+        enemy: { sheet: 'enemy_tank', weapon: 'مدفع ثقيل', armor: 9, score: 3000 } }
     ] },
 
   { id: 'portsaid', name: 'بورسعيد', sub: 'الميناء', art: true, plate: 'portsaid', territory: 22,
@@ -34,6 +43,15 @@ const MISSION_CITIES = [
         line: 'أسقط ٦ طيارات في ٥٥ ثانية', reward: { kind: 'score', amount: 1800 },
         intel: { pop: 41000, what: 'واجهة بورسعيد البحرية', obj: 'أسقط ٦ طيارات قبل ما الوقت يخلص' },
         enemy: { sheet: 'v_bomber', weapon: 'قنابل', armor: 3, score: 150 } }
+    ,
+      { kind: 'clean', wave: 1, title: 'من غير خدش',
+        line: 'خلّص الموجة التانية من غير ما تتضرب', reward: { kind: 'weapon', tier: 1, ms: 14000 },
+        intel: { pop: 44000, what: 'ممشى الميناء', obj: 'خلّص الموجة التانية من غير ما تتضرب' },
+        enemy: { sheet: 'v_bomber', weapon: 'قنابل', armor: 3, score: 150 } },
+      { kind: 'boss', title: 'زعيم الميناء',
+        line: 'اقضي على زعيم الميناء', reward: { kind: 'score', amount: 2600 },
+        intel: { pop: 48000, what: 'ممشى الميناء', obj: 'اقضي على زعيم الميناء' },
+        enemy: { sheet: 'enemy_tank', weapon: 'مدفع ثقيل', armor: 9, score: 3000 } }
     ] },
 
   { id: 'cairo', name: 'القاهرة', sub: 'المعز', art: true, plate: 'cairo', territory: 28,
@@ -47,6 +65,15 @@ const MISSION_CITIES = [
         line: 'أسقط ٦ طيارات في ٦٠ ثانية', reward: { kind: 'score', amount: 2000 },
         intel: { pop: 74000, what: 'شارع القاهرة الإسلامية', obj: 'أسقط ٦ طيارات قبل ما الوقت يخلص' },
         enemy: { sheet: 'v_jet', weapon: 'رشاش جوّي', armor: 2, score: 130 } }
+    ,
+      { kind: 'kills', only: 'jet', target: 5, time: 70, title: 'طيران فوق المعز',
+        line: 'أسقط ٥ طيارات في ٧٠ ثانية', reward: { kind: 'weapon', tier: 2, ms: 12000 },
+        intel: { pop: 78000, what: 'شارع المعز', obj: 'أسقط ٥ طيارات قبل ما الوقت يخلص' },
+        enemy: { sheet: 'v_jet', weapon: 'رشاش جوّي', armor: 2, score: 130 } },
+      { kind: 'boss', title: 'زعيم المعز',
+        line: 'اقضي على زعيم المعز', reward: { kind: 'score', amount: 2800 },
+        intel: { pop: 86000, what: 'شارع المعز', obj: 'اقضي على زعيم المعز' },
+        enemy: { sheet: 'enemy_tank', weapon: 'مدفع ثقيل', armor: 9, score: 3000 } }
     ] },
 
   { id: 'embaba', name: 'إمبابة', sub: 'الجيزة', art: true, plate: 'giza', territory: 26,
@@ -60,6 +87,15 @@ const MISSION_CITIES = [
         line: 'خلّص الموجة التانية من غير ما تتضرب', reward: { kind: 'weapon', tier: 1, ms: 14000 },
         intel: { pop: 31440, what: 'شارع مصري ملون بجوار المسجد', obj: 'خلّص الموجة التانية من غير ما تتضرب' },
         enemy: { sheet: 'v_heli', weapon: 'رشاش دوّار', armor: 2, score: 110 } }
+    ,
+      { kind: 'kills', only: 'copter', target: 4, time: 75, title: 'طيارة وطيارة',
+        line: 'أسقط ٤ هليكوبتر في ٧٥ ثانية', reward: { kind: 'score', amount: 2000 },
+        intel: { pop: 60000, what: 'ميدان إمبابة', obj: 'أسقط ٤ هليكوبتر قبل ما الوقت يخلص' },
+        enemy: { sheet: 'v_bomber', weapon: 'قنابل', armor: 3, score: 150 } },
+      { kind: 'boss', title: 'الزعيم',
+        line: 'اقضي على زعيم الشارع', reward: { kind: 'score', amount: 3000 },
+        intel: { pop: 90000, what: 'ميدان إمبابة', obj: 'اقضي على زعيم الشارع' },
+        enemy: { sheet: 'enemy_tank', weapon: 'مدفع ثقيل', armor: 9, score: 3000 } }
     ] },
 
   { id: 'luxor', name: 'الأقصر', sub: 'الكرنك', art: true, plate: 'luxor', territory: 26,
@@ -73,6 +109,15 @@ const MISSION_CITIES = [
         line: 'أسقط ٦ طيارات في ٥٥ ثانية', reward: { kind: 'score', amount: 2200 },
         intel: { pop: 51000, what: 'شارع مصري قديم بجوار المعابد', obj: 'أسقط ٦ طيارات قبل ما الوقت يخلص' },
         enemy: { sheet: 'v_bomber', weapon: 'قنابل', armor: 3, score: 150 } }
+    ,
+      { kind: 'clean', wave: 1, title: 'أعمدة الكرنك',
+        line: 'خلّص الموجة التانية من غير ما تتضرب', reward: { kind: 'score', amount: 2300 },
+        intel: { pop: 55000, what: 'معبد الكرنك', obj: 'خلّص الموجة التانية من غير ما تتضرب' },
+        enemy: { sheet: 'v_heli', weapon: 'رشاش دوّار', armor: 2, score: 110 } },
+      { kind: 'boss', title: 'زعيم الكرنك',
+        line: 'اقضي على زعيم الكرنك', reward: { kind: 'weapon', tier: 2, ms: 14000 },
+        intel: { pop: 61000, what: 'معبد الكرنك', obj: 'اقضي على زعيم الكرنك' },
+        enemy: { sheet: 'enemy_tank', weapon: 'مدفع ثقيل', armor: 9, score: 3000 } }
     ] },
 
   { id: 'aswan', name: 'أسوان', sub: 'المعابد', art: true, plate: 'aswan', territory: 24,
@@ -86,12 +131,21 @@ const MISSION_CITIES = [
         line: 'أسقط ٥ طيارات في ٥٥ ثانية', reward: { kind: 'score', amount: 1900 },
         intel: { pop: 38000, what: 'شارع نوبي ملوّن على ضفاف النيل', obj: 'أسقط ٥ طيارات قبل ما الوقت يخلص' },
         enemy: { sheet: 'v_jet', weapon: 'رشاش جوّي', armor: 2, score: 130 } }
+    ,
+      { kind: 'kills', only: 'bomber', target: 4, time: 75, title: 'قنابل على النيل',
+        line: 'أسقط ٤ قاذفات في ٧٥ ثانية', reward: { kind: 'weapon', tier: 2, ms: 12000 },
+        intel: { pop: 42000, what: 'معبد فيلة', obj: 'أسقط ٤ قاذفات قبل ما الوقت يخلص' },
+        enemy: { sheet: 'v_bomber', weapon: 'قنابل', armor: 3, score: 150 } },
+      { kind: 'boss', title: 'زعيم فيلة',
+        line: 'اقضي على زعيم فيلة', reward: { kind: 'score', amount: 2600 },
+        intel: { pop: 47000, what: 'معبد فيلة', obj: 'اقضي على زعيم فيلة' },
+        enemy: { sheet: 'enemy_tank', weapon: 'مدفع ثقيل', armor: 9, score: 3000 } }
     ] }
 ];
 
-// One street per station, so one mission per station: the second runs stay
-// written in the data and come back by raising this to 2.
-const MISSIONS_PER_CITY = 1;
+// Four runs per station: a kill count, a clean wave, a hunt for one type of
+// aircraft and the station's boss, in that order, so the chain climbs.
+const MISSIONS_PER_CITY = 4;
 const MISSION_HELD = {};
 MISSION_CITIES.forEach((c) => {
   if (c.missions.length > MISSIONS_PER_CITY) {
@@ -100,28 +154,7 @@ MISSION_CITIES.forEach((c) => {
   }
 });
 
-// الجيزة's other four runs: written, not in the chain yet — one mission per city
-// to start, and these go back in as soon as the first pass is approved
-const MISSION_SPARE = {
-  embaba: [
-    { kind: 'clean', wave: 1, title: 'ولا خدش',
-      line: 'خلّص الموجة التانية من غير ما تتضرب', reward: { kind: 'weapon', tier: 1, ms: 14000 },
-      intel: { pop: 31440, what: 'سوق إمبابة', obj: 'خلّص الموجة التانية من غير ما تتضرب' },
-      enemy: { sheet: 'v_bomber', weapon: 'قنابل', armor: 3, score: 150 } },
-    { kind: 'escort', hp: 3, speed: 62, title: 'الإسعاف لازم يعدّي',
-      line: 'الإسعاف يعدّي الشارع من غير ما يتضرب', reward: { kind: 'weapon', tier: 2, ms: 12000 },
-      intel: { pop: 45200, what: 'مستشفى إمبابة العام', obj: 'وصّل الإسعاف لآخر الشارع سليم' },
-      enemy: { sheet: 'v_heli', weapon: 'رشاش دوّار', armor: 2, score: 110 } },
-    { kind: 'kills', only: 'copter', target: 4, time: 75, title: 'طيارة وطيارة',
-      line: 'دمر ٤ هليكوبتر في ٧٥ ثانية', reward: { kind: 'score', amount: 2000 },
-      intel: { pop: 60000, what: 'كراج المدرعات', obj: 'دمر ٤ هليكوبتر في ٧٥ ثانية' },
-      enemy: { sheet: 'v_bomber', weapon: 'قنابل', armor: 3, score: 150 } },
-    { kind: 'boss', title: 'الزعيم',
-      line: 'اقضي على زعيم الشارع', reward: { kind: 'score', amount: 3000 },
-      intel: { pop: 90000, what: 'ميدان إمبابة', obj: 'اقضي على زعيم الشارع' },
-      enemy: { sheet: 'enemy_tank', weapon: 'مدفع ثقيل', armor: 9, score: 3000 } }
-  ]
-};
+
 
 // the anchors the map data already projects into its own viewBox
 const CITY_ANCHOR = {

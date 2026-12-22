@@ -107,6 +107,22 @@ const PATTERNS = {
   ]
 };
 
+/* The pickup roll. 22% of kills is the base rate: at this game's kill pace that
+   is a drop roughly every four or five kills, which keeps one on the street most
+   of the time without turning the run into a powerup conveyor. On top of the
+   roll: a weighted table so armour and rapid (the bread and butter) come up about
+   twice as often as the laser and the nuke, a hard guarantee after ten dry kills
+   so a bad stretch cannot starve the player, at least 4 s between drops and at
+   most two on the street so they never stack on one spot. */
+const DROP = {
+  chance: 0.22,
+  pity: 10,
+  gap: 4.0,
+  max: 2,
+  kinds: ['armor', 'rapid', 'laser', 'atomic'],
+  weights: [32, 30, 22, 16]
+};
+
 /* ground units are out of the game: every ground spawn is redirected to air */
 const GROUND_TO_AIR = { truck: 'jet', dozer: 'copter', tank: 'bomber' };
 
@@ -513,6 +529,7 @@ class GameScene extends Phaser.Scene {
     this.aimX = x + 300; this.aimY = 240;
     this.fireCooldown = 0;
     this.weaponTier = 0; this.weaponUntil = 0; this.weaponDur = 0;
+    this.killsSinceDrop = 0; this.lastDropAt = -99; this.laserLineUntil = 0;
     this.invuln = 0;
     this.turretAngle = -Math.PI / 3;
     this.recoil = 0;
@@ -1057,7 +1074,7 @@ class GameScene extends Phaser.Scene {
         if (this.mission.got >= this.mission.def.target) this.resolveMission(true);
       }
     }
-    if (Math.random() < 0.22) this.dropPickup(e.x, e.y);
+    this.maybeDropPickup(e.x, e.y);
     this.removeEnemy(e);
   }
 
@@ -1168,9 +1185,28 @@ class GameScene extends Phaser.Scene {
   }
 
   /* --------------------------------------------------------------- pickups */
-  dropPickup(x, y) {
-    const kinds = ['armor', 'rapid', 'laser', 'atomic'];
-    const kind = pick(kinds);
+  /* one roll per kill, with a floor under a bad stretch */
+  maybeDropPickup(x, y) {
+    if (!this.pickups) return;
+    this.killsSinceDrop++;
+    const live = this.pickups.getChildren().filter(p => p && p.active).length;
+    if (live >= DROP.max) return;
+    if (this.time0 - this.lastDropAt < DROP.gap) return;
+    if (Math.random() >= DROP.chance && this.killsSinceDrop < DROP.pity) return;
+    this.killsSinceDrop = 0;
+    this.lastDropAt = this.time0;
+    this.dropPickup(x, y);
+  }
+
+  dropPickup(x, y, forceKind) {
+    let kind = forceKind;
+    if (!kind) {
+      const total = DROP.weights.reduce((a, b) => a + b, 0);
+      let r = Math.random() * total;
+      let i = 0;
+      while (i < DROP.kinds.length - 1 && (r -= DROP.weights[i]) > 0) i++;
+      kind = DROP.kinds[i];
+    }
     const p = this.physics.add.image(x, y, 'powerup', kind === 'armor' ? 0 : kind === 'rapid' ? 1 : kind === 'laser' ? 2 : 3)
       .setDepth(13).setScale(2);
     p.kind = kind;
@@ -1214,7 +1250,11 @@ class GameScene extends Phaser.Scene {
     } else if (kind === 'laser') {
       this.setWeapon(2, 14000);
       this.sound.play('sfx_megalaser_start', { volume: 0.4 });
-      this.voice('megalaser');
+      // the archive's own laser line runs 12 s: a refresh must not stack a second
+      if (this.time0 >= this.laserLineUntil) {
+        this.laserLineUntil = this.time0 + 12;
+        this.voice('megalaser');
+      }
     } else if (kind === 'atomic') {
       this.nukes = Math.min(2, this.nukes + 1);
       this.events.emit('hud:nukes', this.nukes);

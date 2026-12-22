@@ -378,6 +378,17 @@ class BriefScene extends Phaser.Scene {
         bmx + dx, bmy + dy + 30, bmx + dx - 4.5, bmy + dy + 24, bmx + dx + 4.5, bmy + dy + 24);
     });
 
+    // a boss run shows the boss on the intel page, not a bomber silhouette
+    if (m.kind === 'boss') {
+      bg.setVisible(false);
+      const EPS = window.ENEMYPACK;
+      const bkey = (EPS && EPS.active && EPS.boss) || 'art_boss';
+      if (this.textures.exists(bkey)) {
+        const img = this.add.image(bmx, bmy + 4, bkey).setDepth(3);
+        img.setScale(Math.min(250 / img.width, 176 / img.height));
+      }
+    }
+
     let ey = CY + 320;
     ey = fact(ey, 'السلاح', en.weapon || '—');
     ey = fact(ey, 'النقاط', N(en.score || 0), 17);
