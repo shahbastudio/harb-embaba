@@ -663,13 +663,13 @@ SC.missionTracker = function (scene) {
       fill.width = 0;
       val.setColor('#f3d18a');
       if (d.kind === 'clean') val.setText(d.wave !== undefined ? 'الموجة ' + (d.wave + 1) : '');
-      else if (d.kind === 'kills') val.setText('٠');
+      else if (d.kind === 'kills') val.setText('0');
       box.setAlpha(1);
       scene.tweens.add({ targets: box, alpha: 1, duration: 200 });
     },
     progress(p) {
       if (p.got !== undefined && p.target) {
-        val.setText(fmtScore(p.got) + '/' + fmtScore(p.target));
+        val.setText(Math.round(p.got) + '/' + Math.round(p.target));
         fill.width = Math.max(0, (w - 34) * Math.min(1, p.got / p.target));
       }
       if (p.timeLeft !== undefined) {

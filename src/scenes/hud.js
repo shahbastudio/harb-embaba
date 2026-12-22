@@ -34,12 +34,10 @@ class HudScene extends Phaser.Scene {
     [178, 326, 774, 906, 1094].forEach((x) => rivet(g, x, SY + SH / 2));
 
     /* ---------------- 1. score ---------------- */
-    // Arabic-Indic, like every other number in the game: the LED green stays,
-    // the Latin seven-segment digits do not
-    this.scoreText = this.add.text(L.score.x + L.score.w - 12, SY + SH / 2, '٠', {
-      fontFamily: FONT_UI, fontStyle: 'bold', fontSize: '30px', color: '#5cff77'
-    }).setOrigin(1, 0.5).setDepth(23);
-    this.scoreText.setShadow(0, 0, '#1f7a34', 12, false, true);
+    // readout cells stay Latin: the seven-segment face has no Arabic-Indic
+    // glyphs, and an arcade counter is the one place Latin digits belong
+    this.ledScore = ledString(this, L.score.x + 14, SY + 7, { digitW: 16, digitH: 26, gap: 4 });
+    this.ledScore.set('000000');
 
     /* ---------------- 2. lives ---------------- */
     this.livesG = this.add.graphics().setDepth(23);
@@ -272,7 +270,7 @@ class HudScene extends Phaser.Scene {
   }
 
   pop(x, y, amount) {
-    const t = this.add.text(x, y, '+' + fmtScore(amount || 0), {
+    const t = this.add.text(x, y, '+' + Math.round(amount || 0), {
       fontFamily: 'monospace', fontStyle: 'bold', fontSize: '20px', color: '#f2f2ea'
     }).setOrigin(0.5).setDepth(30);
     t.setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
@@ -289,8 +287,7 @@ class HudScene extends Phaser.Scene {
 
     if (this.last.score !== g.score) {
       this.last.score = g.score;
-      // no leading zeros: a row of Arabic-Indic zeros reads as a row of dots
-      this.scoreText.setText(arNum(String(Math.max(0, Math.round(g.score)))));
+      this.ledScore.set(String(Math.max(0, Math.round(g.score))).padStart(6, '0'));
     }
     if (this.last.lives !== g.lives) {
       this.last.lives = g.lives;

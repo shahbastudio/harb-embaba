@@ -1,36 +1,34 @@
-# State, 2:02 AM Dec 22
+# State, 3:34 AM Dec 22
 
-Live: commit 868ccb3, https://shahbastudio.github.io/harb-embaba/
-Push: `bash /tmp/push.sh` (rsync project -> /workspace/embaba-repo, commit, push main).
+Live: https://shahbastudio.github.io/harb-embaba/  pushed d99cd94 (Pages caches 10 min).
+Push: `bash /tmp/push.sh` (rsync project -> /workspace/embaba-repo, commit, push main, prints hash).
 
-## Map (src/scenes/map.js) - approved by the parent
-- Arabic-Indic numerals everywhere (local `arNum`), header "خلصت ٠ من ٦ مهام".
-- Nile + delta widened (9 / 5.4 px) with a light core so it reads at 1x.
-- Port Said: name east of node 2, fraction under it, lock after, all on land.
-- Cairo below node 3; إمبابة to the RIGHT of node 4 (parent's call, do not move it).
-- Lake Qarun deleted; Lake Nasser kept; legend carries both seas.
-- Station label colours lifted for contrast on the tan land.
+## Done and pushed this run
+- a21b11b  win poster threw "retry is not defined" and froze the canvas at the end of the
+           campaign; SC.win now defines retry. Verified: End scene renders, R retries.
+- d99cd94  the parent's six items from the status-pass stills:
+  1. HUD mega cell: was "M1"/"M2" (mega weapon tier, not music). Now a bolt + a bar that
+     drains while armed (hud.js drawMega, game.js weaponDur).
+  2. One numeral system: arNum lives in core.js and fmtScore converts, so HUD score, win/lose
+     posters and the menu chip are all Arabic-Indic. Score is unpadded (six Arabic-Indic
+     zeros read as six dots).
+  3. Boss label: no band; الزعيم on the sky at 36 px, stroke 7.
+  4. Boss bar: dark sunk track + inset fill (624 of 636).
+  5. رقم قياسي stamp: inside the poster at (cw/2-84, 40), r=44.
+  6. Win poster: cw 860 / ch 272, stats centred at -46, hazard top+bottom, olive rails left
+     and right, stamp in the space at the right.
+  7. Touch controls at full contrast; stick dot was 36 px off-centre, now 132.
+- Street plan (brief.js): blocks cut on one corner, ~1/3 get an alley or courtyard, roads
+  have kerb lines both sides plus a centre dash that skips junctions (0.5 arterial / 0.2 other).
 
-## Briefing (src/scenes/brief.js) - under review
-- 6x4 street grid, roads 0x4a5f66, blocks 0x1b2830 / 0x1d3a2b (green zone), ground 0x101a20.
-- District names sit in an open square at a cell centre (`quadCentre0`), never on a road;
-  the green-zone district label is deliberately skipped (the street name carries it).
-- Street name rides the road with a stroke halo - never a plate (a plate cut the road).
-- Nile: lighter channel at the left edge, name is a flat legend entry in the bottom margin.
-- Bottom margin strip holds: ادخل button, النيل chip + name, ٥٠٠ م scale bar, north arrow.
-- Intel column is Arabic end to end; المكان (not المعلم), no الدرع row, bomber drawn as a
-  flat vector flying wing with bombs under the wings (parent approved the silhouette).
-- Mission line text lives in src/missions.js: "خلص الموجة التانية من غير ما تتضرب".
-
-## Rig
-python3 -m http.server 8473 in the project root, then from /tmp/pptr:
-  mapdiag.js (map still, local)  maplive.js / brieflive.js (live stills)
-  brief2.js (brief still, local) dt2.js (frame rate)
-Kill the server by pid file: `kill $(cat /tmp/srv.pid)`.
-Never `pkill -f "http.server 8473"` - it matches your own shell command and kills the call.
-GitHub Pages serves assets with max-age=600: a fresh push can show the old build for a
-few minutes. Wait ~90 s and re-capture before claiming a still is live.
+## Verified by rig this run
+boss fight, slow-mo kill (tweens 0.22), stage-clear plate, win poster, best score on the menu,
+touch stick/fire on an emulated phone, arrows/A/D/P/Esc/M/R keys, all 8 voice clips cached and
+v_danger firing at the boss. Rigs: /tmp/pptr/status6.js, status6m.js, status6k.js, winfix.js,
+fix6.js, fix7.js (local http server on 8477-8482 inside each script).
 
 ## Open
-- Parent has the briefing still; wait for his notes.
-- Second Alexandria plate held at assets/scenery/cities/held/alex-3.webp, unwired.
+- Parent has the six fixes and the street-plan crop; awaiting his notes.
+- Briefing intel column uses fontFamily 'monospace' and falls back to a serif Arabic face in
+  headless captures. If the parent flags it, switch that column to FONT_UI.
+- Second Alexandria plate still held unwired at assets/scenery/cities/held/alex-3.webp.
