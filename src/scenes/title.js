@@ -114,7 +114,9 @@ class TitleScene extends Phaser.Scene {
     // keys sit at the bottom edge, below the menu and the street picker
     // fullscreen is a real control now, bottom-right, next to the key hint; the
     // hint only lists the keys that have no button
-    SC.fullscreenBtn(this, 1222, 640);
+    // on a phone the fixed DOM control is the fullscreen button; drawing a second
+    // one in the canvas put it under the browser chrome
+    if (!(typeof isPhoneLike === 'function' && isPhoneLike())) SC.fullscreenBtn(this, 1222, 640);
     UI.text(this, 1246, 686, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف',
       { size: 15, color: '#ecdfc4', originX: 1 }).setDepth(9)
       .setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true)

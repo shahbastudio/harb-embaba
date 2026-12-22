@@ -134,6 +134,13 @@ html,body{
   .rot-title{font-family:Lalezar,Almarai,sans-serif;font-size:26px;color:#f4e2bd;margin-bottom:8px}
   .rot-main{font-size:19px;color:#fff3d6;font-weight:700;margin-bottom:6px}
   .rot-sub{font-size:13px;color:#cbbd9c;line-height:1.5}
+  /* the gate is also the way in: one tap asks for fullscreen and locks the
+     orientation, which is what actually turns the phone */
+  .rot-go{margin-top:16px;padding:12px 22px;border-radius:9px;border:2px solid #6b5527;
+    background:#e8c9a0;color:#241503;font-family:Almarai,system-ui,sans-serif;
+    font-weight:800;font-size:17px;cursor:pointer;-webkit-tap-highlight-color:transparent;
+    touch-action:manipulation}
+  .rot-go:active{background:#d6a45a}
 }
 @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 
@@ -240,3 +247,15 @@ html,body{
   font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
 .joincode button.ghost{background:#39442a;color:#e8dcc2;border:1.5px solid #8d7444}
 @media (max-width:560px){ .joincode{left:8px;right:8px;transform:none;flex-wrap:wrap;justify-content:center} }
+
+/* fullscreen: fixed to the viewport, never to the page, and clear of the phone's
+   home bar and of the co-op chat button */
+.fsbtn{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  width:46px;height:46px;padding:0;z-index:46;border:1.5px solid #8d7444;border-radius:10px;
+  background:rgba(12,16,13,.82);color:#e8dcc2;display:grid;place-items:center;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.fsbtn[hidden]{display:none}
+.fsbtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;
+  stroke-linecap:square}
+.fsbtn[aria-pressed="true"]{background:#e8c9a0;color:#241503;border-color:#6b5527}
+@media (min-width:900px) and (pointer:fine){ .fsbtn{display:none} }

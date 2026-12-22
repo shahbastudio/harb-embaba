@@ -6,7 +6,17 @@
 
 const QS = new URLSearchParams(location.search);
 const FORCE_CANVAS = QS.get('r') === 'canvas';
-const RS = Math.max(0.4, Math.min(1, parseFloat(QS.get('rs') || '1')));   // render scale
+/* render scale. A phone draws a 1280x720 canvas every frame, which is the whole
+   frame cost on a Redmi-class GPU: the street is heavy because it is filling
+   921k pixels sixty times a second, not because the game logic is doing work
+   (update+physics measures 0.2 ms a frame). So a phone boots at 0.72 of the
+   design space and the camera zooms by the same factor: identical framing, a
+   little softer, about half the fill. ?rs= still overrides it. */
+const RS_Q = parseFloat(QS.get('rs') || '');
+const RS = (RS_Q === RS_Q && RS_Q > 0)
+  ? Math.max(0.4, Math.min(1, RS_Q))
+  : ((typeof isPhoneLike === 'function' && isPhoneLike() &&
+      Math.min(window.innerWidth || 9999, window.innerHeight || 9999) <= 480) ? 0.72 : 1);
 
 const config = {
   type: FORCE_CANVAS ? Phaser.CANVAS : Phaser.AUTO,
@@ -43,6 +53,30 @@ async function boot() {
   await waitFonts();
 
   if (splash) { splash.classList.add('gone'); setTimeout(() => splash.remove(), 500); }
+
+  /* the phone's fullscreen control lives outside the canvas, fixed to the
+     viewport, so it is on screen whatever the page or the browser chrome does */
+  try {
+    const fsb = document.getElementById('fsbtn');
+    if (fsb) {
+      const phone = typeof isPhoneLike === 'function' && isPhoneLike();
+      fsb.hidden = !phone;
+      fsb.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (typeof fsToggle === 'function') fsToggle();
+      });
+      const sync = () => fsb.setAttribute('aria-pressed',
+        String(typeof fsIsOn === 'function' ? fsIsOn() : !!document.fullscreenElement));
+      const gate = document.getElementById('rot-go');
+      if (gate) gate.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (typeof fsToggle === 'function') fsToggle();
+      });
+      document.addEventListener('fullscreenchange', sync);
+      document.addEventListener('webkitfullscreenchange', sync);
+      sync();
+    }
+  } catch (e) {}
 
   // the sound files now arrive while he plays, so a missing key must never
   // throw in the middle of a scene transition

@@ -277,6 +277,9 @@ class GameScene extends Phaser.Scene {
     this.buildFx();
     this.buildPlayer();
     this.buildGroups();
+    // a phone gets fullscreen from the first tap in the street, in landscape:
+    // the way in should not be a button he has to find
+    if (typeof fsArmFirstTap === 'function') fsArmFirstTap(this);
     if (this.coop) this.buildCoop();
     this.setupInput();
 

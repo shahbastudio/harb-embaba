@@ -298,6 +298,73 @@ function applyRS(scene) {
   c.centerOn(GAME_W / 2, GAME_H / 2);
 }
 
+/* ---------------------------------------------------------------- fullscreen
+   On a phone the way in is landscape, not a button hunt. A tap anywhere in the
+   street asks for fullscreen and, where the browser allows it, locks the
+   orientation; the control itself is a fixed DOM button so it is always on the
+   visible part of the screen, whatever the page is doing.
+   ------------------------------------------------------------------------- */
+function isPhoneLike() {
+  try {
+    return (navigator.maxTouchPoints || 0) > 0 ||
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  } catch (e) { return false; }
+}
+
+function fsLockLandscape() {
+  try {
+    const o = screen.orientation;
+    if (o && o.lock) { const r = o.lock('landscape'); if (r && r.catch) r.catch(() => {}); }
+  } catch (e) {}
+}
+
+function fsIsOn() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+
+function fsRequest(el) {
+  const node = el || document.documentElement;
+  try {
+    const fn = node.requestFullscreen || node.webkitRequestFullscreen;
+    if (!fn) return null;
+    const r = fn.call(node, { navigationUI: 'hide' });
+    return r && r.catch ? r : null;
+  } catch (e) { return null; }
+}
+
+function fsExit() {
+  try {
+    const fn = document.exitFullscreen || document.webkitExitFullscreen;
+    if (fn) fn.call(document);
+  } catch (e) {}
+}
+
+function fsToggle() {
+  if (fsIsOn()) { fsExit(); return; }
+  const r = fsRequest();
+  if (r) r.then(fsLockLandscape).catch(() => {});
+  else fsLockLandscape();
+}
+
+/* the first tap in the street is the gesture the browser wants: ask there, once,
+   so he never has to find a control to get a full screen */
+function fsArmFirstTap(scene) {
+  if (!isPhoneLike() || fsIsOn()) return;
+  let done = false;
+  const fire = () => {
+    if (done) return;
+    done = true;
+    fsToggle();
+  };
+  try {
+    scene.input.once('pointerdown', fire);
+    // the same gesture on the canvas element, for browsers that only accept a
+    // fullscreen request bound to the element that was touched
+    scene.game.canvas.addEventListener('pointerdown', function once() {
+      scene.game.canvas.removeEventListener('pointerdown', once);
+      fire();
+    }, { once: true });
+  } catch (e) {}
+}
+
 /* small utils -------------------------------------------------------------- */
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function lerp(a, b, t) { return a + (b - a) * t; }

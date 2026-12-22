@@ -114,7 +114,7 @@ class LobbyScene extends Phaser.Scene {
       { size: 14, color: '#9a927e', originX: 0, originY: 0.5, depth: 6 }).setAlpha(0.9);
 
     // fullscreen from the room too, same control as the street
-    SC.fullscreenBtn(this, W - 44, 44);
+    if (!(typeof isPhoneLike === 'function' && isPhoneLike())) SC.fullscreenBtn(this, W - 44, 44);
 
     // join by code: the same five characters the room shows, typed by hand
     const joinBtn = SC.btn(this, { x: px + 26 + 105, y: py + ph - 128, w: 210, h: 42,

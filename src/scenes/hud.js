@@ -112,7 +112,7 @@ class HudScene extends Phaser.Scene {
     this.waveBox.add(this.waveT);
 
     /* fullscreen: a tap target, top right, out of the thumb lanes */
-    this.fsBtn = SC.fullscreenBtn(this, W - 40, 40);
+    this.fsBtn = (typeof isPhoneLike === 'function' && isPhoneLike()) ? null : SC.fullscreenBtn(this, W - 40, 40);
 
     /* ---------------- boss bar ---------------- */
     // no full-width band: the word sits on the sky with a heavy outline, and the

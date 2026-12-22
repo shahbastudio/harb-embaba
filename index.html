@@ -70,6 +70,7 @@
         <div class="rot-title">لعبة حرب امبابة</div>
         <div class="rot-main">لف الموبايل بالعرض</div>
         <div class="rot-sub">الشاشة الطولية مش بتعرض الشارع صح</div>
+        <button type="button" id="rot-go" class="rot-go">لف الشاشة وابدأ</button>
       </div>
     </div>
   </div>
@@ -82,6 +83,12 @@
     <button type="submit">ادخل</button>
     <button type="button" id="joincode-cancel" class="ghost">إلغاء</button>
   </form>
+
+  <!-- fullscreen, fixed to the viewport: on a phone the canvas control can sit
+       under the browser chrome, this one never can -->
+  <button type="button" id="fsbtn" class="fsbtn" aria-label="ملء الشاشة" aria-pressed="false" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+  </button>
 
   <!-- co-op: the room overlay lives outside the canvas so typing works on a phone -->
   <div id="coopui" class="coopui" hidden>
