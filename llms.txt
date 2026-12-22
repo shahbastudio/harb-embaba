@@ -31,4 +31,4 @@ A side-scrolling tank game. The player drives a tank along the bottom of an Egyp
 ## Pages
 
 - [Game](https://harb-embaba.pages.dev/): the game itself, a single canvas page.
-- [About](https://harb-embaba.pages.dev/about.html): what the game is, what is in it, how to play, and who made it, in Arabic and English.
+- [About](https://harb-embaba.pages.dev/about): what the game is, what is in it, how to play, and who made it, in Arabic and English.
