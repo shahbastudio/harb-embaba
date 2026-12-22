@@ -202,31 +202,56 @@ SC.plateBtn = function (scene, o) {
 SC.fullscreenBtn = function (scene, x, y) {
   const c = scene.add.container(x, y).setDepth(60);
   const g = scene.add.graphics();
-  const draw = (hot) => {
+  const label = scene.add.text(0, 34, 'ملء الشاشة', {
+    fontFamily: FONT_UI, fontSize: '11px', rtl: true, color: '#e8dcc2'
+  }).setOrigin(0.5).setAlpha(0).setDepth(61);
+  c.add(label);
+  let hot = false, refused = false;
+  // the control has to say what state the screen is in, so the plate fills with
+  // gold when the browser really is in fullscreen and the icon inverts with it
+  const draw = () => {
+    const on = !!scene.scale.isFullscreen;
     g.clear();
     g.fillStyle(0x000000, 0.42).fillRect(-23, -23, 46, 46);
-    g.fillStyle(0x1a2119, hot ? 0.95 : 0.8).fillRect(-21, -21, 42, 42);
-    g.lineStyle(1.8, hot ? 0xf0c878 : 0x8d7444, 0.95).strokeRect(-21, -21, 42, 42);
-    const col = hot ? 0xf0c878 : 0xe8dcc2, L = 9, o = 11;
+    g.fillStyle(on ? 0xe8c9a0 : 0x1a2119, on ? 1 : (hot ? 0.95 : 0.82));
+    g.fillRect(-21, -21, 42, 42);
+    g.lineStyle(1.8, refused ? 0xd9482f : (on ? 0x6b5527 : (hot ? 0xf0c878 : 0x8d7444)), 0.95);
+    g.strokeRect(-21, -21, 42, 42);
+    if (on) g.lineStyle(1, 0x6b5527, 0.45).strokeRect(-17, -17, 34, 34);
+    const col = on ? 0x2a1d08 : (hot ? 0xf0c878 : 0xe8dcc2), L = 9, o = 11;
     g.lineStyle(2.4, col, 1);
-    [[-o, -o, 1, 1], [o, -o, -1, 1], [-o, o, 1, -1], [o, o, -1, -1]].forEach(([px, py, sx, sy]) => {
-      g.lineBetween(px, py, px + L * sx, py);
-      g.lineBetween(px, py, px, py + L * sy);
+    [[-o, -o, 1, 1], [o, -o, -1, 1], [-o, o, 1, -1], [o, o, -1, -1]].forEach(([px, py, ax, ay]) => {
+      g.lineBetween(px, py, px + L * ax, py);
+      g.lineBetween(px, py, px, py + L * ay);
     });
   };
-  draw(false);
+  draw();
   c.add(g);
+  const flash = (msg) => {
+    refused = true; draw();
+    label.setText(msg).setAlpha(1);
+    scene.time.delayedCall(1800, () => { refused = false; draw(); label.setAlpha(0); });
+  };
   const hit = scene.add.rectangle(0, 0, 46, 46, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
-  hit.on('pointerover', () => draw(true));
-  hit.on('pointerout', () => draw(false));
+  hit.on('pointerover', () => { hot = true; draw(); });
+  hit.on('pointerout', () => { hot = false; draw(); });
   hit.on('pointerup', () => {
     try { if (scene.sound) scene.sound.play('sfx_buttondown'); } catch (e) {}
     try {
-      if (scene.scale.isFullscreen) scene.scale.stopFullscreen();
-      else scene.scale.startFullscreen();
-    } catch (e) {}
+      if (scene.scale.isFullscreen) { scene.scale.stopFullscreen(); return; }
+      const r = scene.scale.startFullscreen();
+      if (r && typeof r.catch === 'function') r.catch(() => flash('المتصفح رفض ملء الشاشة'));
+      if (document.fullscreenEnabled === false) flash('المتصفح رفض ملء الشاشة');
+    } catch (e) { flash('المتصفح رفض ملء الشاشة'); }
   });
   c.add(hit);
+  const sync = () => draw();
+  scene.scale.on('enterfullscreen', sync);
+  scene.scale.on('leavefullscreen', sync);
+  scene.events.once('shutdown', () => {
+    scene.scale.off('enterfullscreen', sync);
+    scene.scale.off('leavefullscreen', sync);
+  });
   return c;
 };
 

@@ -110,7 +110,10 @@ class TitleScene extends Phaser.Scene {
     this.buildStagePicker();
 
     // keys sit at the bottom edge, below the menu and the street picker
-    UI.text(this, 1246, 682, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف  ·  F لملء الشاشة',
+    // fullscreen is a real control now, bottom-right, next to the key hint; the
+    // hint only lists the keys that have no button
+    SC.fullscreenBtn(this, 1222, 640);
+    UI.text(this, 1246, 686, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف',
       { size: 15, color: '#ecdfc4', originX: 1 }).setDepth(9)
       .setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true)
       .setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
