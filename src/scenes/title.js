@@ -43,7 +43,7 @@ class TitleScene extends Phaser.Scene {
     title.setAlpha(0);
     this.tweens.add({ targets: title, alpha: 1, y: 102, duration: 700, delay: 60, ease: T.m.out });
 
-    UI.text(this, rx, 226, 'نفس المدرعة، نفس إمبابة، إحساس جديد',
+    UI.text(this, rx, 226, 'الشارع اللي كبرت فيه',
       { size: T.f.body, color: '#f2e2c4', originX: 1, stroke: '#2a1d10', strokeThickness: 4 }).setDepth(4);
 
     // ---- menu ----------------------------------------------------------
