@@ -178,6 +178,14 @@ class BriefScene extends Phaser.Scene {
       centreDash(LFT, hy[j], RGT, hy[j], vx, j === 2 ? 0.5 : 0.2);
     }
 
+    // the square where the two arterials meet: a kerbed roundabout, the way an
+    // Egyptian plan marks a ميدان, with the island left open inside it
+    const sq = { x: vx[3], y: hy[2] };
+    roads.fillStyle(0x4a5f66, 1).fillCircle(sq.x, sq.y, 27);
+    roads.lineStyle(1.4, 0x7f979e, 0.45).strokeCircle(sq.x, sq.y, 27);
+    roads.fillStyle(0x101a20, 1).fillCircle(sq.x, sq.y, 13);
+    roads.lineStyle(1.4, 0x7f979e, 0.45).strokeCircle(sq.x, sq.y, 13);
+
     // the ground this mission is fought over: a green wash over its own district,
     // with a dashed line along the streets that bound it
     const terr = this.add.graphics().setDepth(3);
