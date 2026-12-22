@@ -284,7 +284,10 @@ html,body{
 }
 /* the chat as a tab: closed it is one button in the corner, open it lifts above
    the road instead of covering the lanes */
-.coopui.tab:not(.min){left:10px;right:auto;bottom:calc(54px + env(safe-area-inset-bottom,0px));
-  width:min(430px,92vw);max-width:92vw;max-height:min(56vh,340px)}
+/* open, it lives over the buildings on the right: a third of the width, clear of
+   the driving pad (bottom-left), the fire button (bottom-right) and the tank */
+.coopui.tab:not(.min){left:auto;right:8px;bottom:auto;
+  top:calc(46px + env(safe-area-inset-top,0px));
+  width:min(300px,32vw);max-width:32vw;max-height:min(46vh,300px)}
 .coopui.tab.min .coopui-toggle{left:10px;right:auto;
   bottom:calc(10px + env(safe-area-inset-bottom,0px))}

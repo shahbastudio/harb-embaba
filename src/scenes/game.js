@@ -1278,8 +1278,21 @@ class GameScene extends Phaser.Scene {
     const packHeli = SP && SP.active && type === 'copter';
     const EP = window.ENEMYPACK;
     const packTank = EP && EP.active && type === 'tank';
-    const sheet = packHeli ? SP.heli
+    let sheet = packHeli ? SP.heli
       : (packTank ? Phaser.Utils.Array.GetRandom(EP.tanks) : def.sheet);
+    // a street can start before the aircraft art has finished arriving, and a
+    // sprite born on a texture that is not there yet stays a black square for the
+    // rest of its life. Fly the helicopter art instead and swap it when the real
+    // sheet lands.
+    let wantSheet = null;
+    if (!this.textures.exists(sheet)) {
+      wantSheet = sheet;
+      const fbAir = (SP && SP.active && this.textures.exists(SP.heli)) ? SP.heli : null;
+      const fbGround = this.textures.exists('enemy_tank') ? 'enemy_tank'
+        : (this.textures.exists('truck') ? 'truck' : null);
+      sheet = def.air ? (fbAir || fbGround || 'art_heli') : (fbGround || fbAir || 'art_heli');
+      if (!this.textures.exists(sheet)) sheet = 'muzzle';
+    }
     const scale = packHeli ? SP.heliScale : def.scale;
     const fromRight = side === 'right';
     const x = fromRight ? GAME_W + 160 : -160;
@@ -1294,6 +1307,7 @@ class GameScene extends Phaser.Scene {
     const D = diffOf(this);
     e.hp = Math.max(1, Math.round(def.hp * D.hp)); e.maxHp = e.hp;
     e.type = type; e.dir = dir; e.baseY = y;
+    e.wantSheet = wantSheet;
     e.t = rand(0, 6); e.fireAt = rand(700, 1600) * D.fire;
     e.speed = def.speed * D.speed;
     this.enemies.add(e);
@@ -1331,6 +1345,10 @@ class GameScene extends Phaser.Scene {
   updateEnemies(dt) {
     this.enemies.children.iterate((e) => {
       if (!e || !e.active) return;
+      if (e.wantSheet && this.textures.exists(e.wantSheet)) {
+        e.setTexture(e.wantSheet);
+        e.wantSheet = null;
+      }
       e.t += dt;
       const onScreen = e.x > 40 && e.x < GAME_W - 40;
 
