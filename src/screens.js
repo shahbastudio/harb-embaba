@@ -397,8 +397,9 @@ SC.win = function (scene, d) {
   }
   box.add(card);
 
+  const retry = () => scene.scene.start('Game');
   box.add(SC.btn(scene, { x: cx + 150, y: cy + ch / 2 + 58, w: 260, h: 58, label: 'تاني',
-    primary: true, onClick: () => scene.scene.start('Game') }));
+    primary: true, onClick: retry }));
   box.add(SC.btn(scene, { x: cx - 170, y: cy + ch / 2 + 58, w: 230, h: 54, label: 'الرئيسية',
     onClick: () => scene.scene.start('Title') }));
 
