@@ -120,22 +120,120 @@ window.PLATES = {
    ]
   },
   "embaba": {
-   "skyColor": "#2f9df6",
+   "skyColor": "#219ff8",
+   "scale": 1,
+   "layers": {
+    "far": {
+     "key": "pl_far",
+     "path": "assets/scenery/plates/far.webp",
+     "top": 0,
+     "height": 364,
+     "scroll": 0.16
+    },
+    "blocks": {
+     "key": "pl_blocks",
+     "path": "assets/scenery/plates/blocks.webp",
+     "top": 0,
+     "height": 398,
+     "scroll": 0.32
+    },
+    "street": {
+     "key": "pl_street",
+     "path": "assets/scenery/plates/street.webp",
+     "top": 398,
+     "height": 164,
+     "scroll": 0.72
+    },
+    "ground": {
+     "key": "pl_ground",
+     "path": "assets/scenery/plates/ground.webp",
+     "top": 562,
+     "height": 42,
+     "scroll": 1.0
+    },
+    "foreground": {
+     "key": "pl_foreground",
+     "path": "assets/scenery/plates/foreground.webp",
+     "top": 604,
+     "height": 116,
+     "scroll": 1.0
+    }
+   }
+  },
+  "warraq": {
+   "skyColor": "#259cfd",
    "scale": 1,
    "plates": [
-    "pl_giza"
+    "pl_s2_flat"
    ],
    "layers": {
     "flat": {
-     "key": "pl_giza",
-     "path": "assets/scenery/cities/giza.webp",
+     "key": "pl_s2_flat",
+     "path": "assets/scenery/plates/s2/flat.webp",
      "top": 0,
      "height": 720,
      "scroll": 1.0
     }
    },
    "platePaths": [
-    "assets/scenery/cities/giza.webp"
+    "assets/scenery/plates/s2/flat.webp"
+   ]
+  },
+  "bashtil": {
+   "skyColor": "#3797f4",
+   "scale": 1,
+   "plates": [
+    "pl_s3_flat"
+   ],
+   "layers": {
+    "flat": {
+     "key": "pl_s3_flat",
+     "path": "assets/scenery/plates/s3/flat.webp",
+     "top": 0,
+     "height": 720,
+     "scroll": 1.0
+    }
+   },
+   "platePaths": [
+    "assets/scenery/plates/s3/flat.webp"
+   ]
+  },
+  "attaba": {
+   "skyColor": "#409efc",
+   "scale": 1,
+   "plates": [
+    "pl_s4_flat"
+   ],
+   "layers": {
+    "flat": {
+     "key": "pl_s4_flat",
+     "path": "assets/scenery/plates/s4/flat.webp",
+     "top": 0,
+     "height": 720,
+     "scroll": 1.0
+    }
+   },
+   "platePaths": [
+    "assets/scenery/plates/s4/flat.webp"
+   ]
+  },
+  "munira": {
+   "skyColor": "#2098ff",
+   "scale": 1,
+   "plates": [
+    "pl_s5_flat"
+   ],
+   "layers": {
+    "flat": {
+     "key": "pl_s5_flat",
+     "path": "assets/scenery/plates/s5/flat.webp",
+     "top": 0,
+     "height": 720,
+     "scroll": 1.0
+    }
+   },
+   "platePaths": [
+    "assets/scenery/plates/s5/flat.webp"
    ]
   }
  }
