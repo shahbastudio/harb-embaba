@@ -379,6 +379,7 @@ class PreloadScene extends Phaser.Scene {
     mirrorTexture(this, 'fgM', 'fgStrip', 1);
     vignetteTexture(this, 'vignette', GAME_W, GAME_H, 1);
     grainTexture(this, 'grain', 128);
+    sparkTexture(this, 'spark', 32);
     khayamiyaTile(this, 'khaya');
     featherTexture(this, 'poster', 'ui_title', { pad: 30, radius: 16, blur: 14 });
 

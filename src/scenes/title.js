@@ -65,7 +65,7 @@ class TitleScene extends Phaser.Scene {
     // best score: a sand tag in the empty top-left corner. It used to sit at y 522
     // in the menu column, which is exactly where the fifth menu row now is, so the
     // row drew on top of it and the number disappeared.
-    const bx = 22, by = 34, bw = 240, bh = 40;
+    const bx = 22, by = 34, bw = 214, bh = 40;
     const cg = this.add.graphics().setDepth(11);
     cg.fillStyle(0x000000, 0.45).fillRect(bx + 4, by + 5, bw, bh);
     cg.fillStyle(0x4a5433, 0.95).fillRect(bx, by, bw, bh);
@@ -73,8 +73,8 @@ class TitleScene extends Phaser.Scene {
     cg.fillStyle(0xf3d18a, 1).fillRect(bx, by, 5, bh);
     const chipLabel = UI.text(this, bx + bw - 16, by + bh / 2, 'أعلى نتيجة',
       { size: T.f.label, color: '#cdbb9b', originX: 1, depth: 12 });
-    UI.text(this, bx + bw - 16 - chipLabel.width - 14, by + bh / 2, fmtScore(best),
-      { size: T.f.h2, color: '#f4e2bd', originX: 1, depth: 12 });
+    UI.text(this, bx + bw - 12 - chipLabel.width - 8, by + bh / 2, fmtScore(best),
+      { size: 16, color: '#f4e2bd', originX: 1, depth: 12 });
 
     this.buildStagePicker();
 
@@ -130,12 +130,19 @@ class TitleScene extends Phaser.Scene {
     let unlocked = 0;
     try { unlocked = Math.min(LEVELS.length - 1, +(localStorage.getItem('embaba.unlocked') || 0)); } catch (e) {}
     this.startStage = 0;
-    const y = 598, w = 104, h = 40, gap = 8, right = 622;
+    const y = 606, w = 104, h = 40, gap = 8, right = 622;
     const chips = [];
-    const cap = this.add.text(right - (w + gap) * LEVELS.length + 6, y - 36, 'ابدأ من', {
-      fontFamily: FONT_UI, fontSize: '12px', color: '#c9b79c', rtl: true
-    }).setOrigin(0, 0.5).setDepth(5);
-    cap.setShadow(0, 2, 'rgba(0,0,0,.9)', 4, false, true);
+    // The caption used to sit bare at y 562: the kerb stripes in the art ran
+    // straight through the letters and the chip row's border clipped its bottom.
+    // It now has its own plate, in the gap between the last menu row and the row.
+    const capY = 566, capH = 22;
+    const capT = UI.text(this, 0, 0, 'ابدأ من', { size: T.f.caption, color: '#e9d7b6' });
+    const capW = Math.round(capT.width) + 16;
+    const capG = this.add.graphics().setDepth(5);
+    capG.fillStyle(0x000000, 0.45).fillRect(right - capW + 3, capY - capH / 2 + 3, capW, capH);
+    capG.fillStyle(0x4a5433, 0.97).fillRect(right - capW, capY - capH / 2, capW, capH);
+    capG.lineStyle(1.4, 0x8d7444, 0.8).strokeRect(right - capW, capY - capH / 2, capW, capH);
+    capT.setPosition(right - 8, capY).setDepth(6);
     LEVELS.forEach((L, i) => {
       const x = right - w / 2 - i * (w + gap);
       const open = i <= unlocked;
@@ -163,7 +170,11 @@ class TitleScene extends Phaser.Scene {
           this.sound.play('sfx_buttondown', { volume: 0.3 });
         });
       } else {
-        const lock = this.add.text(-w / 2 + 11, -1, '🔒', { fontSize: '11px' }).setOrigin(0.5).setAlpha(0.45);
+        // the padlock glyph fell back to a small round mark at this size and read
+        // as an Arabic zero, so the chip looked like "٠ المنيرة". A word can't be
+        // misread, so the state is spelled out under the street name.
+        t.setFontSize(13).setY(-8);
+        const lock = UI.text(this, 0, 11, 'مقفولة', { size: 10, color: '#bdb1a0' }).setOrigin(0.5, 0.5);
         c.add(lock);
       }
       chips.push({ draw });

@@ -140,6 +140,25 @@ function sideScrimTexture(scene, key, w, h, strength) {
   return key;
 }
 
+/* a soft round dot for the particle emitters. 'spark' was never created, so every
+   emitter (sand on the title, hit sparks and embers in a level) was falling back to
+   Phaser's green __MISSING box, which is what those little green squares were. */
+function sparkTexture(scene, key, size) {
+  if (scene.textures.exists(key)) return key;
+  size = size || 32;
+  const tex = scene.textures.createCanvas(key, size, size);
+  const ctx = tex.getContext();
+  const c = size / 2;
+  const g = ctx.createRadialGradient(c, c, 0, c, c, c);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.42, 'rgba(255,240,208,0.6)');
+  g.addColorStop(1, 'rgba(255,226,180,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  tex.refresh();
+  return key;
+}
+
 function grainTexture(scene, key, size) {
   if (scene.textures.exists(key)) return key;
   size = size || 128;
