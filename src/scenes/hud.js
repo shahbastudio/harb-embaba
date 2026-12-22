@@ -55,6 +55,11 @@ class HudScene extends Phaser.Scene {
     // not a letter and a digit: a bolt for the weapon and a bar that drains
     // while it is armed, so the slot says what it is without a legend
     this.megaG = this.add.graphics().setDepth(23);
+    // an empty slot has to say "nothing yet" out loud. The bolt alone, dark green
+    // on a black cell, read as a dead cell next to the bright score and lives.
+    this.megaZero = this.add.text(788 + 46 + 23, SY + SH / 2 + 1, '0', {
+      fontFamily: 'monospace', fontStyle: 'bold', fontSize: '17px', color: '#4e8f5c'
+    }).setOrigin(0.5).setDepth(23);
     this.drawMega(0, 0);
 
     /* ---------------- 5. armour pips ---------------- */
@@ -358,10 +363,11 @@ class HudScene extends Phaser.Scene {
     if (!g) return;
     const SY = 8, SH = 40, L = { x: 788, w: 104 };
     const on = tier > 0;
-    const col = on ? LED_GREEN : 0x2f4a37;
+    const col = on ? LED_GREEN : 0x6d7c6d;
     const cx = L.x + 26, cy = SY + SH / 2 - 1;
+    if (this.megaZero) this.megaZero.setVisible(!on);
     g.clear();
-    g.fillStyle(col, on ? 1 : 0.6);
+    g.fillStyle(col, 1);
     g.beginPath();
     g.moveTo(cx + 4, cy - 15);
     g.lineTo(cx - 8, cy + 1);
@@ -372,6 +378,13 @@ class HudScene extends Phaser.Scene {
     g.closePath();
     g.fillPath();
     const bx = L.x + 46, bw = 46, by = SY + SH / 2 - 3;
+    if (!on) {
+      // empty trough: a dim inset so the cell still reads as a gauge, with the
+      // zero sitting in it
+      g.fillStyle(0x0d120d, 0.9).fillRect(bx, by - 5, bw, 10);
+      g.lineStyle(1, 0x3f4a3f, 0.9).strokeRect(bx, by - 5, bw, 10);
+      return;
+    }
     g.fillStyle(0x000000, 0.6).fillRect(bx, by - 4, bw, 8);
     g.lineStyle(1, 0x000000, 0.45).strokeRect(bx, by - 4, bw, 8);
     if (frac > 0) g.fillStyle(col, 1).fillRect(bx + bw * (1 - frac), by - 3, bw * frac, 6);

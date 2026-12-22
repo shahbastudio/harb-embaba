@@ -549,9 +549,11 @@ SC.missionTitle = function (scene, d) {
   const W = GAME_W;
   const box = scene.add.container(W / 2, GAME_H * 0.30).setDepth(34).setAlpha(0).setScale(0.92);
   const n = d.n || 1;
-  const head = scene.add.text(0, -46, 'MISSION ' + n, {
-    fontFamily: FONT_UI, fontStyle: 'bold', fontSize: '78px', color: '#ff8c1a',
-    stroke: '#3a1503', strokeThickness: 11
+  // Arabic, like the map and the brief call it. It used to read "MISSION n" in
+  // Latin caps on an otherwise Arabic screen.
+  const head = scene.add.text(0, -46, 'المهمة ' + arNum(n), {
+    fontFamily: FONT_DISP, fontStyle: 'bold', fontSize: '72px', color: '#ff8c1a',
+    stroke: '#3a1503', strokeThickness: 11, rtl: true
   }).setOrigin(0.5);
   head.setShadow(0, 7, '#000', 18, true, true);
   const rule = scene.add.graphics();
@@ -719,9 +721,11 @@ SC.missionResult = function (scene, d) {
     fontFamily: FONT_UI, fontSize: '19px', color: ok ? '#e8c98a' : '#b8a888', rtl: true
   }).setOrigin(0.5));
 
-  const again = SC.btn(scene, { x: 130, y: ch / 2 - 54, w: 210, h: 58, label: 'تاني',
+  // primary on the right, like the pause card and the tank picker: in RTL the
+  // right-hand button is the one you read first, so the retry must not sit there
+  const again = SC.btn(scene, { x: -130, y: ch / 2 - 54, w: 210, h: 58, label: 'تاني',
     onClick: () => scene.scene.start('Game', { mission: d.retry }) });
-  const back = SC.btn(scene, { x: -130, y: ch / 2 - 54, w: 230, h: 58,
+  const back = SC.btn(scene, { x: 130, y: ch / 2 - 54, w: 230, h: 58,
     label: ok ? 'كمّل' : 'الخريطة', primary: true,
     onClick: () => scene.scene.start('Map') });
   card.add([again, back]);
