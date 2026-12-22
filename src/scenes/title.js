@@ -18,33 +18,34 @@ class TitleScene extends Phaser.Scene {
     const best = +(localStorage.getItem('embaba.best') || 0);
 
     // ---- the original poster, feathered into the scene ------------------
-    const glow = this.add.circle(930, 350, 310, 0xd6a45a, 0.10)
+    const glow = this.add.circle(240, 366, 224, 0xd6a45a, 0.10)
       .setBlendMode(Phaser.BlendModes.ADD).setDepth(2);
     this.tweens.add({ targets: glow, alpha: 0.18, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-    const poster = this.add.image(930, 350, 'poster').setDepth(3);
-    poster.setScale(566 / (poster.width - 60));
-    poster.setAngle(-0.6);
-    this.tweens.add({ targets: poster, y: 344, duration: 5200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.add.rectangle(930, 350, poster.displayWidth - 26, poster.displayHeight - 26)
-      .setStrokeStyle(1, 0xd6a45a, 0.35).setDepth(3).setAngle(-0.6);
+    const poster = this.add.image(240, 366, 'poster').setDepth(3);
+    poster.setScale(402 / (poster.width - 60));
+    poster.setAngle(-5);
+    this.tweens.add({ targets: poster, y: 358, duration: 5200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.add.rectangle(240, 366, poster.displayWidth - 26, poster.displayHeight - 26)
+      .setStrokeStyle(1, 0xd6a45a, 0.35).setDepth(3).setAngle(-5);
 
     // ---- the UI column (RTL: starts on the right, runs left) -----------
-    const rx = 592;
+    const rx = 1246;
     this.rx = rx;
-    const kicker = UI.text(this, rx, 104, '٢٠٠٥  ←  ٢٠٢٦',
+    const kicker = UI.text(this, rx, 30, '٢٠٠٥  ←  ٢٠٢٦',
       { size: 16, color: T.gold, display: true, originX: 1, alpha: 0 });
-    this.tweens.add({ targets: kicker, alpha: 1, x: 600, duration: 600, delay: 120, ease: T.m.out });
+    this.tweens.add({ targets: kicker, alpha: 1, x: 1254, duration: 600, delay: 120, ease: T.m.out });
 
-    const title = this.add.text(rx, 112, 'لعبة حرب امبابة', {
-      fontFamily: FONT_DISP, fontSize: '92px', color: T.goldHi, align: 'right', rtl: true,
+    const title = this.add.text(rx, 56, 'لعبة حرب امبابة', {
+      fontFamily: FONT_DISP, fontSize: '86px', color: T.goldHi, align: 'right', rtl: true,
       stroke: '#2a1706', strokeThickness: 10
     }).setOrigin(1, 0).setDepth(4).setShadow(0, 8, '#1a0e02', 22, true, true);
     title.setAlpha(0);
-    this.tweens.add({ targets: title, alpha: 1, y: 102, duration: 700, delay: 60, ease: T.m.out });
+    this.tweens.add({ targets: title, alpha: 1, y: 46, duration: 700, delay: 60, ease: T.m.out });
 
-    UI.text(this, rx, 218, 'الشارع اللي كبرت فيه',
-      { size: T.f.body, color: '#f2e2c4', originX: 1, stroke: '#2a1d10', strokeThickness: 4 }).setDepth(7);
+    // depth 9: nothing on this screen is allowed to sit on the tagline
+    UI.text(this, rx, 166, 'الشارع اللي كبرت فيه',
+      { size: T.f.body, color: '#f2e2c4', originX: 1, stroke: '#2a1d10', strokeThickness: 4 }).setDepth(9);
 
     // ---- menu ----------------------------------------------------------
     const items = [
@@ -59,15 +60,15 @@ class TitleScene extends Phaser.Scene {
        the game's own stencil language. الحرب is the sand tag with the hazard band,
        the room is the teal tag beside it, and the four utility entries sit under
        them in the same shape at a quieter size, each with its own colour. */
-    const colW = 348, cx = rx - 18 - colW / 2;
+    const colW = 348, cx = rx - colW / 2;
     const lead = SC.plateBtn(this, {
-      x: cx, y: 296, w: colW, h: 96, label: 'الحرب', sub: 'Enter',
+      x: cx, y: 300, w: colW, h: 92, label: 'الحرب', sub: 'Enter',
       fill: 0xc9a86a, fillHot: 0xdcbb7c, accent: 0x6b4a16, hazard: true, rivets: true,
       textColor: '#1e1708', subColor: '#5a4520', size: 42, subSize: 14,
       onClick: () => this.startGame()
     }).setDepth(6);
     const coop = SC.plateBtn(this, {
-      x: cx, y: 396, w: colW, h: 72, label: 'لعب مع صاحبك', sub: 'غرفة · اتنين',
+      x: cx, y: 390, w: colW, h: 68, label: 'لعب مع صاحبك', sub: 'غرفة · اتنين',
       fill: 0x1f4a4e, fillHot: 0x26605f, accent: 0x7fc3bd,
       textColor: '#f4e6cf', subColor: '#a8d6d0', size: 32, subSize: 13,
       onClick: () => this.openCoop()
@@ -78,11 +79,11 @@ class TitleScene extends Phaser.Scene {
       { label: 'التحكم', fill: 0x2b3540, fillHot: 0x374655, accent: 0x7f9bb0, act: () => this.showControls() },
       { label: 'عن اللعبة', fill: 0x453724, fillHot: 0x554430, accent: 0xc9a86a, act: () => this.showAbout() }
     ];
-    const qw = (colW - 12) / 2, qh = 52;
+    const qw = (colW - 12) / 2, qh = 50;
     const qs = quiet.map((it, i) => {
       const col = i % 2, row = (i / 2) | 0;
       return SC.plateBtn(this, {
-        x: rx - 18 - qw / 2 - col * (qw + 12), y: 472 + row * (qh + 12),
+        x: rx - qw / 2 - col * (qw + 12), y: 466 + row * (qh + 12),
         w: qw, h: qh, label: it.label, size: 23, chamfer: 12,
         fill: it.fill, fillHot: it.fillHot, accent: it.accent,
         onClick: it.act
@@ -109,33 +110,38 @@ class TitleScene extends Phaser.Scene {
     this.buildStagePicker();
 
     // keys sit at the bottom edge, below the menu and the street picker
-    UI.text(this, rx - 18, 678, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف  ·  F لملء الشاشة',
+    UI.text(this, 1246, 690, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف  ·  F لملء الشاشة',
       { size: T.f.caption, color: '#c9b79c', originX: 1 }).setDepth(4)
       .setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
 
     // ---- credits -------------------------------------------------------
     // inspired-by line, the maker's name as a real link, and one honest line
     // about the sound. No archive links, no notes about the art.
-    const creditY = GAME_H - 116;
-    txt(this, GAME_W - 34, creditY, 'مستوحاة من لعبة حرب امبابة الأصلية',
-      14, '#b3a795', { originX: 1 }).setDepth(6);
-    const madeBy = txt(this, GAME_W - 34, creditY + 24, 'أعاد بناءها',
-      15, '#b3a795', { originX: 1 }).setDepth(6);
-    const who = txt(this, GAME_W - 34 - madeBy.width - 6, creditY + 24, 'Abdelrhman Ali',
-      15, '#f0d79a', { originX: 1 }).setDepth(7);
+    // credits sit under the best-score tag, top-left, so nothing crosses the
+    // street strip along the bottom edge
+    const creditX = 34, creditY = 622;
+    // a thin bed under the credit block so it reads on the asphalt
+    const bed = this.add.graphics().setDepth(5);
+    bed.fillStyle(0x0a0806, 0.20).fillRect(creditX - 12, creditY - 14, 336, 92);
+    bed.lineStyle(1, 0xd6a45a, 0.18).strokeRect(creditX - 12, creditY - 14, 336, 92);
+    txt(this, creditX, creditY, 'مستوحاة من لعبة حرب امبابة الأصلية',
+      14, '#b3a795', { originX: 0 }).setDepth(6);
+    const madeBy = txt(this, creditX, creditY + 24, 'أعاد بناءها',
+      15, '#b3a795', { originX: 0 }).setDepth(6);
+    const who = txt(this, creditX + madeBy.width + 6, creditY + 24, 'Abdelrhman Ali',
+      15, '#f0d79a', { originX: 0 }).setDepth(7);
     who.setInteractive({ useHandCursor: true });
     who.on('pointerover', () => who.setColor('#fff0cf'));
     who.on('pointerout', () => who.setColor('#e8c98a'));
     who.on('pointerup', () => window.open('https://x.com/abdelrhman_alli/', '_blank', 'noopener'));
-    // the same treatment for Instagram, sitting on the same line as a pair
-    const dot = txt(this, who.x - who.width - 3, creditY + 24, '·', 15, '#8d8477', { originX: 1 }).setDepth(6);
-    const ig = txt(this, dot.x - 9, creditY + 24, '@abdelrhman_ali_official', 14, '#f0d79a', { originX: 1 }).setDepth(7);
+    const dot = txt(this, who.x + who.width + 3, creditY + 24, '·', 15, '#8d8477', { originX: 0 }).setDepth(6);
+    const ig = txt(this, dot.x + 9, creditY + 24, '@abdelrhman_ali_official', 14, '#f0d79a', { originX: 0 }).setDepth(7);
     ig.setInteractive({ useHandCursor: true });
     ig.on('pointerover', () => ig.setColor('#fff0cf'));
     ig.on('pointerout', () => ig.setColor('#e8c98a'));
     ig.on('pointerup', () => window.open('https://www.instagram.com/abdelrhman_ali_official/', '_blank', 'noopener'));
-    txt(this, GAME_W - 34, creditY + 50, 'الأصوات والموسيقى: أحمد علي — حرب امبابة ٢٠٠٥',
-      13, '#a2968a', { originX: 1 }).setDepth(6);
+    txt(this, creditX, creditY + 50, 'الأصوات والموسيقى: أحمد علي — حرب امبابة ٢٠٠٥',
+      13, '#a2968a', { originX: 0 }).setDepth(6);
 
     this.khaya(0, GAME_H - 26, GAME_W, 26);
     this.khaya(0, 0, GAME_W, 26);
@@ -162,12 +168,12 @@ class TitleScene extends Phaser.Scene {
   buildStagePicker() {
     // every street is open from the first launch: no chip is locked any more
     this.startStage = 0;
-    const y = 618, w = 104, h = 40, gap = 8, right = 622;
+    const y = 664, w = 104, h = 40, gap = 10, right = 920;
     const chips = [];
     // The caption used to sit bare at y 562: the kerb stripes in the art ran
     // straight through the letters and the chip row's border clipped its bottom.
     // It now has its own plate, in the gap between the last menu row and the row.
-    const capY = 582, capH = 22;
+    const capY = 590, capH = 22;
     const capT = UI.text(this, 0, 0, 'ابدأ من', { size: T.f.caption, color: '#e9d7b6' });
     const capW = Math.round(capT.width) + 16;
     const capG = this.add.graphics().setDepth(5);
@@ -237,11 +243,13 @@ class TitleScene extends Phaser.Scene {
     // readability scrim: the art is busy, so the UI column gets a soft dark bed
     // the menu column needs a solid bed now that a real street sits behind it
     // a smooth canvas gradient, not stacked strips (strips band the sky)
-    sideScrimTexture(this, 'scrimTitle', 800, GAME_H, 1.0);
-    this.add.image(0, 0, 'scrimTitle').setOrigin(0).setDepth(4);
-    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0a0806, 0.10).setOrigin(0).setDepth(4);
+    // the bed belongs behind the column, which now sits on the right: it used to
+    // be anchored left and was burying the street art the screen is built around
+    sideScrimTexture(this, 'scrimTitle', 760, GAME_H, 0.55);
+    this.add.image(GAME_W, 0, 'scrimTitle').setOrigin(1, 0).setFlipX(true).setDepth(4);
+    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x0a0806, 0.03).setOrigin(0).setDepth(4);
 
-    this.add.image(0, 0, 'vignette').setOrigin(0).setDepth(9).setDisplaySize(GAME_W, GAME_H);
+    this.add.image(0, 0, 'vignette').setOrigin(0).setDepth(9).setDisplaySize(GAME_W, GAME_H).setAlpha(0.5);
     if (!this.textures.exists('grainFull')) {
       Art.canvas(this, 'grainFull', GAME_W, GAME_H, (ctx, W, H) => {
         const src = this.textures.get('grain').getSourceImage();
@@ -249,7 +257,7 @@ class TitleScene extends Phaser.Scene {
         ctx.fillRect(0, 0, W, H);
       });
     }
-    this.add.image(0, 0, 'grainFull').setOrigin(0).setDepth(10).setAlpha(0.14);
+    this.add.image(0, 0, 'grainFull').setOrigin(0).setDepth(10).setAlpha(0.09);
   }
 
   update() {}
@@ -389,7 +397,7 @@ class TitleScene extends Phaser.Scene {
     // the load line used to sit at y 486, which is inside the utility tile row:
     // «الشارع جاهز» drew straight over المهمات. It now shares the picker line,
     // to the left of the «ابدأ من» tag.
-    this.loadProgress = UI.text(this, 226, 582, 'بحمّل الشارع… ٠٪',
+    this.loadProgress = UI.text(this, 920, 612, 'بحمّل الشارع… ٠٪',
       { size: T.f.caption, color: '#b7a68c', originX: 1, depth: 6 });
     queueGameAssets(this);
     if (!this.load.list.size) {
