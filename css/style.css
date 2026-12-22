@@ -185,8 +185,3 @@ html,body{
   .coopui:not(.strip) #coopui-form{padding:6px}
 }
 
-/* The crawlable description of the game. The canvas carries almost no text, so
-   this is what a crawler and a screen reader get. It is clipped out of the play
-   area for sighted players, and noscript turns it into a normal visible page. */
-.about-game{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
-  clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}

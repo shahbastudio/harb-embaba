@@ -329,13 +329,25 @@ class TitleScene extends Phaser.Scene {
   }
 
   showAbout() {
-    this.panel('عن اللعبة', [
+    const lines = [
       'الأصل: حرب إمبابة (٢٠٠٥) — أحمد علي ستوديو، مبنية على Heavy Weapon',
       'كل الصور والأصوات هنا من نسخة الأرشيف الأصلية، من غير أي إعادة رسم',
       'الحديث في الإحساس: البارالاكس، الإضاءة، الشيك، والحركة',
       'الجديد: شوارع إمبابة، القهاوي، التكاتك، واليفط — مرسومة بكود',
-      'اتعملت بـ Phaser 3 — فرونت إند بس، مفيش سيرفر'
-    ], 900);
+      'اتعملت بـ Phaser 3 — فرونت إند بس، مفيش سيرفر',
+      '', ''
+    ];
+    const c = this.panel('عن اللعبة', lines, 900);
+    // the full write-up lives on its own page: this is the way in, so about.html
+    // is reachable from the game and not an orphan
+    const H = 90 + lines.length * 34;   // the link sits in the first empty line
+    const a = this.add.text(0, -H / 2 + 96 + (lines.length - 1) * 34, 'التفاصيل الكاملة عن اللعبة ←', {
+      fontFamily: FONT_UI, fontSize: '20px', color: '#9fd3b8', fontStyle: 'bold', rtl: true
+    }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
+    a.on('pointerover', () => a.setColor('#d6f5c8'));
+    a.on('pointerout', () => a.setColor('#9fd3b8'));
+    a.on('pointerup', () => { try { this.sound.play('sfx_buttondown'); } catch (e) {} window.open('./about.html', '_blank', 'noopener'); });
+    c.add(a);
   }
 
   /* the street loads behind the menu, so tapping ابدأ الحرب drops straight
