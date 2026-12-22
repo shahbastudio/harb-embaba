@@ -67,3 +67,22 @@ Title -> Select transition took ~7-10 s in headless with a cold cache (queueGame
 so a scripted Select.go() lands on a scene whose clock is not ticking and the delayedCall never fires.
 Wait for getScenes(true) to contain 'Select' before calling go(), do not sleep a fixed 2 s.
 livecheck5/6/7.js in /tmp/pptr show the failure mode.
+
+## The four fixes, pushed f63b238 (10:23)
+- screens.js missionResult: again x -130 (left), back x +130 (right) - primary on the right like pause.
+- screens.js missionTitle: head is now 'المهمة ' + arNum(n), FONT_DISP 72px, same y -46. Was 'MISSION n' Latin.
+- hud.js: this.megaZero text ('0', monospace 17px, #4e8f5c) at (857, 28); drawMega empty state draws a dim
+  trough and returns early; bolt colour 0x6d7c6d at alpha 1 when off.
+- missions.js: all 12 kill lines + their intel.obj spell the count (خمس / أربع / ست). 24 replacements.
+  Every count in the 24 missions is 4, 5 or 6, so the plural was already correct - no 0/1/2/11+ case exists.
+- The "٠" he saw was Arabic-Indic ٥ (a closed ring), not a live counter. Proof crop: /downloads/c-line.png.
+
+## Load numbers (measured 10:22, local server, no GPU)
+5.0 MB / 179 requests for a first visit; title ready at 14.8 s; first click landed after 13.6 s.
+The scene change itself is a 340 ms timer - the wait is webp decode on a software renderer.
+Offered to load the title street only and pull each level plate on demand. Waiting on his call.
+
+## Rig gotcha
+The mission banner lives in the HUD scene (hud.js emits hud:mission:title and SC.missionTitle is called with
+the HUD scene), so HUD renders above the Game scene and a banner will draw over a missionResult card if you
+fire the card from a harness while the intro banner is still up. Not a real-play overlap.
