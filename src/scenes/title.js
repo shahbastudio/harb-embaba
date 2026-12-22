@@ -43,8 +43,8 @@ class TitleScene extends Phaser.Scene {
     title.setAlpha(0);
     this.tweens.add({ targets: title, alpha: 1, y: 102, duration: 700, delay: 60, ease: T.m.out });
 
-    UI.text(this, rx, 226, 'الشارع اللي كبرت فيه',
-      { size: T.f.body, color: '#f2e2c4', originX: 1, stroke: '#2a1d10', strokeThickness: 4 }).setDepth(4);
+    UI.text(this, rx, 218, 'الشارع اللي كبرت فيه',
+      { size: T.f.body, color: '#f2e2c4', originX: 1, stroke: '#2a1d10', strokeThickness: 4 }).setDepth(7);
 
     // ---- menu ----------------------------------------------------------
     const items = [
@@ -55,17 +55,41 @@ class TitleScene extends Phaser.Scene {
       { label: 'التحكم', act: () => this.showControls() },
       { label: 'عن اللعبة', act: () => this.showAbout() }
     ];
-    // on a phone the plates have to be thumb-sized, not desktop-sized
-    const smallScreen = (window.innerHeight || 900) < 560;
-    const plateH = smallScreen ? 70 : 52;
-    const plateStep = smallScreen ? 78 : 62;
-    const plateTop = smallScreen ? 268 : 274;
-    this.buttons = items.map((it, i) => SC.menuBtn(this, {
-      x: rx - 18, y: plateTop + i * plateStep, w: smallScreen ? 372 : 348, h: plateH,
-      label: it.label, sub: it.sub, primary: i === 0, onClick: it.act
-    }));
-    this.buttons.forEach(b => b.container.setDepth(6));
-    UI.focusGroup(this, this.buttons);
+    /* The column, as tags rather than bars: every entry is a cut steel plate in
+       the game's own stencil language. الحرب is the sand tag with the hazard band,
+       the room is the teal tag beside it, and the four utility entries sit under
+       them in the same shape at a quieter size, each with its own colour. */
+    const colW = 348, cx = rx - 18 - colW / 2;
+    const lead = SC.plateBtn(this, {
+      x: cx, y: 296, w: colW, h: 96, label: 'الحرب', sub: 'Enter',
+      fill: 0xc9a86a, fillHot: 0xdcbb7c, accent: 0x6b4a16, hazard: true, rivets: true,
+      textColor: '#1e1708', subColor: '#5a4520', size: 42, subSize: 14,
+      onClick: () => this.startGame()
+    }).setDepth(6);
+    const coop = SC.plateBtn(this, {
+      x: cx, y: 396, w: colW, h: 72, label: 'لعب مع صاحبك', sub: 'غرفة · اتنين',
+      fill: 0x1f4a4e, fillHot: 0x26605f, accent: 0x7fc3bd,
+      textColor: '#f4e6cf', subColor: '#a8d6d0', size: 32, subSize: 13,
+      onClick: () => this.openCoop()
+    }).setDepth(6);
+    const quiet = [
+      { label: 'المهمات', fill: 0x5e3226, fillHot: 0x71402f, accent: 0xc9772f, act: () => this.openMissions() },
+      { label: 'الدبابة', fill: 0x39442a, fillHot: 0x475433, accent: 0x9aa392, act: () => this.openTank() },
+      { label: 'التحكم', fill: 0x2b3540, fillHot: 0x374655, accent: 0x7f9bb0, act: () => this.showControls() },
+      { label: 'عن اللعبة', fill: 0x453724, fillHot: 0x554430, accent: 0xc9a86a, act: () => this.showAbout() }
+    ];
+    const qw = (colW - 12) / 2, qh = 52;
+    const qs = quiet.map((it, i) => {
+      const col = i % 2, row = (i / 2) | 0;
+      return SC.plateBtn(this, {
+        x: rx - 18 - qw / 2 - col * (qw + 12), y: 472 + row * (qh + 12),
+        w: qw, h: qh, label: it.label, size: 23, chamfer: 12,
+        fill: it.fill, fillHot: it.fillHot, accent: it.accent,
+        onClick: it.act
+      }).setDepth(6);
+    });
+    this.buttons = [lead, coop].concat(qs);
+    if (UI.focusGroup && this.buttons[0] && this.buttons[0].focus) UI.focusGroup(this, this.buttons);
 
     // best score: a sand tag in the empty top-left corner. It used to sit at y 522
     // in the menu column, which is exactly where the fifth menu row now is, so the
@@ -78,7 +102,8 @@ class TitleScene extends Phaser.Scene {
     cg.fillStyle(0xf3d18a, 1).fillRect(bx, by, 5, bh);
     const chipLabel = UI.text(this, bx + bw - 16, by + bh / 2, 'أعلى نتيجة',
       { size: T.f.label, color: '#cdbb9b', originX: 1, depth: 12 });
-    UI.text(this, bx + bw - 12 - chipLabel.width - 8, by + bh / 2, fmtScore(best),
+    // no run yet reads as a dash, not a lone ٠ that looks like a stray dot
+    UI.text(this, bx + bw - 12 - chipLabel.width - 8, by + bh / 2, best ? fmtScore(best) : '—',
       { size: 16, color: '#f4e2bd', originX: 1, depth: 12 });
 
     this.buildStagePicker();
@@ -124,6 +149,9 @@ class TitleScene extends Phaser.Scene {
       quantity: 1, frequency: 90, blendMode: 'ADD'
     }).setDepth(7);
 
+    // the lead tag and the key line both promise Enter; nothing was listening for
+    // it, so Enter did nothing on this screen
+    this.input.keyboard.on('keydown-ENTER', () => this.startGame());
     this.input.keyboard.on('keydown-ESC', () => { if (this._panel) { this._panel.destroy(); this._panel = null; } });
     this.input.once('pointerdown', () => this.music());
     this.music();
@@ -134,12 +162,12 @@ class TitleScene extends Phaser.Scene {
   buildStagePicker() {
     // every street is open from the first launch: no chip is locked any more
     this.startStage = 0;
-    const y = 606, w = 104, h = 40, gap = 8, right = 622;
+    const y = 618, w = 104, h = 40, gap = 8, right = 622;
     const chips = [];
     // The caption used to sit bare at y 562: the kerb stripes in the art ran
     // straight through the letters and the chip row's border clipped its bottom.
     // It now has its own plate, in the gap between the last menu row and the row.
-    const capY = 566, capH = 22;
+    const capY = 582, capH = 22;
     const capT = UI.text(this, 0, 0, 'ابدأ من', { size: T.f.caption, color: '#e9d7b6' });
     const capW = Math.round(capT.width) + 16;
     const capG = this.add.graphics().setDepth(5);
@@ -358,7 +386,10 @@ class TitleScene extends Phaser.Scene {
      into a ready level instead of staring at a bar */
   loadGameAssets() {
     this.ready = false;
-    this.loadProgress = UI.text(this, this.rx - 18, 486, 'بحمّل الشارع… ٠٪',
+    // the load line used to sit at y 486, which is inside the utility tile row:
+    // «الشارع جاهز» drew straight over المهمات. It now shares the picker line,
+    // to the left of the «ابدأ من» tag.
+    this.loadProgress = UI.text(this, 226, 582, 'بحمّل الشارع… ٠٪',
       { size: T.f.caption, color: '#b7a68c', originX: 1, depth: 6 });
     queueGameAssets(this);
     if (!this.load.list.size) {

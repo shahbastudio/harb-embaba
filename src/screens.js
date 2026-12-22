@@ -80,6 +80,13 @@ SC.btn = function (scene, o) {
     color: o.primary ? '#20220f' : SC.cream
   }).setOrigin(0.5);
   c.add(t);
+  if (o.sub) {
+    t.setY(-h / 8);
+    c.add(scene.add.text(0, h / 5, o.sub, {
+      fontFamily: FONT_UI, fontSize: (o.subSize || 14) + 'px', rtl: true,
+      color: o.primary ? '#4a3a12' : '#cfc2a4'
+    }).setOrigin(0.5));
+  }
   const hit = scene.add.rectangle(0, 0, w, h, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
   hit.on('pointerover', () => draw(true));
   hit.on('pointerout', () => draw(false));
@@ -87,6 +94,104 @@ SC.btn = function (scene, o) {
   hit.on('pointerup', () => { c.y -= 2; if (o.onClick) o.onClick(); });
   c.add(hit);
   c.btn = { setEnabled: () => {} };
+  c.label = t;
+  return c;
+};
+
+/* ---------------------------------------------------------- stencil plate entry
+   The title column's entry: a cut steel tag, not a rectangle. Two corners are
+   chamfered, the leading (right) edge carries the entry's own accent bar, an
+   inset keyline reads as stamped metal, and an arrow at the tail points into the
+   screen. The lead entry gets a hazard band. Labels are set in the display face.
+   Same call shape as SC.btn, returns the container. */
+SC.plateBtn = function (scene, o) {
+  const w = o.w || 348, h = o.h || 56;
+  const ch = o.chamfer === undefined ? Math.round(Math.min(18, h * 0.28)) : o.chamfer;
+  const c = scene.add.container(o.x || 0, o.y || 0);
+  const g = scene.add.graphics();
+  let state = 'idle';
+  const poly = (inset) => {
+    const i = inset || 0, W = w - i * 2, H = h - i * 2, x0 = -w / 2 + i, y0 = -h / 2 + i;
+    const k = Math.max(2, ch - i);
+    return [
+      new Phaser.Geom.Point(x0 + k, y0),
+      new Phaser.Geom.Point(x0 + W, y0),
+      new Phaser.Geom.Point(x0 + W, y0 + H - k),
+      new Phaser.Geom.Point(x0 + W - k, y0 + H),
+      new Phaser.Geom.Point(x0, y0 + H),
+      new Phaser.Geom.Point(x0, y0 + k)
+    ];
+  };
+  const draw = () => {
+    const hot = state === 'hover' || state === 'focus';
+    const down = state === 'press';
+    g.clear();
+    // the tag's shadow, off the same outline so the cut corners read
+    g.fillStyle(0x000000, 0.45); g.fillPoints(poly(0).map(p => new Phaser.Geom.Point(p.x + 5, p.y + 6)), true);
+    // the tag itself
+    g.fillStyle(hot ? (o.fillHot === undefined ? o.fill : o.fillHot) : o.fill, o.alpha === undefined ? 0.97 : o.alpha);
+    g.fillPoints(poly(0), true);
+    // brushed top half
+    g.fillStyle(0xffffff, down ? 0.03 : 0.07);
+    g.fillRect(-w / 2 + ch + 2, -h / 2 + 2, w - ch - 12, Math.round(h * 0.36));
+    // accent bar down the leading edge
+    g.fillStyle(o.accent, hot ? 1 : 0.9);
+    g.fillRect(w / 2 - 8, -h / 2 + 3, 6, h - ch - 6);
+    // hazard band across the top of the lead entry
+    if (o.hazard) SC.hazard(g, -w / 2 + ch + 2, -h / 2 + 2, w - ch - 16, 11, 13, 0xe8b62a, 0x2a1d08);
+    // the active entry is marked by a glow ring and a lit arrow, not by a
+    // different fill: the plate lifts off the street when the pointer is on it
+    if (hot) {
+      g.lineStyle(5, o.accent, 0.22);
+      g.strokePoints(poly(-4), true, true);
+      g.fillStyle(o.accent, 0.16);
+      g.fillPoints(poly(-4), true);
+    }
+    // outline + stamped keyline
+    g.lineStyle(hot ? 2.8 : 2, o.accent, hot ? 1 : 0.72);
+    g.strokePoints(poly(0), true, true);
+    g.lineStyle(1, o.accent, hot ? 0.4 : 0.22);
+    g.strokePoints(poly(6), true, true);
+    // arrow at the tail, pointing the way the entry goes
+    g.fillStyle(o.accent, hot ? 1 : 0.75);
+    const ax = -w / 2 + 30;
+    g.fillTriangle(ax + 11, -10, ax + 11, 10, ax - 3, 0);
+    if (o.rivets) {
+      [[-w / 2 + 22, -h / 2 + 18], [-w / 2 + 22, h / 2 - 18]].forEach(([rx, ry]) => {
+        g.fillStyle(0x000000, 0.4).fillCircle(rx + 1, ry + 1.5, 4.5);
+        g.fillStyle(o.accent, 0.85).fillCircle(rx, ry, 4.5);
+        g.fillStyle(0xffffff, 0.25).fillCircle(rx - 1.2, ry - 1.4, 1.6);
+      });
+    }
+  };
+  draw();
+  c.add(g);
+  const tx = w / 2 - 24;
+  const t = scene.add.text(tx, o.sub ? -h * 0.14 : 1, o.label, {
+    fontFamily: FONT_DISP, fontSize: (o.size || 26) + 'px', rtl: true,
+    color: o.textColor || SC.cream
+  }).setOrigin(1, 0.5);
+  if (o.textShadow) t.setShadow(0, 2, o.textShadow, 4, false, true);
+  c.add(t);
+  if (o.sub) {
+    c.add(scene.add.text(tx, h * 0.26, o.sub, {
+      fontFamily: FONT_UI, fontSize: (o.subSize || 13) + 'px', rtl: true,
+      color: o.subColor || '#bdb096'
+    }).setOrigin(1, 0.5));
+  }
+  const hit = scene.add.rectangle(0, 0, w, h, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
+  const set = (st) => {
+    if (st === state) return;
+    state = st; draw();
+    scene.tweens.add({ targets: c, x: (o.x || 0) + (st === 'press' ? 2 : st === 'hover' || st === 'focus' ? -6 : 0),
+      duration: 90, ease: 'Quad.easeOut' });
+    if (st === 'hover' || st === 'focus') { try { scene.sound.play('sfx_buttonup', { volume: 0.14 }); } catch (e) {} }
+  };
+  hit.on('pointerover', () => set('hover'));
+  hit.on('pointerout', () => set('idle'));
+  hit.on('pointerdown', () => set('press'));
+  hit.on('pointerup', () => { set('hover'); if (o.onClick) o.onClick(); });
+  c.add(hit);
   c.label = t;
   return c;
 };
