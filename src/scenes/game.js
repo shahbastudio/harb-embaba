@@ -705,7 +705,7 @@ class GameScene extends Phaser.Scene {
       if (!d || !this.coop) return;
       if (d.k === 'shot') { if (this.coopRole === 'host') this.peerShot(d); return; }
       if (d.k === 'dmg') { if (this.coopRole === 'guest') this.applyNetDamage(d); return; }
-      if (d.k === 'snap') { if (this.coopRole === 'guest') this.applySnap(d.l); return; }
+      if (d.k === 'snap') { if (this.coopRole === 'guest') this.applySnap(d); return; }
     });
 
     // the room this street belongs to: closing it ends this run, and says so
@@ -826,7 +826,13 @@ class GameScene extends Phaser.Scene {
         l.push({ i: e.uid, t: e.type, x: Math.round(e.x), y: Math.round(e.y), h: e.hp,
           vx: e.body ? Math.round(e.body.velocity.x) : 0 });
       });
-      try { COOP.send.ev({ k: 'snap', l }); } catch (err) {}
+      const msg = { k: 'snap', l, w: this.waveIndex, sc: this.score, kl: this.kills };
+      // even a boss that is already dead goes out once, so the guest starts the
+      // fight and then sees it end instead of never knowing it happened
+      if (this.bossActive && this.boss) {
+        msg.b = { h: this.bossHP, m: this.bossMaxHP, x: Math.round(this.boss.x), y: Math.round(this.boss.y) };
+      }
+      try { COOP.send.ev(msg); } catch (err) {}
       return;
     }
     // the guest: ease its copies onto the host's positions
@@ -843,8 +849,34 @@ class GameScene extends Phaser.Scene {
     });
   }
 
-  applySnap(list) {
-    if (!list || !this.enemies) return;
+  applySnap(msg) {
+    const list = msg && msg.l;
+    if (!msg || !this.enemies) return;
+    // the wave is the host's: the guest shows the same banner and starts the same
+    // boss, and never advances on its own timer
+    if (typeof msg.w === 'number' && msg.w !== this.waveIndex) {
+      this.waveIndex = msg.w;
+      this.waveHits = 0; this.waveClosed = false; this.waveDone = false;
+      const stage = LEVELS[this.levelIndex];
+      const waves = this.missionWaves || PATTERNS[stage.id] || WAVES;
+      if (msg.w < waves.length) {
+        const nm = (stage.waves && stage.waves[msg.w]) || ('الموجة ' + arNum(String(msg.w + 1)));
+        this.events.emit('hud:wave', msg.w === 0 ? 'الموجة ١ — ' + stage.name : nm, false);
+      }
+    }
+    if (typeof msg.sc === 'number' && msg.sc !== this.score) {
+      this.score = msg.sc;
+      this.events.emit('hud:score', this.score, this.combo);
+    }
+    if (typeof msg.kl === 'number') this.kills = msg.kl;
+    if (msg.b && !this.bossActive) this.startBoss();
+    if (msg.b && msg.b.h <= 0 && this.bossActive && !this.bossKilled) this.killBoss();
+    if (msg.b && this.bossActive && this.boss) {
+      this.bossHP = msg.b.h; this.bossMaxHP = msg.b.m || this.bossMaxHP;
+      this.boss.x += (msg.b.x - this.boss.x) * 0.35;
+      this.boss.y += (msg.b.y - this.boss.y) * 0.35;
+      this.events.emit('hud:boss', 1, this.bossHP, this.bossMaxHP);
+    }
     const seen = {};
     list.forEach((d) => {
       if (!d || !d.i) return;
@@ -888,7 +920,18 @@ class GameScene extends Phaser.Scene {
       if (t < bestT) { bestT = t; best = e; }
     });
     this.fxSpark.emitParticleAt(ax + dx * bestT, ay + dy * bestT, this.cheapFx ? 2 : 4);
-    if (!best) return;
+    if (!best) {
+      // no enemy on that line: the friend's shell can still be the one that lands
+      // on the boss
+      if (this.bossActive && this.boss && this.bossReady) {
+        const t = (this.boss.x - ax) * dx + (this.boss.y - ay) * dy;
+        if (t > 0) {
+          const px = ax + dx * t, py = ay + dy * t;
+          if (Math.hypot(this.boss.x - px, this.boss.y - py) < 170) this.hurtBoss(d.d || 1);
+        }
+      }
+      return;
+    }
     const dmg = d.d || 1;
     this.hurtEnemy(best, dmg);
     this.netDamage(best.uid, dmg);
@@ -1581,7 +1624,7 @@ class GameScene extends Phaser.Scene {
     this.boom(e.x, e.y, e.type === 'tank' ? 1.15 : 0.9);
     this.addScore(def.score);
     if (def.score) this.events.emit('hud:pop', e.x, e.y - 26, def.score);
-    this.kills++;
+    if (!(this.coop && this.coopRole === 'guest')) this.kills++;
     if (this.mission && this.mission.state === 'active' && this.mission.def.kind === 'kills') {
       const only = this.mission.def.only;
       if ((!only || only === e.type) && !(this.coop && this.coopRole === 'guest')) {
@@ -1684,6 +1727,8 @@ class GameScene extends Phaser.Scene {
 
   /* --------------------------------------------------------------- scoring */
   addScore(n) {
+    // one score: in a room the host's number is the number, the guest is told it
+    if (this.coop && this.coopRole === 'guest') return;
     const now = this.time0;
     if (now - this.comboAt < 3.2) this.combo = Math.min(5, this.combo + 1);
     else this.combo = 1;
@@ -1841,7 +1886,7 @@ class GameScene extends Phaser.Scene {
       if (m.kind === 'escort') this.time.delayedCall(4200, () => this.startEscort(m));
     }
     this.time.delayedCall(2200, () => this.voice('prepare'));
-    this.time.delayedCall(3600, () => this.nextWave());
+    if (!(this.coop && this.coopRole === 'guest')) this.time.delayedCall(3600, () => this.nextWave());
   }
 
   nextWave() {
@@ -1883,6 +1928,7 @@ class GameScene extends Phaser.Scene {
      state (street closed, nothing alive, nobody dead) instead of trusting a
      chain of timers, so a dropped timer can never leave the street empty. */
   waveWatch() {
+    if (this.coop && this.coopRole === 'guest') return;   // the host decides waves
     if (this.over || this.bossActive || this._wavePending) return;
     if (!this.waveClosed || !this.enemies || this.enemies.countActive(true) > 0) return;
     this._wavePending = true;
@@ -1895,6 +1941,7 @@ class GameScene extends Phaser.Scene {
   }
 
   checkWaveClear() {
+    if (this.coop && this.coopRole === 'guest') return;   // the host decides waves
     if (this.over || this.bossActive) return;
     const alive = this.enemies.countActive(true);
     if (alive > 0) { this.time.delayedCall(400, () => this.checkWaveClear()); return; }
