@@ -53,15 +53,49 @@ const DIFF = {
   warraq: { hp: 1.15, speed: 1.05, gap: 1.00, fire: 0.95, boss: 80 },
   bashtil: { hp: 1.35, speed: 1.10, gap: 0.95, fire: 0.90, boss: 100 },
   attaba: { hp: 1.55, speed: 1.15, gap: 0.90, fire: 0.85, boss: 125 },
-  munira: { hp: 1.80, speed: 1.22, gap: 0.85, fire: 0.80, boss: 150 }
+  munira: { hp: 1.80, speed: 1.22, gap: 0.85, fire: 0.80, boss: 150 },
+
+  /* the mission cities, keyed by the street plate the mission carries. They run
+     the same curve as the free-play stages, in the order the mission map lists
+     them, so a Luxor fight is not fought with Embaba's numbers. */
+  alex:     { hp: 1.00, speed: 1.00, gap: 0.90, fire: 1.00, boss: 60 },
+  portsaid: { hp: 1.15, speed: 1.04, gap: 0.88, fire: 0.96, boss: 75 },
+  cairo:    { hp: 1.30, speed: 1.08, gap: 0.86, fire: 0.92, boss: 90 },
+  giza:     { hp: 1.45, speed: 1.12, gap: 0.84, fire: 0.88, boss: 105 },
+  luxor:    { hp: 1.60, speed: 1.16, gap: 0.82, fire: 0.84, boss: 120 },
+  aswan:    { hp: 1.75, speed: 1.20, gap: 0.80, fire: 0.80, boss: 140 }
 };
 function diffOf(scene) {
-  const d = DIFF[LEVELS[scene.levelIndex].id] || DIFF.embaba;
+  // a mission carries its city's plate: that city's numbers, not stage one's
+  const mc = scene && scene.missionData && scene.missionData.city;
+  const key = (mc && mc.plate) ? mc.plate : LEVELS[scene.levelIndex].id;
+  const d = DIFF[key] || DIFF.embaba;
   if (!scene || !scene.coop) return d;
   // two guns clear a street twice as fast, so co-op pays for it: more health,
   // less air between spawns, and a heavier boss
   return { hp: d.hp * 1.35, speed: d.speed * 1.05, gap: d.gap * 0.75,
            fire: d.fire * 0.85, boss: Math.round(d.boss * 1.4) };
+}
+
+/* The four waves a mission fields. A mission has to put on the street exactly
+   what its line asks the player to kill: a copter mission flies copters, a
+   bomber mission flies bombers, and a wave mission gets real waves to clear.
+   Five aircraft a wave over four waves leaves room for every target in the list
+   (the largest is six) even if a shot or two is missed. */
+const MISSION_MIX = ['jet', 'bomber', 'copter'];
+function missionWaves(data) {
+  const def = (data && data.def) || {};
+  const want = def.kind === 'kills' && def.only ? def.only : null;
+  const out = [];
+  for (let w = 0; w < 4; w++) {
+    const spawn = [];
+    for (let i = 0; i < 5; i++) {
+      const type = want || MISSION_MIX[(w + i) % MISSION_MIX.length];
+      spawn.push([type, i % 2 ? 'left' : 'right', i * 720]);
+    }
+    out.push({ spawn });
+  }
+  return out;
 }
 
 const PATTERNS = {
@@ -141,6 +175,10 @@ class GameScene extends Phaser.Scene {
       const c = this.missionData.city;
       const i = LEVELS.findIndex(l => l.id === (c && c.plate));
       this.levelIndex = i < 0 ? 0 : i;
+      // the mission fields its own waves and its city's numbers, not stage one's
+      this.missionWaves = missionWaves(this.missionData);
+    } else {
+      this.missionWaves = null;
     }
     // one run from stage 1 to the end: the score, the kills and the clock all
     // come across with the player, so a clear never restarts the run
@@ -1489,13 +1527,18 @@ class GameScene extends Phaser.Scene {
     this.waveHits = 0; this.waveClosed = false;
     if (this.mission && this.mission.state === 'active' && this.mission.def.kind === 'kills' &&
         !this.mission.t0) this.mission.t0 = this.time0;
-    const waves = PATTERNS[LEVELS[this.levelIndex].id] || WAVES;
+    const waves = this.missionWaves || PATTERNS[LEVELS[this.levelIndex].id] || WAVES;
     if (this.waveIndex >= waves.length) { this.startBoss(); return; }
     const w = waves[this.waveIndex];
     const stage = LEVELS[this.levelIndex];
+    const city = this.missionData && this.missionData.city;
     const nm = (stage.waves && stage.waves[this.waveIndex]) || w.name;
-    this.events.emit('hud:wave',
-      this.waveIndex === 0 ? 'الموجة ١ — ' + stage.name : nm, false);
+    // a mission is fought on its own city's street: name that street, not stage one's
+    const label = city
+      ? (this.waveIndex === 0 ? 'الموجة ١ — ' + city.name
+        : 'الموجة ' + arNum(this.waveIndex + 1) + ' — ' + city.name)
+      : (this.waveIndex === 0 ? 'الموجة ١ — ' + stage.name : nm);
+    this.events.emit('hud:wave', label, false);
     const D = diffOf(this);
     w.spawn.forEach(([type, side, at]) => {
       this.time.delayedCall(Math.round(at * D.gap), () => { if (!this.over) this.spawnEnemy(type, side); });
