@@ -51,6 +51,7 @@ class TitleScene extends Phaser.Scene {
       { label: 'الحرب', sub: 'Enter', act: () => this.startGame() },
       { label: 'المهمات', sub: 'خريطة مصر', act: () => this.openMissions() },
       { label: 'الدبابة', act: () => this.openTank() },
+      { label: 'لعب مع صاحبك', sub: 'اتنين', act: () => this.openCoop() },
       { label: 'التحكم', act: () => this.showControls() },
       { label: 'عن اللعبة', act: () => this.showAbout() }
     ];
@@ -378,6 +379,12 @@ class TitleScene extends Phaser.Scene {
     this.sound.play('sfx_buttondown');
     veilOut(this, 260);
     this.time.delayedCall(280, () => this.scene.start('Map'));
+  }
+
+  openCoop() {
+    this.sound.play('sfx_buttondown');
+    veilOut(this, 260);
+    this.time.delayedCall(280, () => this.scene.start('Lobby', { host: true }));
   }
 
   openTank() {

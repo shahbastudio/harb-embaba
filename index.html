@@ -28,6 +28,23 @@
     </div>
   </div>
 
+  <!-- co-op: the room overlay lives outside the canvas so typing works on a phone -->
+  <div id="coopui" class="coopui" hidden>
+    <div class="coopui-head">
+      <span id="coopui-title">الغرفة</span>
+      <span id="coopui-status"></span>
+    </div>
+    <div id="coopui-log"></div>
+    <form id="coopui-form" autocomplete="off">
+      <input id="coopui-input" type="text" maxlength="140" placeholder="اكتب رسالة…" dir="rtl">
+      <button type="submit">ارسل</button>
+    </form>
+  </div>
+  <script type="module">
+    import * as T from './lib/trystero-nostr.mjs';
+    window.Trystero = T;
+    window.dispatchEvent(new Event('trystero-ready'));
+  </script>
   <script src="lib/phaser.min.js"></script>
   <script src="src/egy.js"></script>
   <script src="src/missions.js"></script>
@@ -47,6 +64,8 @@
   <script src="src/scenes/game.js"></script>
   <script src="src/scenes/hud.js"></script>
   <script src="src/scenes/end.js"></script>
+  <script src="src/net.js"></script>
+  <script src="src/scenes/lobby.js"></script>
   <script src="src/main.js"></script>
 </body>
 </html>

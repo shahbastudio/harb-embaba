@@ -18,7 +18,7 @@ const config = {
   physics: { default: 'arcade', arcade: { gravity: { y: 0 }, debug: false } },
   render: { antialias: true, roundPixels: false, powerPreference: 'high-performance' },
   audio: { disableWebAudio: false },
-  scene: [BootScene, PreloadScene, TitleScene, SelectScene, GameScene, HudScene, EndScene, MapScene, BriefScene]
+  scene: [BootScene, PreloadScene, TitleScene, SelectScene, GameScene, HudScene, EndScene, MapScene, BriefScene, LobbyScene]
 };
 
 /* the game must never wait on a font: a stalled woff2 request used to hold the

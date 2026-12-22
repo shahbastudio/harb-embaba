@@ -56,7 +56,12 @@ const DIFF = {
   munira: { hp: 1.80, speed: 1.22, gap: 0.85, fire: 0.80, boss: 150 }
 };
 function diffOf(scene) {
-  return DIFF[LEVELS[scene.levelIndex].id] || DIFF.embaba;
+  const d = DIFF[LEVELS[scene.levelIndex].id] || DIFF.embaba;
+  if (!scene || !scene.coop) return d;
+  // two guns clear a street twice as fast, so co-op pays for it: more health,
+  // less air between spawns, and a heavier boss
+  return { hp: d.hp * 1.35, speed: d.speed * 1.05, gap: d.gap * 0.75,
+           fire: d.fire * 0.85, boss: Math.round(d.boss * 1.4) };
 }
 
 const PATTERNS = {
@@ -142,6 +147,9 @@ class GameScene extends Phaser.Scene {
     this.carryScore = (data && data.score) || 0;
     this.carryKills = (data && data.kills) || 0;
     this.carryTime = (data && data.time) || 0;
+    // co-op: two players, two lanes, one shared mission list. Solo is untouched.
+    this.coop = !!(data && data.coop);
+    this.coopRole = (data && data.role) || 'host';
   }
 
   /* which plate set this run draws: a mission carries its own city's plates,
@@ -228,6 +236,7 @@ class GameScene extends Phaser.Scene {
     this.buildFx();
     this.buildPlayer();
     this.buildGroups();
+    if (this.coop) this.buildCoop();
     this.setupInput();
 
     this.scene.launch('Hud');
@@ -246,9 +255,13 @@ class GameScene extends Phaser.Scene {
 
     // the street bed: the tank engine under everything
     if (!this.sound.mute) {
-      this.engine = this.sound.add('sfx_diesel', { loop: true, volume: 0 });
-      this.engine.play();
-      this.tweens.add({ targets: this.engine, volume: 0.10, duration: 1500 });
+      // the audio arrives behind the menu; a level started before the clip lands
+      // must run silently, not throw out of create()
+      try {
+        this.engine = this.sound.add('sfx_diesel', { loop: true, volume: 0 });
+        this.engine.play();
+        this.tweens.add({ targets: this.engine, volume: 0.10, duration: 1500 });
+      } catch (e) { this.engine = null; }
     }
     const mus = this.game.registry.get('music');
     if (mus) this.tweens.add({ targets: mus, volume: 0.13, duration: 900 });
@@ -556,6 +569,107 @@ class GameScene extends Phaser.Scene {
     this.tankHit.body.moves = false;
   }
 
+  /* ---------------------------------------------------------------- co-op */
+  /* Two lanes: the near band is yours, the far band is your friend's. Nothing
+     crosses between them - the other vehicle is drawn, never simulated - so the
+     two can never bump, block or push each other. */
+  buildCoop() {
+    const W = GAME_W;
+    const LANE = 58;
+    this.laneGap = LANE;
+    const far = DRIVE_Y - LANE;
+
+    // the far lane, drawn as a band of road with its own edge
+    const lg = this.add.graphics().setDepth(6);
+    lg.fillStyle(0x000000, 0.20).fillRect(0, far - 30, W, 52);
+    lg.lineStyle(2, 0xffffff, 0.14);
+    for (let x = -20; x < W + 20; x += 30) lg.lineBetween(x, far + 22, x + 15, far + 22);
+    lg.lineStyle(1.5, 0xffffff, 0.10).lineBetween(0, far - 30, W, far - 30);
+
+    // which lane is whose, in Arabic, next to each vehicle
+    const badge = (x, y, n, col) => {
+      const c = this.add.container(x, y).setDepth(14);
+      const g2 = this.add.graphics();
+      g2.fillStyle(0x000000, 0.45).fillCircle(2, 3, 15);
+      g2.fillStyle(col, 0.95).fillCircle(0, 0, 15);
+      g2.lineStyle(2, 0x0b0f0a, 0.9).strokeCircle(0, 0, 15);
+      c.add(g2);
+      c.add(UI.text(this, 0, 1, arNum(n), { size: 19, color: '#141a10', display: true, originX: 0.5, originY: 0.5 }));
+      return c;
+    };
+    this.myBadge = badge(this.tankX - 74, DRIVE_Y - 96, 1, 0xd6a45a);
+    this.peerBadge = badge(this.tankX - 74, far - 60, 2, 0x8fc9c6);
+
+    // the friend's vehicle: drawn from their own pick, never simulated here
+    const sk = COOP.peerSkin || 'default';
+    const has = sk !== 'default' && this.textures.exists('skin_' + sk);
+    const hullKey = has ? 'skin_' + sk : 'v_tank_hull';
+    const turKey = (has && this.textures.exists('skin_' + sk + '_turret')) ? 'skin_' + sk + '_turret' : 'v_tank_turret';
+    const seat = (window.SKIN_PIVOT && window.SKIN_PIVOT[sk]) || null;
+    const sc = 0.92;
+    this.rHull = this.add.image(this.tankX + 120, far, hullKey).setOrigin(0.5, 1).setDepth(11).setAlpha(0.98);
+    this.rHull.setScale(seat && seat.hullW ? (seat.hullW * sc) / this.rHull.width : (ART / 3) * sc);
+    this.rTurret = this.add.image(this.tankX + 120, far, turKey).setDepth(11).setAlpha(0.98);
+    if (seat) {
+      this.rTurret.setOrigin(seat.px / seat.w, seat.py / seat.h)
+        .setScale((seat.turretScale || ART / 3) * sc)
+        .setPosition(this.tankX + 120 + seat.ax * sc, far + seat.ay * sc);
+      this.rPivot = { x: seat.ax * sc, y: seat.ay * sc };
+    } else {
+      this.rTurret.setOrigin(14 / 64, 15 / 26).setScale((ART / 3) * sc)
+        .setPosition(this.tankX + 120, far - 34 * ART * sc);
+      this.rPivot = { x: 0, y: -34 * ART * sc };
+    }
+    this.rLaneY = far;
+    this.rX = this.tankX + 120;
+    this.rTarget = null;
+
+    CoopUI.show(true);
+    CoopUI.label('شات الشارع');
+    CoopUI.peerCount('٢/٢');
+
+    // the room's traffic, for this scene only
+    COOP.handlers = {};
+    COOP.on('state', (d) => { this.rTarget = d; });
+    COOP.on('chat', (m, from) => {
+      CoopUI.line(from === COOP.selfId ? 'انت' : (COOP.names[from] || 'صاحبك'), m.t);
+    });
+    COOP.on('leave', () => CoopUI.sys('صاحبك خرج من الشارع'));
+    COOP.on('mission', (d) => {
+      if (!d) return;
+      if (d.kind === 'start') return;              // both are already in
+      if (this.coopRole !== 'guest' || !this.mission) return;
+      if (d.got !== undefined) this.mission.got = d.got;
+      if (d.state === 'done') this.mission.state = 'done';
+      this.events.emit('hud:mission:progress', { got: d.got, target: this.mission.def.target });
+      if (d.state === 'done' && this.mission.def.kind === 'kills') this.resolveMission(true);
+    });
+  }
+
+  coopMission(payload) {
+    if (!this.coop || !COOP.send.ms) return;
+    try { COOP.send.ms(payload); } catch (e) {}
+  }
+
+  coopTick(dt) {
+    if (!this.coop || !this.rHull) return;
+    // 12 updates a second is enough for a vehicle that only slides sideways
+    this._stAcc = (this._stAcc || 0) + dt;
+    if (this._stAcc > 0.08) {
+      this._stAcc = 0;
+      if (COOP.send.st) COOP.send.st({ x: Math.round(this.tankX), a: +this.turretAngle.toFixed(3) });
+    }
+    const t = this.rTarget;
+    if (t) {
+      this.rX = lerp(this.rX, t.x, 0.35);
+      this.rHull.x = this.rX;
+      this.rTurret.x = this.rX + this.rPivot.x;
+      this.rTurret.setRotation(t.a || 0);
+    }
+    if (this.myBadge) this.myBadge.x = lerp(this.myBadge.x, this.tankX - 74, 0.35);
+    if (this.peerBadge) this.peerBadge.x = lerp(this.peerBadge.x, this.rX - 74, 0.35);
+  }
+
   buildGroups() {
     this.pBullets = this.physics.add.group();
     this.eBullets = this.physics.add.group();
@@ -698,6 +812,7 @@ class GameScene extends Phaser.Scene {
     }
     if (this.mission && this.mission.state === 'active' && this.mission.def.kind === 'kills' &&
         this.mission.t0 && this.time0 - this.mission.t0 > this.mission.def.time) this.resolveMission(false);
+    if (this.coop) this.coopTick(dt);
     this.updateWorld(dt, this.tankVX);
     this.updatePlayer(dt);
     this.updatePickups();
@@ -1084,9 +1199,10 @@ class GameScene extends Phaser.Scene {
     this.kills++;
     if (this.mission && this.mission.state === 'active' && this.mission.def.kind === 'kills') {
       const only = this.mission.def.only;
-      if (!only || only === e.type) {
+      if ((!only || only === e.type) && !(this.coop && this.coopRole === 'guest')) {
         this.mission.got++;
         this.events.emit('hud:mission:progress', { got: this.mission.got, target: this.mission.def.target });
+        if (this.coop && this.coopRole === 'host') this.coopMission({ got: this.mission.got, state: this.mission.state });
         if (this.mission.got >= this.mission.def.target) this.resolveMission(true);
       }
     }
