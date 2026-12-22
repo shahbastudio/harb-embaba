@@ -53,10 +53,49 @@ const DIFF = {
   warraq: { hp: 1.15, speed: 1.05, gap: 1.00, fire: 0.95, boss: 80 },
   bashtil: { hp: 1.35, speed: 1.10, gap: 0.95, fire: 0.90, boss: 100 },
   attaba: { hp: 1.55, speed: 1.15, gap: 0.90, fire: 0.85, boss: 125 },
-  munira: { hp: 1.80, speed: 1.22, gap: 0.85, fire: 0.80, boss: 150 }
+  munira: { hp: 1.80, speed: 1.22, gap: 0.85, fire: 0.80, boss: 150 },
+
+  /* the mission cities, keyed by the street plate the mission carries. They run
+     the same curve as the free-play stages, in the order the mission map lists
+     them, so a Luxor fight is not fought with Embaba's numbers. */
+  alex:     { hp: 1.00, speed: 1.00, gap: 0.90, fire: 1.00, boss: 60 },
+  portsaid: { hp: 1.15, speed: 1.04, gap: 0.88, fire: 0.96, boss: 75 },
+  cairo:    { hp: 1.30, speed: 1.08, gap: 0.86, fire: 0.92, boss: 90 },
+  giza:     { hp: 1.45, speed: 1.12, gap: 0.84, fire: 0.88, boss: 105 },
+  luxor:    { hp: 1.60, speed: 1.16, gap: 0.82, fire: 0.84, boss: 120 },
+  aswan:    { hp: 1.75, speed: 1.20, gap: 0.80, fire: 0.80, boss: 140 }
 };
 function diffOf(scene) {
-  return DIFF[LEVELS[scene.levelIndex].id] || DIFF.embaba;
+  // a mission carries its city's plate: that city's numbers, not stage one's
+  const mc = scene && scene.missionData && scene.missionData.city;
+  const key = (mc && mc.plate) ? mc.plate : LEVELS[scene.levelIndex].id;
+  const d = DIFF[key] || DIFF.embaba;
+  if (!scene || !scene.coop) return d;
+  // two guns clear a street twice as fast, so co-op pays for it: more health,
+  // less air between spawns, and a heavier boss
+  return { hp: d.hp * 1.35, speed: d.speed * 1.05, gap: d.gap * 0.75,
+           fire: d.fire * 0.85, boss: Math.round(d.boss * 1.4) };
+}
+
+/* The four waves a mission fields. A mission has to put on the street exactly
+   what its line asks the player to kill: a copter mission flies copters, a
+   bomber mission flies bombers, and a wave mission gets real waves to clear.
+   Five aircraft a wave over four waves leaves room for every target in the list
+   (the largest is six) even if a shot or two is missed. */
+const MISSION_MIX = ['jet', 'bomber', 'copter'];
+function missionWaves(data) {
+  const def = (data && data.def) || {};
+  const want = def.kind === 'kills' && def.only ? def.only : null;
+  const out = [];
+  for (let w = 0; w < 4; w++) {
+    const spawn = [];
+    for (let i = 0; i < 5; i++) {
+      const type = want || MISSION_MIX[(w + i) % MISSION_MIX.length];
+      spawn.push([type, i % 2 ? 'left' : 'right', i * 720]);
+    }
+    out.push({ spawn });
+  }
+  return out;
 }
 
 const PATTERNS = {
@@ -136,12 +175,21 @@ class GameScene extends Phaser.Scene {
       const c = this.missionData.city;
       const i = LEVELS.findIndex(l => l.id === (c && c.plate));
       this.levelIndex = i < 0 ? 0 : i;
+      // the mission fields its own waves and its city's numbers, not stage one's
+      this.missionWaves = missionWaves(this.missionData);
+    } else {
+      this.missionWaves = null;
     }
     // one run from stage 1 to the end: the score, the kills and the clock all
     // come across with the player, so a clear never restarts the run
     this.carryScore = (data && data.score) || 0;
     this.carryKills = (data && data.kills) || 0;
     this.carryTime = (data && data.time) || 0;
+    // co-op: two players, two lanes, one shared mission list. Solo is untouched.
+    // co-op can arrive on the level data or through the registry (the room hands
+    // off through the picker, which does not carry the room's flags itself)
+    this.coop = !!(data && data.coop) || !!this.game.registry.get('coopOn');
+    this.coopRole = (data && data.role) || this.game.registry.get('coopRole') || 'host';
   }
 
   /* which plate set this run draws: a mission carries its own city's plates,
@@ -228,6 +276,7 @@ class GameScene extends Phaser.Scene {
     this.buildFx();
     this.buildPlayer();
     this.buildGroups();
+    if (this.coop) this.buildCoop();
     this.setupInput();
 
     this.scene.launch('Hud');
@@ -246,9 +295,13 @@ class GameScene extends Phaser.Scene {
 
     // the street bed: the tank engine under everything
     if (!this.sound.mute) {
-      this.engine = this.sound.add('sfx_diesel', { loop: true, volume: 0 });
-      this.engine.play();
-      this.tweens.add({ targets: this.engine, volume: 0.10, duration: 1500 });
+      // the audio arrives behind the menu; a level started before the clip lands
+      // must run silently, not throw out of create()
+      try {
+        this.engine = this.sound.add('sfx_diesel', { loop: true, volume: 0 });
+        this.engine.play();
+        this.tweens.add({ targets: this.engine, volume: 0.10, duration: 1500 });
+      } catch (e) { this.engine = null; }
     }
     const mus = this.game.registry.get('music');
     if (mus) this.tweens.add({ targets: mus, volume: 0.13, duration: 900 });
@@ -339,10 +392,10 @@ class GameScene extends Phaser.Scene {
     this.signLamp = this.add.circle(rand(200, 900), 500, 26, 0xffd08a, 0.10).setDepth(8);
     this.tweens.add({ targets: this.signLamp, alpha: { from: 0.04, to: 0.18 },
       duration: 90, yoyo: true, repeat: -1, repeatDelay: 0 });
-    this.time.addEvent({ delay: 3400, loop: true, callback: () => {
+    this.time.addEvent(3400, () => {
       this.tweens.killTweensOf(this.signLamp);
       this.tweens.add({ targets: this.signLamp, alpha: 0.02, duration: 120, yoyo: true, repeat: 5 });
-    } });
+    }, null, -1);
 
     this.scroll = 0;
     this.groundSpeed = 120;
@@ -556,6 +609,133 @@ class GameScene extends Phaser.Scene {
     this.tankHit.body.moves = false;
   }
 
+  /* ---------------------------------------------------------------- co-op */
+  /* Two lanes: the near band is yours, the far band is your friend's. Nothing
+     crosses between them - the other vehicle is drawn, never simulated - so the
+     two can never bump, block or push each other. */
+  buildCoop() {
+    const W = GAME_W;
+    const LANE = 78;
+    this.laneGap = LANE;
+    const far = DRIVE_Y - LANE;
+
+    // the far lane, drawn as a band of road with its own edge
+    const lg = this.add.graphics().setDepth(6);
+    lg.fillStyle(0x000000, 0.20).fillRect(0, far - 30, W, 52);
+    lg.lineStyle(2, 0xffffff, 0.20);
+    for (let x = -20; x < W + 20; x += 30) lg.lineBetween(x, far + 26, x + 15, far + 26);
+    lg.lineStyle(1.5, 0xffffff, 0.12).lineBetween(0, far - 34, W, far - 34);
+    // a soft dark seam between the lanes, so the two bands never read as one
+    lg.fillStyle(0x000000, 0.14).fillRect(0, far + 30, W, 10);
+
+    // which lane is whose, in Arabic, next to each vehicle
+    const badge = (x, y, n, col) => {
+      const c = this.add.container(x, y).setDepth(14);
+      const g2 = this.add.graphics();
+      g2.fillStyle(0x000000, 0.45).fillCircle(2, 3, 15);
+      g2.fillStyle(col, 0.95).fillCircle(0, 0, 15);
+      g2.lineStyle(2, 0x0b0f0a, 0.9).strokeCircle(0, 0, 15);
+      c.add(g2);
+      c.add(UI.text(this, 0, 1, arNum(n), { size: 19, color: '#141a10', display: true, originX: 0.5, originY: 0.5 }));
+      return c;
+    };
+    // the number sits on the lane it names: mine on the near band, theirs on the far
+    this.myBadge = badge(this.tankX - 74, DRIVE_Y - 74, 1, 0xd6a45a);
+    this.peerBadge = badge(this.tankX - 74, far - 52, 2, 0x8fc9c6);
+
+    // the friend's vehicle: drawn from their own pick, never simulated here
+    const sk = COOP.peerSkin || (COOP.skins && COOP.skins[Object.keys(COOP.skins)[0]]) || 'default';
+    const has = sk !== 'default' && this.textures.exists('skin_' + sk);
+    const hullKey = has ? 'skin_' + sk : 'v_tank_hull';
+    const turKey = (has && this.textures.exists('skin_' + sk + '_turret')) ? 'skin_' + sk + '_turret' : 'v_tank_turret';
+    const seat = (window.SKIN_PIVOT && window.SKIN_PIVOT[sk]) || null;
+    const sc = 0.86;          // the friend's vehicle sits a lane back and reads smaller
+    this.rHull = this.add.image(this.tankX + 120, far, hullKey).setOrigin(0.5, 1).setDepth(11).setAlpha(0.88);
+    this.rHull.setScale(seat && seat.hullW ? (seat.hullW * sc) / this.rHull.width : (ART / 3) * sc);
+    this.rTurret = this.add.image(this.tankX + 120, far, turKey).setDepth(11).setAlpha(0.88);
+    if (seat) {
+      this.rTurret.setOrigin(seat.px / seat.w, seat.py / seat.h)
+        .setScale((seat.turretScale || ART / 3) * sc)
+        .setPosition(this.tankX + 120 + seat.ax * sc, far + seat.ay * sc);
+      this.rPivot = { x: seat.ax * sc, y: seat.ay * sc };
+    } else {
+      this.rTurret.setOrigin(14 / 64, 15 / 26).setScale((ART / 3) * sc)
+        .setPosition(this.tankX + 120, far - 34 * ART * sc);
+      this.rPivot = { x: 0, y: -34 * ART * sc };
+    }
+    this.rLaneY = far;
+    this.rX = this.tankX + 120;
+    this.rTarget = null;
+
+    CoopUI.show(true);
+    CoopUI.strip(true);            // docked to the bottom edge, clear of both lanes
+    CoopUI.label('شات الشارع');
+    CoopUI.peerCount('٢/٢');
+
+    // the room's traffic, for this scene only
+    COOP.handlers = {};
+    COOP.on('state', (d) => { this.rTarget = d; });
+    COOP.on('chat', (m, from) => {
+      CoopUI.line(from === COOP.selfId ? 'انت' : (COOP.names[from] || 'صاحبك'), m.t);
+    });
+    COOP.on('leave', () => CoopUI.sys('صاحبك خرج من الشارع'));
+    COOP.on('mission', (d) => {
+      if (!d) return;
+      if (d.kind === 'start') return;              // both are already in
+      if (d.kind === 'mission') {                  // the host picked one: follow
+        const city = MISSION_CITIES.find((c) => c.id === d.city);
+        if (city && city.missions[d.index]) {
+          window.__lastMission = { def: city.missions[d.index], city, index: d.index,
+            flat: missionIndex(city, d.index) };
+          this.scene.start('Brief', { mission: window.__lastMission });
+        }
+        return;
+      }
+      if (this.coopRole !== 'guest' || !this.mission) return;
+      if (d.got !== undefined) this.mission.got = d.got;
+      if (d.state === 'done' || d.state === 'failed') {
+        this.mission.state = d.state;
+        this.events.emit('hud:mission:done', { ok: d.state === 'done', reward: this.mission.def.reward,
+          title: this.mission.def.title });
+        if (this.missionData) {
+          this.over = true; this.firing = false;
+          const flat = this.missionData.flat;
+          this.time.delayedCall(900, () => {
+            this.scene.stop('Hud');
+            this.scene.start('End', { missionResult: true, ok: d.state === 'done',
+              def: this.mission.def, flat, score: this.score });
+          });
+        }
+        return;
+      }
+      this.events.emit('hud:mission:progress', { got: d.got, target: this.mission.def.target });
+    });
+  }
+
+  coopMission(payload) {
+    if (!this.coop || !COOP.send.ms) return;
+    try { COOP.send.ms(payload); } catch (e) {}
+  }
+
+  coopTick(dt) {
+    if (!this.coop || !this.rHull) return;
+    // 12 updates a second is enough for a vehicle that only slides sideways
+    this._stAcc = (this._stAcc || 0) + dt;
+    if (this._stAcc > 0.08) {
+      this._stAcc = 0;
+      if (COOP.send.st) { COOP.stats.sent++; COOP.send.st({ x: Math.round(this.tankX), a: +this.turretAngle.toFixed(3) }); }
+    }
+    const t = this.rTarget;
+    if (t) {
+      this.rX = lerp(this.rX, t.x, 0.35);
+      this.rHull.x = this.rX;
+      this.rTurret.x = this.rX + this.rPivot.x;
+      this.rTurret.setRotation(t.a || 0);
+    }
+    if (this.myBadge) this.myBadge.x = lerp(this.myBadge.x, this.tankX - 74, 0.35);
+    if (this.peerBadge) this.peerBadge.x = lerp(this.peerBadge.x, this.rX - 74, 0.35);
+  }
+
   buildGroups() {
     this.pBullets = this.physics.add.group();
     this.eBullets = this.physics.add.group();
@@ -698,6 +878,7 @@ class GameScene extends Phaser.Scene {
     }
     if (this.mission && this.mission.state === 'active' && this.mission.def.kind === 'kills' &&
         this.mission.t0 && this.time0 - this.mission.t0 > this.mission.def.time) this.resolveMission(false);
+    if (this.coop) this.coopTick(dt);
     this.updateWorld(dt, this.tankVX);
     this.updatePlayer(dt);
     this.updatePickups();
@@ -1084,9 +1265,10 @@ class GameScene extends Phaser.Scene {
     this.kills++;
     if (this.mission && this.mission.state === 'active' && this.mission.def.kind === 'kills') {
       const only = this.mission.def.only;
-      if (!only || only === e.type) {
+      if ((!only || only === e.type) && !(this.coop && this.coopRole === 'guest')) {
         this.mission.got++;
         this.events.emit('hud:mission:progress', { got: this.mission.got, target: this.mission.def.target });
+        if (this.coop && this.coopRole === 'host') this.coopMission({ got: this.mission.got, state: this.mission.state });
         if (this.mission.got >= this.mission.def.target) this.resolveMission(true);
       }
     }
@@ -1345,13 +1527,18 @@ class GameScene extends Phaser.Scene {
     this.waveHits = 0; this.waveClosed = false;
     if (this.mission && this.mission.state === 'active' && this.mission.def.kind === 'kills' &&
         !this.mission.t0) this.mission.t0 = this.time0;
-    const waves = PATTERNS[LEVELS[this.levelIndex].id] || WAVES;
+    const waves = this.missionWaves || PATTERNS[LEVELS[this.levelIndex].id] || WAVES;
     if (this.waveIndex >= waves.length) { this.startBoss(); return; }
     const w = waves[this.waveIndex];
     const stage = LEVELS[this.levelIndex];
+    const city = this.missionData && this.missionData.city;
     const nm = (stage.waves && stage.waves[this.waveIndex]) || w.name;
-    this.events.emit('hud:wave',
-      this.waveIndex === 0 ? 'الموجة ١ — ' + stage.name : nm, false);
+    // a mission is fought on its own city's street: name that street, not stage one's
+    const label = city
+      ? (this.waveIndex === 0 ? 'الموجة ١ — ' + city.name
+        : 'الموجة ' + arNum(this.waveIndex + 1) + ' — ' + city.name)
+      : (this.waveIndex === 0 ? 'الموجة ١ — ' + stage.name : nm);
+    this.events.emit('hud:wave', label, false);
     const D = diffOf(this);
     w.spawn.forEach(([type, side, at]) => {
       this.time.delayedCall(Math.round(at * D.gap), () => { if (!this.over) this.spawnEnemy(type, side); });
@@ -1621,6 +1808,10 @@ class GameScene extends Phaser.Scene {
       this.sound.play('sfx_shielddown', { volume: 0.25 });
     }
     this.events.emit('hud:mission:done', { ok, reward: m.def.reward, title: m.def.title });
+    // the friend's run ends with yours: the host owns the result, so it is sent
+    if (this.coop && this.coopRole === 'host') {
+      this.coopMission({ got: m.got, state: ok ? 'done' : 'failed' });
+    }
     if (this.missionData) {
       this.over = true; this.firing = false;
       const flat = this.missionData.flat;
