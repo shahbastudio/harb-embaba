@@ -230,11 +230,20 @@ class Juice {
     cam.shake(duration || 180, intensity || 0.006, false);
   }
 
+  /* the punch is a fraction of the camera's own zoom, never an absolute one.
+     A phone renders at RS 0.72, and tweening zoom to a flat 1.004 snapped the
+     camera to a different framing on every shot - held fire turned that into a
+     continuous shudder across the whole street. */
   punch(zoom, duration) {
     const cam = this.scene.cameras.main;
+    const base = (typeof RS !== 'undefined' && RS > 0) ? RS : 1;
+    const k = zoom || 1.012;
+    this.scene.tweens.killTweensOf(cam);
+    cam.setZoom(base);
     this.scene.tweens.add({
-      targets: cam, zoom: zoom || 1.012, duration: (duration || 90) * 0.35,
-      yoyo: true, ease: 'Quad.easeOut'
+      targets: cam, zoom: base * k, duration: (duration || 90) * 0.35,
+      yoyo: true, ease: 'Quad.easeOut',
+      onComplete: () => cam.setZoom(base)
     });
   }
 

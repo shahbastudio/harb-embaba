@@ -221,7 +221,12 @@ const CoopUI = {
         e.preventDefault();
         const min = !this.el.classList.contains('min');
         this.el.classList.toggle('min', min);
+        this.el.classList.remove('presence');
         this.toggle.setAttribute('aria-expanded', String(!min));
+        // opening the chat with no room open: say why it is empty, once
+        if (!min && !(COOP.roomOrder || []).length) {
+          this.line('', 'مفيش غرفة مفتوحة — اعمل غرفة من «لعب مع صاحبك»', 'sys');
+        }
         if (!min && this.input) setTimeout(() => this.input.focus(), 30);
       });
     }
@@ -233,7 +238,18 @@ const CoopUI = {
       COOP.chat(v);
     });
   },
-  show(on) { this.mount(); if (this.el) this.el.hidden = !on; if (on) this.renderRooms(); },
+  show(on) {
+    this.mount();
+    if (!this.el) return;
+    this.el.hidden = !on;
+    if (on) {
+      // the chip collapses to a button outside a room; inside one the chat is
+      // open, which is what he expects to see when he gets into the street
+      this.el.classList.remove('min', 'presence');
+      if (this.toggle) { this.toggle.textContent = 'الشات'; this.toggle.setAttribute('aria-expanded', 'true'); }
+      this.renderRooms();
+    }
+  },
 
   /* outside the room the chip still has to exist: a player can be in up to three
      rooms and needs to see them from the menu and the map, not only in a street */
@@ -241,11 +257,10 @@ const CoopUI = {
     this.mount();
     if (!this.el) return;
     const n = (typeof COOP !== 'undefined' && COOP.roomOrder) ? COOP.roomOrder.length : 0;
-    if (!n) { this.el.hidden = true; this.el.classList.remove('min', 'presence'); return; }
     this.el.hidden = false;
     this.el.classList.add('min', 'presence');
     const t = this.toggle;
-    if (t) t.textContent = 'الغرف ' + arNum(String(n));
+    if (t) t.textContent = n ? ('الغرف ' + arNum(String(n))) : 'الشات';
   },
 
   /* the list of rooms this player is in. One room is not a list, so it stays

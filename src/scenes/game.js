@@ -654,8 +654,15 @@ class GameScene extends Phaser.Scene {
     // the friend's vehicle: drawn from their own pick, never simulated here
     const sk = COOP.peerSkin || (COOP.skins && COOP.skins[Object.keys(COOP.skins)[0]]) || 'default';
     const has = sk !== 'default' && this.textures.exists('skin_' + sk);
-    const hullKey = has ? 'skin_' + sk : 'v_tank_hull';
-    const turKey = (has && this.textures.exists('skin_' + sk + '_turret')) ? 'skin_' + sk + '_turret' : 'v_tank_turret';
+    // the friend's tank must be the same art mine is. The fallback here used to be
+    // the vector tank, so a friend on the default pick - or one whose skin sheet
+    // this client had not loaded yet - showed up as a tank drawn in code.
+    const SPK = window.SPRITEPACK;
+    const artHull = SPK && SPK.active ? SPK.hull : 'v_tank_hull';
+    const artTur = SPK && SPK.active ? SPK.turret : 'v_tank_turret';
+    const hullKey = has ? 'skin_' + sk : artHull;
+    const turKey = has ? ((this.textures.exists('skin_' + sk + '_turret')) ? 'skin_' + sk + '_turret' : artTur) : artTur;
+    if (sk !== 'default' && !has) this._wantSkin(sk);
     const seat = (window.SKIN_PIVOT && window.SKIN_PIVOT[sk]) || null;
     const sc = 0.86;          // the friend's vehicle sits a lane back and reads smaller
     this.rHull = this.add.image(this.tankX + 120, far, hullKey).setOrigin(0.5, 1).setDepth(11).setAlpha(0.88);
@@ -775,6 +782,24 @@ class GameScene extends Phaser.Scene {
   }
 
   /* the friend changed vehicle: swap the hull and turret in place */
+  /* the friend's sheet is only in this client's cache if this client happened to
+     load it; ask for it by name and put it on when it lands */
+  _wantSkin(sk) {
+    const key = 'skin_' + sk;
+    if (!sk || sk === 'default' || this.textures.exists(key)) return;
+    this._skinReqs = this._skinReqs || {};
+    if (this._skinReqs[sk]) return;
+    this._skinReqs[sk] = true;
+    try {
+      this.load.image(key, 'assets/skins/' + sk + '.webp');
+      this.load.once('filecomplete-image-' + key, () => {
+        this._skinReqs[sk] = false;
+        this.applyPeerSkin(sk);
+      });
+      this.load.start();
+    } catch (e) { this._skinReqs[sk] = false; }
+  }
+
   applyPeerSkin(sk) {
     if (!sk || sk === this._peerSkin || !this.rHull) return;
     const has = sk !== 'default' && this.textures.exists('skin_' + sk);
@@ -783,15 +808,19 @@ class GameScene extends Phaser.Scene {
       // moment it lands, instead of leaving the friend in the default tank for
       // the whole street
       this._pendingPeerSkin = sk;
+      this._wantSkin(sk);
       return;
     }
     this._pendingPeerSkin = null;
     const seat = (window.SKIN_PIVOT && window.SKIN_PIVOT[sk]) || null;
     const sc = 0.86;
     this._peerSkin = sk;
-    this.rHull.setTexture(has ? 'skin_' + sk : 'v_tank_hull');
+    const SPK2 = window.SPRITEPACK;
+    const artHull2 = SPK2 && SPK2.active ? SPK2.hull : 'v_tank_hull';
+    const artTur2 = SPK2 && SPK2.active ? SPK2.turret : 'v_tank_turret';
+    this.rHull.setTexture(has ? 'skin_' + sk : artHull2);
     this.rHull.setScale(seat && seat.hullW ? (seat.hullW * sc) / this.rHull.width : (ART / 3) * sc);
-    const turKey = (has && this.textures.exists('skin_' + sk + '_turret')) ? 'skin_' + sk + '_turret' : 'v_tank_turret';
+    const turKey = has ? ((this.textures.exists('skin_' + sk + '_turret')) ? 'skin_' + sk + '_turret' : artTur2) : artTur2;
     this.rTurret.setTexture(turKey);
     if (seat) {
       this.rTurret.setOrigin(seat.px / seat.w, seat.py / seat.h)
@@ -1588,8 +1617,11 @@ class GameScene extends Phaser.Scene {
     this.juice.flash(0xffffff, 0.9, 420);
     this.juice.shake(0.02, 600);
     this.sound.play('sfx_nukeblast', { volume: 0.6 });
-    this.cameras.main.zoomTo(1.06, 260, 'Quad.easeOut', true, (cam, p) => {
-      if (p === 1) cam.zoomTo(1, 420, 'Quad.easeIn');
+    // the nuke punch is relative to the render scale too: zooming to a flat 1
+    // left a phone at 0.72 zoomed in for the rest of the run
+    const rs = (typeof RS !== 'undefined' && RS > 0) ? RS : 1;
+    this.cameras.main.zoomTo(rs * 1.06, 260, 'Quad.easeOut', true, (cam, p) => {
+      if (p === 1) cam.zoomTo(rs, 420, 'Quad.easeIn');
     });
     const x = this.tankX, y = DRIVE_Y - 90;
     const ring = this.add.circle(x, y, 20, 0xffe0b0, 0.9).setDepth(25).setBlendMode(Phaser.BlendModes.ADD);

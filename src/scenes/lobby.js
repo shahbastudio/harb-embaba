@@ -65,8 +65,13 @@ class LobbyScene extends Phaser.Scene {
     // empty. Right-aligned on the code line it ran leftwards straight across the
     // صاحبك seat, which is what the phone still showed.
     const linkMax = 360;
-    UI.text(this, px + 26, py + 268, 'ابعت اللينك ده لصاحبك', { size: 16, color: '#cdbb9b', originX: 0, originY: 0, depth: 6 });
-    this.linkText = UI.text(this, px + 26, py + 292, coopLink(this.code), {
+    UI.text(this, px + 26, py + 264, 'ابعت اللينك ده لصاحبك', { size: 16, color: '#cdbb9b', originX: 0, originY: 0, depth: 6 });
+    // the link gets its own plate: the join control used to sit on this line and
+    // covered it, and a bare green line over a busy street plate was hard to read
+    const linkPlate = this.add.graphics().setDepth(5);
+    linkPlate.fillStyle(0x0b110d, 0.92).fillRect(px + 18, py + 288, linkMax + 22, 28);
+    linkPlate.lineStyle(1, 0x4a5433, 0.9).strokeRect(px + 18, py + 288, linkMax + 22, 28);
+    this.linkText = UI.text(this, px + 26, py + 296, coopLink(this.code), {
       size: 15, color: '#9fd3b8', originX: 0, originY: 0, depth: 6
     });
     if (this.linkText.width > linkMax) this.linkText.setScale(linkMax / this.linkText.width);
@@ -117,7 +122,9 @@ class LobbyScene extends Phaser.Scene {
     if (!(typeof isPhoneLike === 'function' && isPhoneLike())) SC.fullscreenBtn(this, W - 44, 44);
 
     // join by code: the same five characters the room shows, typed by hand
-    const joinBtn = SC.btn(this, { x: px + 26 + 105, y: py + ph - 128, w: 210, h: 42,
+    // the join control sits on the bottom row, between انسخ اللينك and ابدأ الحرب:
+    // where it was, it covered the link it is supposed to help with
+    const joinBtn = SC.btn(this, { x: px + 320, y: py + ph - 52, w: 174, h: 52,
       label: 'عندك كود؟ ادخل', fill: 0x39442a, line: 0xd9bb85,
       onClick: () => this.askCode() }).setDepth(7);
     this.joinBtn = joinBtn;
