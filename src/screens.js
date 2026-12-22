@@ -696,8 +696,11 @@ SC.lose = function (scene, d) {
   const retry = () => scene.scene.start('Game', {
     level: d.level || 0, score: d.score || 0, kills: d.kills || 0, time: d.time || 0
   });
-  box.add(SC.btn(scene, { x: cx, y: cy + ch / 2 + 58, w: 300, h: 60, label: 'جرب تاني',
+  box.add(SC.btn(scene, { x: cx + 140, y: cy + ch / 2 + 58, w: 260, h: 58, label: 'جرب تاني',
     primary: true, onClick: retry }));
+  // a run that ends has to have a door back to the menu, not only a retry
+  box.add(SC.btn(scene, { x: cx - 170, y: cy + ch / 2 + 58, w: 230, h: 54, label: 'الرئيسية',
+    onClick: () => scene.scene.start('Title') }));
 
   card.setScale(1.06).setAlpha(0);
   scene.tweens.add({ targets: card, scale: 1, alpha: 1, duration: 300, ease: 'Cubic.easeOut' });
@@ -903,6 +906,8 @@ SC.missionResult = function (scene, d) {
       onClick: () => scene.scene.start('Game', { mission: d.retry }) }));
     card.add(SC.btn(scene, { x: -206, y: ch / 2 - 54, w: 190, h: 54, label: 'الخريطة',
       onClick: () => scene.scene.start('Map') }));
+    card.add(SC.btn(scene, { x: 0, y: ch / 2 + 18, w: 220, h: 46, label: 'الرئيسية',
+      onClick: () => scene.scene.start('Title') }));
   } else {
     const again = SC.btn(scene, { x: -130, y: ch / 2 - 54, w: 210, h: 58, label: 'تاني',
       onClick: () => scene.scene.start('Game', { mission: d.retry }) });
@@ -910,6 +915,8 @@ SC.missionResult = function (scene, d) {
       label: ok ? 'كمّل' : 'الخريطة', primary: true,
       onClick: () => scene.scene.start('Map') });
     card.add([again, back]);
+    card.add(SC.btn(scene, { x: 0, y: ch / 2 + 18, w: 220, h: 46, label: 'الرئيسية',
+      onClick: () => scene.scene.start('Title') }));
   }
   box.add(card);
 

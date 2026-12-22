@@ -215,6 +215,17 @@ function khayamiyaTile(scene, key, c1, c2, c3) {
   return key;
 }
 
+/* A phone's camera never moves. Shake, punch and zoom are all off there: the
+   street is rock steady while he fires, and an impact still reads through the
+   flash, the particles and the enemy coming apart. This is a switch, not a
+   tuning knob - he has reported the shaking three times. */
+function camFxOff() {
+  try {
+    if (typeof RS !== 'undefined' && RS > 0 && RS < 0.95) return true;
+    return (typeof isPhoneLike === 'function') && isPhoneLike();
+  } catch (e) { return false; }
+}
+
 /* --------------------------------------------------------------------------
    juice
    -------------------------------------------------------------------------- */
@@ -226,6 +237,7 @@ class Juice {
   }
 
   shake(intensity, duration) {
+    if (camFxOff()) return;
     const cam = this.scene.cameras.main;
     cam.shake(duration || 180, intensity || 0.006, false);
   }
@@ -235,6 +247,7 @@ class Juice {
      camera to a different framing on every shot - held fire turned that into a
      continuous shudder across the whole street. */
   punch(zoom, duration) {
+    if (camFxOff()) return;
     const cam = this.scene.cameras.main;
     const base = (typeof RS !== 'undefined' && RS > 0) ? RS : 1;
     const k = zoom || 1.012;

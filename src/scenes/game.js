@@ -703,7 +703,7 @@ class GameScene extends Phaser.Scene {
     this._netEnemy = {};
     COOP.on('event', (d) => {
       if (!d || !this.coop) return;
-      if (d.k === 'shot') { if (this.coopRole === 'host') this.peerShot(d); return; }
+      if (d.k === 'shot') { this.peerShotFx(d); if (this.coopRole === 'host') this.peerShot(d); return; }
       if (d.k === 'dmg') { if (this.coopRole === 'guest') this.applyNetDamage(d); return; }
       if (d.k === 'snap') { if (this.coopRole === 'guest') this.applySnap(d); return; }
     });
@@ -921,6 +921,41 @@ class GameScene extends Phaser.Scene {
     this.enemies.children.each((e) => {
       if (!e || !e.active || e.dead) return;
       if (e.uid && !seen[e.uid] && e.tx !== undefined) this.removeEnemy(e);
+    });
+  }
+
+  /* the friend's shot, drawn on this screen: the muzzle flash at their barrel and
+     a shell crossing the street from where they fired, so a person shooting is
+     visible from the other lane */
+  peerShotFx(d) {
+    if (!d || this.over) return;
+    // draw it at the friend's barrel as this screen shows their tank, not at the
+    // shooter's own coordinates: the two lanes are drawn differently on each side,
+    // and the flash landed a lane away from the tank it belonged to
+    const a = d.a || 0;
+    const lane = (this.rLaneY !== undefined) ? this.rLaneY : (DRIVE_Y - (this.laneGap || 40));
+    const bx = (this.rX !== undefined) ? this.rX : GAME_W / 2;
+    const r = 62;
+    const x = bx + Math.cos(a) * r;
+    const y = lane - 40 + Math.sin(a) * r;
+    if (this.textures.exists('muzzle')) {
+      const fl = this.add.image(x, y, 'muzzle', 0).setOrigin(0.5, 0.5)
+        .setRotation(a).setDepth(17).setBlendMode(Phaser.BlendModes.ADD)
+        .setScale(ART * 0.8).setAlpha(0.95);
+      this.tweens.add({ targets: fl, alpha: 0, duration: 110, onComplete: () => fl.destroy() });
+    }
+    const EPS = window.ENEMYPACK;
+    const key = (EPS && EPS.active && this.textures.exists(EPS.shell)) ? EPS.shell
+      : (this.textures.exists('shell') ? 'shell' : null);
+    if (!key) return;
+    const sh = this.add.image(x, y, key).setOrigin(0.5, 0.5).setRotation(a)
+      .setDepth(17).setScale(1.1);
+    if (!(EPS && EPS.active)) sh.setBlendMode(Phaser.BlendModes.ADD);
+    const dist = 900, dur = 320;
+    this.tweens.add({
+      targets: sh,
+      x: x + Math.cos(a) * dist, y: y + Math.sin(a) * dist,
+      duration: dur, ease: 'Linear', onComplete: () => sh.destroy()
     });
   }
 
@@ -1379,7 +1414,9 @@ class GameScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.muzzle);
     this.tweens.add({ targets: this.muzzle, alpha: 0, duration: 90, onComplete: () => this.muzzle.setVisible(false) });
     this.recoil = 9;
-    if (this.coop && this.coopRole === 'guest' && COOP.send.ev) {
+    // both sides tell the room they fired: the friend has to SEE the shot, not just
+    // feel its damage
+    if (this.coop && COOP.send.ev) {
       try { COOP.send.ev({ k: 'shot', x: m.x, y: m.y, a: this.turretAngle, d: shot.damage || 1 }); } catch (e) {}
     }
     // on a phone the shake and the zoom punch redraw the whole street with a new
@@ -1869,9 +1906,11 @@ class GameScene extends Phaser.Scene {
     // the nuke punch is relative to the render scale too: zooming to a flat 1
     // left a phone at 0.72 zoomed in for the rest of the run
     const rs = (typeof RS !== 'undefined' && RS > 0) ? RS : 1;
-    this.cameras.main.zoomTo(rs * 1.06, 260, 'Quad.easeOut', true, (cam, p) => {
-      if (p === 1) cam.zoomTo(rs, 420, 'Quad.easeIn');
-    });
+    if (!camFxOff()) {
+      this.cameras.main.zoomTo(rs * 1.06, 260, 'Quad.easeOut', true, (cam, p) => {
+        if (p === 1) cam.zoomTo(rs, 420, 'Quad.easeIn');
+      });
+    }
     const x = this.tankX, y = DRIVE_Y - 90;
     const ring = this.add.circle(x, y, 20, 0xffe0b0, 0.9).setDepth(25).setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({
@@ -1985,7 +2024,7 @@ class GameScene extends Phaser.Scene {
     }
     this.events.emit('hud:bossbanner');
     this.voice('danger');
-    this.cameras.main.shake(700, 0.004);
+    if (!camFxOff()) this.cameras.main.shake(700, 0.004);
 
     const bx = GAME_W + 380;
     this.boss = this.add.container(bx, 258).setDepth(11);
@@ -2178,7 +2217,7 @@ class GameScene extends Phaser.Scene {
     this.bossKilled = true;
     this.juice.slowMo(0.22, 1500, 900);
     this.juice.flash(0xffffff, 0.8, 500);
-    this.cameras.main.shake(1200, 0.012);
+    if (!camFxOff()) this.cameras.main.shake(1200, 0.012);
     this.sound.play('sfx_bosscopter', { volume: 0.5 });
     this.events.emit('hud:boss', 0, 0, this.bossMaxHP);
 
