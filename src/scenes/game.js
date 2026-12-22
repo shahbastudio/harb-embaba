@@ -577,16 +577,18 @@ class GameScene extends Phaser.Scene {
      two can never bump, block or push each other. */
   buildCoop() {
     const W = GAME_W;
-    const LANE = 58;
+    const LANE = 78;
     this.laneGap = LANE;
     const far = DRIVE_Y - LANE;
 
     // the far lane, drawn as a band of road with its own edge
     const lg = this.add.graphics().setDepth(6);
     lg.fillStyle(0x000000, 0.20).fillRect(0, far - 30, W, 52);
-    lg.lineStyle(2, 0xffffff, 0.14);
-    for (let x = -20; x < W + 20; x += 30) lg.lineBetween(x, far + 22, x + 15, far + 22);
-    lg.lineStyle(1.5, 0xffffff, 0.10).lineBetween(0, far - 30, W, far - 30);
+    lg.lineStyle(2, 0xffffff, 0.20);
+    for (let x = -20; x < W + 20; x += 30) lg.lineBetween(x, far + 26, x + 15, far + 26);
+    lg.lineStyle(1.5, 0xffffff, 0.12).lineBetween(0, far - 34, W, far - 34);
+    // a soft dark seam between the lanes, so the two bands never read as one
+    lg.fillStyle(0x000000, 0.14).fillRect(0, far + 30, W, 10);
 
     // which lane is whose, in Arabic, next to each vehicle
     const badge = (x, y, n, col) => {
@@ -609,10 +611,10 @@ class GameScene extends Phaser.Scene {
     const hullKey = has ? 'skin_' + sk : 'v_tank_hull';
     const turKey = (has && this.textures.exists('skin_' + sk + '_turret')) ? 'skin_' + sk + '_turret' : 'v_tank_turret';
     const seat = (window.SKIN_PIVOT && window.SKIN_PIVOT[sk]) || null;
-    const sc = 0.92;
-    this.rHull = this.add.image(this.tankX + 120, far, hullKey).setOrigin(0.5, 1).setDepth(11).setAlpha(0.98);
+    const sc = 0.86;          // the friend's vehicle sits a lane back and reads smaller
+    this.rHull = this.add.image(this.tankX + 120, far, hullKey).setOrigin(0.5, 1).setDepth(11).setAlpha(0.88);
     this.rHull.setScale(seat && seat.hullW ? (seat.hullW * sc) / this.rHull.width : (ART / 3) * sc);
-    this.rTurret = this.add.image(this.tankX + 120, far, turKey).setDepth(11).setAlpha(0.98);
+    this.rTurret = this.add.image(this.tankX + 120, far, turKey).setDepth(11).setAlpha(0.88);
     if (seat) {
       this.rTurret.setOrigin(seat.px / seat.w, seat.py / seat.h)
         .setScale((seat.turretScale || ART / 3) * sc)
@@ -642,6 +644,15 @@ class GameScene extends Phaser.Scene {
     COOP.on('mission', (d) => {
       if (!d) return;
       if (d.kind === 'start') return;              // both are already in
+      if (d.kind === 'mission') {                  // the host picked one: follow
+        const city = MISSION_CITIES.find((c) => c.id === d.city);
+        if (city && city.missions[d.index]) {
+          window.__lastMission = { def: city.missions[d.index], city, index: d.index,
+            flat: missionIndex(city, d.index) };
+          this.scene.start('Brief', { mission: window.__lastMission });
+        }
+        return;
+      }
       if (this.coopRole !== 'guest' || !this.mission) return;
       if (d.got !== undefined) this.mission.got = d.got;
       if (d.state === 'done') this.mission.state = 'done';

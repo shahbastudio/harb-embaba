@@ -95,6 +95,10 @@ class LobbyScene extends Phaser.Scene {
     this.startBtn = SC.btn(this, { x: px + pw - 160, y: py + ph - 52, w: 260, h: 58, label: 'ابدأ الحرب',
       primary: true, onClick: () => this.start() });
     this.startBtn.setAlpha(0.5);
+    // two ways in: a free street, or the mission map together
+    this.missionsBtn = SC.btn(this, { x: px + pw - 160, y: py + ph - 116, w: 260, h: 48, label: 'المهمات مع بعض',
+      fill: 0x39442a, line: 0xd9bb85, onClick: () => this.toMissions() });
+    this.missionsBtn.setAlpha(0.5);
     SC.btn(this, { x: 130, y: H - 60, w: 200, h: 52, label: 'رجوع', fill: 0x39442a, line: 0xd9bb85,
       onClick: () => this.back() });
 
@@ -123,6 +127,7 @@ class LobbyScene extends Phaser.Scene {
       this.seats[1].g.fillStyle(0x1b2a1d, 1).fillRect(this.seats[1].cx, this.seats[1].cy, 190, 104);
       this.seats[1].g.lineStyle(2, 0x8fe08a, 1).strokeRect(this.seats[1].cx, this.seats[1].cy, 190, 104);
       this.startBtn.setAlpha(1);
+      if (this.missionsBtn) this.missionsBtn.setAlpha(1);
       CoopUI.peerCount('٢/٢');
       CoopUI.sys(n + ' دخل الغرفة');
     });
@@ -146,7 +151,19 @@ class LobbyScene extends Phaser.Scene {
     });
     // the host's start lands on the mission channel; a failed send must never
     // keep the room from starting
-    COOP.on('mission', (d) => { if (d && d.kind === 'start') this.go(d); });
+    COOP.on('mission', (d) => {
+      if (!d) return;
+      if (d.kind === 'start') this.go(d);
+      if (d.kind === 'map') this.toMap(true);
+      if (d.kind === 'mission') {
+        const city = MISSION_CITIES.find((c) => c.id === d.city);
+        if (city && city.missions[d.index]) {
+          const job = { def: city.missions[d.index], city, index: d.index, flat: missionIndex(city, d.index) };
+          window.__lastMission = job;
+          this.scene.start('Brief', { mission: job });
+        }
+      }
+    });
     COOP.on('error', (e) => {
       this.status.setText('مش قادرين نوصل');
       CoopUI.sys(e === 'timeout'
@@ -188,6 +205,21 @@ class LobbyScene extends Phaser.Scene {
     try { if (COOP.send.ms) COOP.send.ms({ kind: 'start', ...payload }); }
     catch (e) { CoopUI.sys('مش قادر أبعت لصاحبك، بس هبدأ'); }
     this.go(payload);
+  }
+
+  toMissions() {
+    if (!this.peers()) { CoopUI.sys('مستني صاحبك يدخل الأول'); return; }
+    try { if (COOP.send.ms) COOP.send.ms({ kind: 'map' }); } catch (e) {}
+    this.toMap(false);
+  }
+
+  toMap() {
+    if (this._gone) return;
+    this._gone = true;
+    this.game.registry.set('coopOn', true);
+    this.game.registry.set('coopRole', COOP.host ? 'host' : 'guest');
+    COOP.handlers = {};        // the map owns the room's traffic from here
+    this.scene.start('Map', { coop: true });
   }
 
   peers() { return COOP.room ? Object.keys(COOP.room.getPeers()).length : 0; }

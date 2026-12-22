@@ -153,6 +153,20 @@ class MapScene extends Phaser.Scene {
     this.paintPage();
     this.paintBoard();
     this.stationLayer();
+
+    // in a room, the friend's pick arrives here and opens the same briefing
+    if (typeof COOP !== 'undefined' && COOP.room) {
+      COOP.handlers = COOP.handlers || {};
+      COOP.on('mission', (msg) => {
+        if (!msg || msg.kind !== 'mission') return;
+        const city = MISSION_CITIES.find((c) => c.id === msg.city);
+        if (!city || !city.missions[msg.index]) return;
+        const job = { def: city.missions[msg.index], city, index: msg.index,
+          flat: missionIndex(city, msg.index) };
+        window.__lastMission = job;
+        this.scene.start('Brief', { mission: job });
+      });
+    }
     veilIn(this, 260);
   }
 
@@ -680,6 +694,10 @@ class MapScene extends Phaser.Scene {
           try { localStorage.setItem('embaba.lastcity', c.id); } catch (e) {}
           const job = { def: m, city: c, index: i, flat: missionIndex(c, i) };
           window.__lastMission = job;
+          // in a room the friend is taken to the same mission
+          if (typeof COOP !== 'undefined' && COOP.room) {
+            try { if (COOP.send.ms) COOP.send.ms({ kind: 'mission', city: c.id, index: i }); } catch (e) {}
+          }
           this.scene.start('Brief', { mission: job });
         });
       }

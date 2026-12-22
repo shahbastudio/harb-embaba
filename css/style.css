@@ -157,11 +157,18 @@ html,body{
 
 /* in the street the chat docks to a single strip along the very bottom edge:
    the lanes are at y 560-660, so nothing playable is ever under it */
-.coopui.strip{left:0;right:0;bottom:0;width:auto;max-width:none;height:40px;
+.coopui.strip{left:0;right:0;bottom:0;width:auto;max-width:none;height:min(40px,7vh);
   border-radius:0;border-left:0;border-right:0;border-bottom:0;flex-direction:row;align-items:center;gap:8px}
 .coopui.strip .coopui-head{display:none}
 .coopui.strip #coopui-log{flex:1;min-height:0;max-height:none;padding:0 10px;font-size:12px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.coopui.strip #coopui-form{border-top:0;padding:4px 8px;flex:0 0 320px}
-.coopui.strip #coopui-input{padding:5px 8px;font-size:12px}
+.coopui.strip #coopui-form{border-top:0;padding:3px 6px;flex:0 1 320px;min-width:0}
+.coopui.strip #coopui-input{padding:4px 8px;font-size:12px;min-height:22px}
+@media (max-height:520px){
+  .coopui.strip{height:26px;font-size:11px}
+  .coopui.strip #coopui-log{font-size:10px}
+  .coopui.strip #coopui-input{padding:2px 6px;font-size:11px;min-height:18px}
+  .coopui.strip #coopui-form button{padding:3px 8px;font-size:11px}
+  .coopui.strip #coopui-form{flex:0 1 240px}
+}
 .coopui.strip #coopui-form button{padding:5px 10px;font-size:12px}
