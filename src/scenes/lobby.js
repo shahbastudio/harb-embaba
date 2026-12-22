@@ -202,7 +202,11 @@ class LobbyScene extends Phaser.Scene {
       // the same delayed hand-off the menu uses: starting a scene in the middle
       // of a network callback can be swallowed by the scene manager
       const data = { level: (d && d.level) || 0, coop: true, role: COOP.host ? 'host' : 'guest' };
-      this.time.delayedCall(120, () => this.scene.start('Game', data));
+      // go through the scene manager itself and shut this room down first: the
+      // scene plugin's queued start was being swallowed on the host once a peer
+      // was connected, while the guest's identical call went through
+      this.game.scene.start('Game', data);
+      this.game.scene.stop('Lobby');
       window.__goLog += ' started';
     } catch (e) { window.__goErr = String(e && e.stack || e).slice(0, 300); }
   }

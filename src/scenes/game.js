@@ -597,11 +597,12 @@ class GameScene extends Phaser.Scene {
       c.add(UI.text(this, 0, 1, arNum(n), { size: 19, color: '#141a10', display: true, originX: 0.5, originY: 0.5 }));
       return c;
     };
-    this.myBadge = badge(this.tankX - 74, DRIVE_Y - 96, 1, 0xd6a45a);
-    this.peerBadge = badge(this.tankX - 74, far - 60, 2, 0x8fc9c6);
+    // the number sits on the lane it names: mine on the near band, theirs on the far
+    this.myBadge = badge(this.tankX - 74, DRIVE_Y - 74, 1, 0xd6a45a);
+    this.peerBadge = badge(this.tankX - 74, far - 52, 2, 0x8fc9c6);
 
     // the friend's vehicle: drawn from their own pick, never simulated here
-    const sk = COOP.peerSkin || 'default';
+    const sk = COOP.peerSkin || (COOP.skins && COOP.skins[Object.keys(COOP.skins)[0]]) || 'default';
     const has = sk !== 'default' && this.textures.exists('skin_' + sk);
     const hullKey = has ? 'skin_' + sk : 'v_tank_hull';
     const turKey = (has && this.textures.exists('skin_' + sk + '_turret')) ? 'skin_' + sk + '_turret' : 'v_tank_turret';
