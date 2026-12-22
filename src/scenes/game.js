@@ -173,6 +173,7 @@ class GameScene extends Phaser.Scene {
 
   create() {
     this.ensureBoomAnim();
+    this.makeLaserTexture();
     applyRS(this);
     if (this.levelIndex > 0) {
       const a = LEVELS[this.levelIndex].id;
@@ -739,7 +740,10 @@ class GameScene extends Phaser.Scene {
     if (this.fireCooldown > 0) this.fireCooldown -= dt * 1000;
     if (this.weaponTier > 0 && this.time0 > this.weaponUntil) {
       this.weaponTier = 0;
+      // the revert is announced: the bolt goes out on the HUD and the gun coughs
       this.events.emit('hud:weapon', 0, 0);
+      this.sound.play('sfx_shielddown', { volume: 0.22 });
+      this.events.emit('hud:weaponout');
     }
     if (this.firing && this.fireCooldown <= 0) this.fire();
 
@@ -748,6 +752,28 @@ class GameScene extends Phaser.Scene {
       this.tankRoot.alpha = (Math.sin(this.time0 * 40) > 0) ? 0.45 : 1;
       if (this.invuln <= 0) this.tankRoot.alpha = 1;
     }
+  }
+
+  /* the laser bolt: its own projectile, not the shell at 1.5x. A hot core with a
+     cyan bloom, additive, so it reads as a beam at gameplay speed */
+  makeLaserTexture() {
+    const key = 'laserbolt';
+    if (this.textures.exists(key)) return;
+    const w = 128, h = 14;
+    const tex = this.textures.createCanvas(key, w, h);
+    const c = tex.getContext();
+    const grad = c.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0.00, 'rgba(90,220,255,0)');
+    grad.addColorStop(0.12, 'rgba(90,220,255,0.85)');
+    grad.addColorStop(0.45, 'rgba(200,250,255,1)');
+    grad.addColorStop(0.62, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.88, 'rgba(90,220,255,0.85)');
+    grad.addColorStop(1.00, 'rgba(90,220,255,0)');
+    c.fillStyle = grad;
+    c.fillRect(0, 3, w, h - 6);
+    c.fillStyle = 'rgba(255,255,255,0.95)';
+    c.fillRect(10, h / 2 - 1.5, w - 20, 3);
+    tex.refresh();
   }
 
   muzzlePoint() {
@@ -762,25 +788,31 @@ class GameScene extends Phaser.Scene {
 
   fire() {
     const m = this.muzzlePoint();
-    const speed = this.weaponTier === 2 ? 1700 : 1250;
-    const cd = this.weaponTier === 1 ? 105 : this.weaponTier === 2 ? 130 : 215;
+    const laser = this.weaponTier === 2;
+    const speed = laser ? 2300 : 1250;
+    // the rare pickup must never fire slower than the common one
+    const cd = this.weaponTier === 1 ? 105 : laser ? 95 : 215;
     // carry the overshoot, so the gun keeps its exact cadence at any frame rate
     // instead of losing a slice of the gap every shot on a slow frame
     this.fireCooldown = Math.max(-cd, this.fireCooldown || 0) + cd;
 
     const EPS = window.ENEMYPACK;
     const packShot = EPS && EPS.active;
-    const shot = this.physics.add.image(m.x, m.y, packShot ? EPS.shell : 'shell');
+    const shot = this.physics.add.image(m.x, m.y,
+      laser ? 'laserbolt' : (packShot ? EPS.shell : 'shell'));
     shot.setDepth(17);
-    if (!packShot) shot.setBlendMode(Phaser.BlendModes.ADD);
+    if (!packShot || laser) shot.setBlendMode(Phaser.BlendModes.ADD);
     shot.setRotation(this.turretAngle);
-    shot.setScale(this.weaponTier === 2 ? 1.5 : 1.1);
-    shot.damage = this.weaponTier === 2 ? 2 : 1;
+    shot.setScale(laser ? 1 : 1.1);
+    shot.damage = laser ? 3 : 1;
+    shot.isLaser = laser;
     this.pBullets.add(shot);
     // velocity must be set after the group adopts the body, or the group resets it
     shot.body.setAllowGravity(false);
     shot.body.setVelocity(Math.cos(this.turretAngle) * speed, Math.sin(this.turretAngle) * speed);
-    if (packShot) {
+    if (laser) {
+      shot.body.setSize(46, 8);
+    } else if (packShot) {
       shot.setFlipX(Math.cos(this.turretAngle) > 0);
       shot.body.setSize(18, 10);           // same hitbox as the old 28x10 shell
     }

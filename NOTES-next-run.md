@@ -1,5 +1,5 @@
 # State, 3:34 AM Dec 22
-Live: https://shahbastudio.github.io/harb-embaba/  pushed 6b46336 (Pages caches 10 min).
+Live: https://shahbastudio.github.io/harb-embaba/  pushed 2a2e515 (Pages caches 10 min).
 Push: `bash /tmp/push.sh` (rsync project -> /workspace/embaba-repo, commit, push main, prints hash).
 
 ## Done and pushed this run
@@ -43,6 +43,13 @@ fix6.js, fix7.js (local http server on 8477-8482 inside each script).
   the column on all six stations, no clipping.
 - Live sweep (shahbastudio.github.io/harb-embaba) on b7437f7: map, six briefings, mission, win
   card, R retry, touch at 844x390 - zero page errors. Rig: /tmp/pptr/livesweep.js.
+
+## Map label fix (last item of the night)
+- 2a2e515 station 4 (embaba) label/fraction/lock moved below the ring on the land side.
+  The map has TWO label tables: VPOS (alex, cairo, embaba, portsaid) and SIDE/DY (luxor,
+  aswan). Fixing SIDE alone did nothing - change VPOS for station 4.
+  Verification: read each label's bounds from the scene, sample the rendered pixels; water
+  under all six names and all six fractions = 0%.
 
 ## Open
 - Parent has the six fixes and the street-plan crop; awaiting his notes.
