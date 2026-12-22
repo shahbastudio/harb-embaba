@@ -371,8 +371,11 @@ class MapScene extends Phaser.Scene {
     // every label sits beside its own node, 8 px from the marker. Only القاهرة and
     // الجيزة need a side, because they are six map units apart: Cairo's label goes
     // east, Giza's west, and the crossing disappears.
-    const SIDE = { cairo: 'left', embaba: 'right', alex: 'left', portsaid: 'left',
+    // station 4 sits against the Suez Canal, so its label goes on the land side
+    // and drops a line to clear القاهرة's label above it
+    const SIDE = { cairo: 'left', embaba: 'left', alex: 'left', portsaid: 'left',
                    luxor: 'left', aswan: 'right' };
+    const DY = { embaba: 16 };
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
     const nodeGfx = this.add.graphics().setDepth(3);
@@ -424,8 +427,10 @@ class MapScene extends Phaser.Scene {
         // fraction inline on the outer side of each.
         const VPOS = {
           alex: { dir: 'below', dx: -35, gap: 22, inline: null },
-          cairo: { dir: 'below', dx: -30, gap: 30, inline: 'west' },
-          embaba: { dir: 'east', dy: 0, gap: 16, inline: null },
+          cairo: { dir: 'below', dx: -30, gap: 24, inline: 'west' },
+          // station 4 sits against the canal: its label goes below the ring on
+          // the land side, clear of Cairo's label above it and clear of the water
+          embaba: { dir: 'below', dx: -46, gap: 30, inline: 'west' },
           portsaid: { dir: 'east', dy: 12, gap: 15, inline: null }
         };
         if (VPOS[c.id]) {
@@ -493,7 +498,7 @@ class MapScene extends Phaser.Scene {
         }).setOrigin(0, 0.5).setDepth(5).setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true);
         const fw = label.width;
         const PAD = 12, GAPX = 15;
-        const ly = clamp(p.y, by + 20, by + bh - 32);
+        const ly = clamp(p.y + (DY[c.id] || 0), by + 20, by + bh - 32);
         const roomR = (bx + bw - PAD) - (p.x + R + GAPX);
         const roomL = (p.x - R - GAPX) - (bx + PAD);
         let side = SIDE[c.id] || 'right';

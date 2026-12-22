@@ -1,6 +1,5 @@
 # State, 3:34 AM Dec 22
-
-Live: https://shahbastudio.github.io/harb-embaba/  pushed d99cd94 (Pages caches 10 min).
+Live: https://shahbastudio.github.io/harb-embaba/  pushed 6b46336 (Pages caches 10 min).
 Push: `bash /tmp/push.sh` (rsync project -> /workspace/embaba-repo, commit, push main, prints hash).
 
 ## Done and pushed this run
@@ -35,6 +34,15 @@ fix6.js, fix7.js (local http server on 8477-8482 inside each script).
 - 816b1ce island ring one step off the ground, corniche along the east bank, and a name on
   the vertical arterial (beside the road with a leader, named after its own quadrant -
   never the landmark street, which caused a duplicate المعز first time).
+
+## After the plan queue (all pushed)
+- b7437f7 briefing plan: objective marker on the road it names (no drop shadow), clean ground
+  reserved behind the vertical street label, ONE named street per station (the landmark) so no
+  label repeats a district name. Do not invent street names.
+- 6b46336 intel column helper off system monospace onto FONT_UI; measured every text object in
+  the column on all six stations, no clipping.
+- Live sweep (shahbastudio.github.io/harb-embaba) on b7437f7: map, six briefings, mission, win
+  card, R retry, touch at 844x390 - zero page errors. Rig: /tmp/pptr/livesweep.js.
 
 ## Open
 - Parent has the six fixes and the street-plan crop; awaiting his notes.
