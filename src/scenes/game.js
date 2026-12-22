@@ -1205,7 +1205,7 @@ class GameScene extends Phaser.Scene {
     const kind = pickup.kind;
     pickup.destroy();
     if (kind === 'armor') {
-      this.armor = Math.min(this.maxArmor + 1, this.armor + 1);
+      this.armor = Math.min(this.maxArmor, this.armor + 1);
       this.events.emit('hud:armor', this.armor);
       this.sound.play('sfx_upgrade', { volume: 0.4 });
     } else if (kind === 'rapid') {
