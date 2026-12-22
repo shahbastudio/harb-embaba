@@ -210,7 +210,7 @@ SC.fullscreenBtn = function (scene, x, y) {
   // the control has to say what state the screen is in, so the plate fills with
   // gold when the browser really is in fullscreen and the icon inverts with it
   const draw = () => {
-    const on = !!scene.scale.isFullscreen;
+    const on = fsIsOn();
     g.clear();
     g.fillStyle(0x000000, 0.42).fillRect(-23, -23, 46, 46);
     g.fillStyle(on ? 0xe8c9a0 : 0x1a2119, on ? 1 : (hot ? 0.95 : 0.82));
@@ -238,8 +238,11 @@ SC.fullscreenBtn = function (scene, x, y) {
   hit.on('pointerup', () => {
     try { if (scene.sound) scene.sound.play('sfx_buttondown'); } catch (e) {}
     try {
-      if (scene.scale.isFullscreen) { scene.scale.stopFullscreen(); return; }
-      const r = scene.scale.startFullscreen();
+      // the document goes fullscreen, not the canvas: the chat lives in HTML
+      // outside the canvas and vanishes when only the canvas is fullscreen
+      if (fsIsOn()) { fsExit(); return; }
+      const r = fsRequest();
+      if (typeof fsLockLandscape === 'function') fsLockLandscape();
       if (r && typeof r.catch === 'function') r.catch(() => flash('المتصفح رفض ملء الشاشة'));
       if (document.fullscreenEnabled === false) flash('المتصفح رفض ملء الشاشة');
     } catch (e) { flash('المتصفح رفض ملء الشاشة'); }
@@ -248,9 +251,13 @@ SC.fullscreenBtn = function (scene, x, y) {
   const sync = () => draw();
   scene.scale.on('enterfullscreen', sync);
   scene.scale.on('leavefullscreen', sync);
+  // the document is what goes fullscreen now, so its event is the one that tells
+  // the button what to draw
+  document.addEventListener('fullscreenchange', sync);
   scene.events.once('shutdown', () => {
     scene.scale.off('enterfullscreen', sync);
     scene.scale.off('leavefullscreen', sync);
+    document.removeEventListener('fullscreenchange', sync);
   });
   return c;
 };

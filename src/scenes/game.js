@@ -1133,7 +1133,7 @@ class GameScene extends Phaser.Scene {
     this.keyF.on('down', () => this.toggleFullscreen());
     // Esc leaves fullscreen first; only when we are not fullscreen does it pause
     this.keyEsc.on('down', () => {
-      if (this.scale.isFullscreen) this.toggleFullscreen(false);
+      if (fsIsOn()) this.toggleFullscreen(false);
       else this.togglePause();
     });
     this.scale.on('enterfullscreen', () => this.events.emit('hud:fullscreen', true));
@@ -1144,19 +1144,22 @@ class GameScene extends Phaser.Scene {
 
   /* full screen: the canvas fills the display, Esc (or the same button) comes back */
   toggleFullscreen(force) {
-    const s = this.scale;
-    const want = (force === undefined) ? !s.isFullscreen : !!force;
+    // fullscreen goes on the DOCUMENT, never on the canvas: the chat button and
+    // the chat panel are HTML outside the canvas, and a canvas-only fullscreen
+    // leaves them outside the fullscreen element, where they simply do not draw.
+    const want = (force === undefined) ? !fsIsOn() : !!force;
     try {
-      if (want && !s.isFullscreen) {
-        const req = s.startFullscreen();
-        if (req && req.catch) req.catch(() => this.events.emit('hud:fullscreen', false));
-      } else if (!want && s.isFullscreen) {
-        s.stopFullscreen();
+      if (want && !fsIsOn()) {
+        const r = fsRequest();
+        if (r) r.catch(() => this.events.emit('hud:fullscreen', false));
+        if (typeof fsLockLandscape === 'function') fsLockLandscape();
+      } else if (!want && fsIsOn()) {
+        fsExit();
       }
     } catch (e) {
       // iOS Safari has no element fullscreen: the game stays in the window
     }
-    this.events.emit('hud:fullscreen', s.isFullscreen);
+    this.events.emit('hud:fullscreen', fsIsOn());
   }
 
   togglePause() {
