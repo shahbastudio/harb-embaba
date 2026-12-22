@@ -146,9 +146,14 @@ class TitleScene extends Phaser.Scene {
     capG.fillStyle(0x4a5433, 0.97).fillRect(right - capW, capY - capH / 2, capW, capH);
     capG.lineStyle(1.4, 0x8d7444, 0.8).strokeRect(right - capW, capY - capH / 2, capW, capH);
     capT.setPosition(right - 8, capY).setDepth(6);
+    // sequential unlocking, as he wants it: a street on the start screen stays
+    // locked until the one before it has been cleared. embaba.unlocked is the
+    // highest street index the player has reached, written by game.js on a clear.
+    let reached = 0;
+    try { reached = +(localStorage.getItem('embaba.unlocked') || 0) || 0; } catch (e) {}
     LEVELS.forEach((L, i) => {
       const x = right - w / 2 - i * (w + gap);
-      const open = true;
+      const open = i <= reached;
       const c = this.add.container(x, y).setDepth(6);
       const g = this.add.graphics();
       const t = this.add.text(0, 0, L.name, {
@@ -162,6 +167,12 @@ class TitleScene extends Phaser.Scene {
         g.lineStyle(sel ? 2.4 : 1.6, sel ? 0xf3d18a : 0x8d7444, open ? 0.95 : 0.35)
           .strokeRect(-w / 2, -h / 2, w, h);
         if (sel) g.fillStyle(0xf3d18a, 1).fillRect(-w / 2, -h / 2, w, 3);
+        if (!open) {
+          // a lock drawn as a shape: the UI font has no padlock glyph
+          g.fillStyle(0x9aa392, 0.8).fillRoundedRect(-w / 2 + 9, -4, 9, 8, 1.5);
+          g.lineStyle(1.5, 0x9aa392, 0.8);
+          g.beginPath(); g.arc(-w / 2 + 13.5, -5, 3.2, Math.PI, 0); g.strokePath();
+        }
         t.setColor(open ? (sel ? '#fff3d6' : '#e6d3b3') : '#7d7468');
       };
       if (open) {
