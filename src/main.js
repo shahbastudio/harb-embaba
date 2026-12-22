@@ -75,7 +75,14 @@ async function boot() {
     if (g.loop.frame === lastFrame) {
       if (++stalls >= 3) {
         stalls = 0;
-        try { g.loop.stop(); g.loop.start(); } catch (e) {}
+        try {
+          // TimeStep.start() assigns whatever it is given to loop.callback, so a
+          // bare start() leaves the loop calling undefined every frame. Hand it
+          // the step function it had, or the game's own step.
+          const cb = g.loop.callback;
+          g.loop.stop();
+          g.loop.start(typeof cb === 'function' ? cb : g.step);
+        } catch (e) {}
       }
     } else { stalls = 0; lastFrame = g.loop.frame; }
   }, 1200);
