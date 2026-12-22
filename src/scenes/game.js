@@ -698,6 +698,7 @@ class GameScene extends Phaser.Scene {
     });
     COOP.on('mission', (d) => {
       if (!d) return;
+      if (d.kind === 'out') { this.peerWrecked(); return; }
       if (d.kind === 'start') return;              // both are already in
       if (d.kind === 'mission') {                  // the host picked one: follow
         const city = MISSION_CITIES.find((c) => c.id === d.city);
@@ -733,6 +734,26 @@ class GameScene extends Phaser.Scene {
       }
       this.events.emit('hud:mission:progress', { got: d.got, target: this.mission.def.target });
     });
+  }
+
+  /* the friend's run is over: their tank stops being a live thing on this screen
+     and reads as what it is, a knocked-out hull on the far lane */
+  peerWrecked() {
+    if (this._peerWrecked) return;
+    this._peerWrecked = true;
+    if (this.rHull) {
+      this.rHull.setTint(0x6a6154).setAlpha(1).setAngle(-3);
+      this.tweens.add({ targets: this.rHull, y: this.rHull.y + 4, duration: 400, ease: 'Quad.easeOut' });
+    }
+    if (this.rTurret) {
+      this.rTurret.setTint(0x5f574b).setAlpha(1).setAngle(24);
+      if (this.rHull) this.rTurret.setPosition(this.rHull.x, this.rHull.y - 26);
+    }
+    try {
+      this.fxSmoke.emitParticleAt(this.rX, this.rLaneY - 30, 18);
+      this.bigBoom(this.rX, this.rLaneY - 24, 1.1);
+    } catch (e) {}
+    CoopUI.sys('صاحبك خلص الشارع');
   }
 
   /* the friend changed vehicle: swap the hull and turret in place */
@@ -780,7 +801,8 @@ class GameScene extends Phaser.Scene {
       if (COOP.send.st) { COOP.stats.sent++; COOP.send.st({ x: Math.round(this.tankX), a: +this.turretAngle.toFixed(3) }); }
     }
     const t = this.rTarget;
-    if (t) {
+    // a wrecked friend is not driven by their last packet any more
+    if (t && !this._peerWrecked) {
       this.rX = lerp(this.rX, t.x, 0.35);
       this.rHull.x = this.rX;
       this.rTurret.x = this.rX + this.rPivot.x;
@@ -1882,6 +1904,7 @@ class GameScene extends Phaser.Scene {
       this.sound.play('sfx_shielddown', { volume: 0.25 });
     }
     this.events.emit('hud:mission:done', { ok, reward: m.def.reward, title: m.def.title });
+    this.tellPeerOut();
     // the friend's run ends with yours: the host owns the result, so it is sent
     if (this.coop && this.coopRole === 'host') {
       this.coopMission({ got: m.got, state: ok ? 'done' : 'failed' });
@@ -1991,9 +2014,18 @@ class GameScene extends Phaser.Scene {
     }
   }
 
+  /* the friend's screen keeps drawing a tank for as long as we say nothing, so
+     every way a run ends says so once */
+  tellPeerOut() {
+    if (!this.coop || this._toldOut) return;
+    this._toldOut = true;
+    this.coopMission({ kind: 'out' });
+  }
+
   gameOver() {
     if (this.over) return;
     if (this.missionData) {
+      this.tellPeerOut();
       // The counter is the host's, so a host that dies used to leave the friend
       // with a mission nobody was counting any more: the survivor sat in a street
       // that could never finish. Ownership passes over before this run ends.
@@ -2024,6 +2056,7 @@ class GameScene extends Phaser.Scene {
 
   winLevel() {
     if (this.over) return;
+    this.tellPeerOut();
     this.over = true; this.won = true;
     this.firing = false;
     this.juice.restoreTime();
