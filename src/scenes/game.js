@@ -655,9 +655,22 @@ class GameScene extends Phaser.Scene {
       }
       if (this.coopRole !== 'guest' || !this.mission) return;
       if (d.got !== undefined) this.mission.got = d.got;
-      if (d.state === 'done') this.mission.state = 'done';
+      if (d.state === 'done' || d.state === 'failed') {
+        this.mission.state = d.state;
+        this.events.emit('hud:mission:done', { ok: d.state === 'done', reward: this.mission.def.reward,
+          title: this.mission.def.title });
+        if (this.missionData) {
+          this.over = true; this.firing = false;
+          const flat = this.missionData.flat;
+          this.time.delayedCall(900, () => {
+            this.scene.stop('Hud');
+            this.scene.start('End', { missionResult: true, ok: d.state === 'done',
+              def: this.mission.def, flat, score: this.score });
+          });
+        }
+        return;
+      }
       this.events.emit('hud:mission:progress', { got: d.got, target: this.mission.def.target });
-      if (d.state === 'done' && this.mission.def.kind === 'kills') this.resolveMission(true);
     });
   }
 
@@ -1752,6 +1765,10 @@ class GameScene extends Phaser.Scene {
       this.sound.play('sfx_shielddown', { volume: 0.25 });
     }
     this.events.emit('hud:mission:done', { ok, reward: m.def.reward, title: m.def.title });
+    // the friend's run ends with yours: the host owns the result, so it is sent
+    if (this.coop && this.coopRole === 'host') {
+      this.coopMission({ got: m.got, state: ok ? 'done' : 'failed' });
+    }
     if (this.missionData) {
       this.over = true; this.firing = false;
       const flat = this.missionData.flat;
