@@ -71,6 +71,8 @@ class BriefScene extends Phaser.Scene {
     nile.fillStyle(0x1c4a63, 1).fillPoints(rLeft.concat(rRight.slice().reverse()), true);
     nile.lineStyle(1.6, 0x4489a8, 0.85).strokePoints(rLeft, false);
     nile.lineStyle(1.6, 0x4489a8, 0.85).strokePoints(rRight, false);
+    // the corniche: a sand edge where the east bank meets the ground
+    nile.lineStyle(2, 0xcdbb9b, 0.22).strokePoints(rRight.map((p) => ({ x: p.x + 5, y: p.y })), false);
 
     /* ---------------- the street plan ---------------- */
     // a street grid, not four quadrants: the ground is blocks between roads, the
@@ -185,6 +187,8 @@ class BriefScene extends Phaser.Scene {
     roads.lineStyle(1.4, 0x7f979e, 0.45).strokeCircle(sq.x, sq.y, 27);
     roads.fillStyle(0x101a20, 1).fillCircle(sq.x, sq.y, 13);
     roads.lineStyle(1.4, 0x7f979e, 0.45).strokeCircle(sq.x, sq.y, 13);
+    // one step off the ground, so the island reads raised rather than punched out
+    roads.lineStyle(2, 0x22323c, 1).strokeCircle(sq.x, sq.y, 9);
 
     // the ground this mission is fought over: a green wash over its own district,
     // with a dashed line along the streets that bound it
@@ -232,6 +236,21 @@ class BriefScene extends Phaser.Scene {
       fontFamily: FONT_UI, fontSize: '13px', color: '#e8f2f6', rtl: true,
       stroke: '#0b1218', strokeThickness: 4
     }).setOrigin(0.5).setDepth(6).setAlpha(0.98);
+
+    // the vertical arterial carries a name too, but Arabic never runs sideways
+    // down a road: the name sits on the ground beside it with a leader touching
+    // the kerb, so the street surface itself is never cut
+    // the vertical runs through the north-east quadrant, so it takes that
+    // quadrant's name - the same rule the horizontal already follows - and never
+    // the landmark street, which is already labelled on the ground
+    const vName = 'شارع ' + (names[2] || city.name);
+    const vLabelY = (hy[1] + hy[2]) / 2;
+    const vText = this.add.text(vx[3] + 16, vLabelY, vName, {
+      fontFamily: FONT_UI, fontSize: '13px', color: '#e8f2f6', rtl: true,
+      stroke: '#0b1218', strokeThickness: 4
+    }).setOrigin(0, 0.5).setDepth(6).setAlpha(0.98);
+    const lead = this.add.graphics().setDepth(6);
+    lead.lineStyle(1.2, 0xcfe0e6, 0.5).lineBetween(vx[3] + 7, vLabelY, vText.x - 3, vLabelY);
 
     // the landmark the station is named for, drawn where it stands
     const here = quadCentre(HERE);
