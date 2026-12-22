@@ -705,6 +705,7 @@ class GameScene extends Phaser.Scene {
       if (!d || !this.coop) return;
       if (d.k === 'shot') { if (this.coopRole === 'host') this.peerShot(d); return; }
       if (d.k === 'dmg') { if (this.coopRole === 'guest') this.applyNetDamage(d); return; }
+      if (d.k === 'snap') { if (this.coopRole === 'guest') this.applySnap(d.l); return; }
     });
 
     // the room this street belongs to: closing it ends this run, and says so
@@ -808,6 +809,66 @@ class GameScene extends Phaser.Scene {
       });
       this.load.start();
     } catch (e) { this._skinReqs[sk] = false; }
+  }
+
+  /* the street itself, one copy: the host sends where every enemy is and how much
+     health it has left, about eight times a second; the guest moves its copies to
+     match instead of flying its own war */
+  netEnemies(dt) {
+    if (!this.coop || !COOP.send.ev) return;
+    if (this.coopRole === 'host') {
+      this._snapAt = (this._snapAt || 0) + dt * 1000;
+      if (this._snapAt < 120) return;
+      this._snapAt = 0;
+      const l = [];
+      this.enemies.children.each((e) => {
+        if (!e || !e.active || e.dead) return;
+        l.push({ i: e.uid, t: e.type, x: Math.round(e.x), y: Math.round(e.y), h: e.hp,
+          vx: e.body ? Math.round(e.body.velocity.x) : 0 });
+      });
+      try { COOP.send.ev({ k: 'snap', l }); } catch (err) {}
+      return;
+    }
+    // the guest: ease its copies onto the host's positions
+    const k = Math.min(1, dt * 12);
+    this.enemies.children.each((e) => {
+      if (!e || !e.active || e.tx === undefined) return;
+      // carry the target forward at the enemy's own speed between snapshots: a jet
+      // covers 400px in the time a message takes to cross, and without this the
+      // friend's street was always a step behind
+      if (e.vx) e.tx += e.vx * dt;
+      e.x += (e.tx - e.x) * k;
+      e.y += (e.ty - e.y) * k;
+      if (e.body) e.body.reset(e.x, e.y);
+    });
+  }
+
+  applySnap(list) {
+    if (!list || !this.enemies) return;
+    const seen = {};
+    list.forEach((d) => {
+      if (!d || !d.i) return;
+      seen[d.i] = 1;
+      let e = null;
+      this.enemies.children.each((x) => { if (x && x.active && x.uid === d.i) e = x; });
+      if (!e) {
+        // an enemy the guest never spawned, or one it lost: put it on the street
+        // from the host's word rather than waiting for its own wave machine
+        e = this.spawnEnemy(d.t || 'jet', d.x > GAME_W / 2 ? 'right' : 'left', d.i);
+        if (e) { e.setPosition(d.x, d.y); e.wantSheet = null; }
+      }
+      if (!e) return;
+      e.tx = d.x; e.ty = d.y;
+      e.vx = d.vx || 0;
+      if (e.x === undefined) e.x = d.x;
+      if (d.h !== undefined && d.h < e.hp) e.hp = d.h;
+      if (d.h <= 0 && !e.dead) this.killEnemy(e);
+    });
+    // anything the host no longer lists is gone
+    this.enemies.children.each((e) => {
+      if (!e || !e.active || e.dead) return;
+      if (e.uid && !seen[e.uid] && e.tx !== undefined) this.removeEnemy(e);
+    });
   }
 
   /* a shell the friend fired, resolved on the host's street: same geometry the
@@ -1060,7 +1121,7 @@ class GameScene extends Phaser.Scene {
     }
     if (this.mission && this.mission.state === 'active' && this.mission.def.kind === 'kills' &&
         this.mission.t0 && this.time0 - this.mission.t0 > this.mission.def.time) this.resolveMission(false);
-    if (this.coop) this.coopTick(dt);
+    if (this.coop) { this.coopTick(dt); this.netEnemies(dt); }
     this.updateWorld(dt, this.tankVX);
     this.updatePlayer(dt);
     this.updatePickups();
@@ -1322,6 +1383,7 @@ class GameScene extends Phaser.Scene {
 
   /* ---------------------------------------------------------------- enemies */
   spawnEnemy(type, side, uid) {
+    const guestDriven = this.coop && this.coopRole === 'guest';
     // the street is aircraft now: a ground unit from the original wave table
     // becomes the nearest thing that flies, so no truck, dozer or tank drives in
     if (GROUND_TO_AIR[type]) type = GROUND_TO_AIR[type];
@@ -1373,7 +1435,7 @@ class GameScene extends Phaser.Scene {
     // came on screen, never got shot, never left, and the wave it belonged to
     // could never clear. That was the empty street in مرسى المراكب, which fields
     // three copters, and the two copters the boss brings with it.
-    if (packHeli || packTank) { e.setVelocityX(dir * e.speed); return e; }
+    if (packHeli || packTank) { if (!guestDriven) e.setVelocityX(dir * e.speed); return e; }
     if (m && m.frames > 1) {
       const key = 'anim_' + def.sheet;
       if (!this.anims.exists(key)) {
@@ -1384,9 +1446,11 @@ class GameScene extends Phaser.Scene {
       }
       e.play(key);
     }
-    e.setVelocityX(dir * e.speed);
+    // the guest's enemies are placed by the host's snapshot, so they must not carry
+    // their own velocity: the physics step was dragging them away from it
+    if (!guestDriven) e.setVelocityX(dir * e.speed);
 
-    if (def.air) {
+    if (def.air && !guestDriven) {
       this.tweens.add({
         targets: e, y: y + rand(-26, 26), duration: rand(1400, 2200),
         yoyo: true, repeat: -1, ease: 'Sine.easeInOut'
@@ -1402,6 +1466,9 @@ class GameScene extends Phaser.Scene {
         e.setTexture(e.wantSheet);
         e.wantSheet = null;
       }
+      // in a room the guest's enemies are drawn from the host's snapshot: they do
+      // not fly, fire or leave on their own, or the two streets drift apart again
+      if (this.coop && this.coopRole === 'guest') return;
       e.t += dt;
       const onScreen = e.x > 40 && e.x < GAME_W - 40;
 
@@ -1795,12 +1862,16 @@ class GameScene extends Phaser.Scene {
       : (this.waveIndex === 0 ? 'الموجة ١ — ' + stage.name : nm);
     this.events.emit('hud:wave', label, false);
     const D = diffOf(this);
-    w.spawn.forEach(([type, side, at], slot) => {
-      // the id is the wave and the slot in the wave table, so both clients name the
-      // same enemy the same thing without having to sync the spawn itself
-      const uid = this.waveIndex + ':' + slot;
-      this.time.delayedCall(Math.round(at * D.gap), () => { if (!this.over) this.spawnEnemy(type, side, uid); });
-    });
+    // the host puts the street on the road; the guest's enemies arrive in its
+    // snapshot. If the guest spawned its own too, every enemy would exist twice.
+    if (!(this.coop && this.coopRole === 'guest')) {
+      w.spawn.forEach(([type, side, at], slot) => {
+        // the id is the wave and the slot in the wave table, so both clients name
+        // the same enemy the same thing without having to sync the spawn itself
+        const uid = this.waveIndex + ':' + slot;
+        this.time.delayedCall(Math.round(at * D.gap), () => { if (!this.over) this.spawnEnemy(type, side, uid); });
+      });
+    }
     this.waveEndAt = this.time.now + 999999;
     this.waveDone = false;
     // wait until the street is clear
