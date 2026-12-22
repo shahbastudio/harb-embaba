@@ -725,11 +725,13 @@ class GameScene extends Phaser.Scene {
     });
     COOP.on('leave', () => {
       CoopUI.sys('صاحبك خرج من الشارع');
-      // the door shutting must not take this run with it: if the friend owned
-      // the mission counter, it comes over and this street can still be finished
-      if (this.mission && this.mission.state === 'active' && this.coopRole === 'guest') {
+      // the door shutting must not take this run with it. The friend who was the
+      // guest has no enemy simulation of its own any more, so the street has to be
+      // handed back to it, not just the mission counter.
+      if (this.coopRole === 'guest') {
         this.coopRole = 'host';
-        CoopUI.sys('المهمة بقت عليك');
+        this.takeOverStreet();
+        if (this.mission && this.mission.state === 'active') CoopUI.sys('المهمة بقت عليك');
       }
     });
     COOP.on('mission', (d) => {
@@ -847,6 +849,25 @@ class GameScene extends Phaser.Scene {
       e.y += (e.ty - e.y) * k;
       if (e.body) e.body.reset(e.x, e.y);
     });
+  }
+
+  /* the host has left: this client owns the street now, so its enemies move
+     again and its wave machine restarts from where the snapshot left off */
+  takeOverStreet() {
+    CoopUI.sys('بقيت انت اللي ماشي في الشارع');
+    this.enemies.children.each((e) => {
+      if (!e || !e.active || e.dead) return;
+      e.tx = undefined; e.ty = undefined;
+      const def = ENEMY[e.type] || {};
+      const D = diffOf(this);
+      const sp = (def.speed || 120) * D.speed;
+      if (e.body) { e.body.enable = true; e.setVelocityX((e.dir || -1) * sp); }
+    });
+    // this client never ran a wave machine, so nothing is watching for the street
+    // to clear: start the watch, or it would be left driving an empty street once
+    // it finishes what the host left behind
+    if (!this.enemies.countActive(true)) this.waveClosed = true;
+    this.time.delayedCall(800, () => this.checkWaveClear());
   }
 
   applySnap(msg) {
