@@ -172,3 +172,14 @@ html,body{
   .coopui.strip #coopui-form{flex:0 1 240px}
 }
 .coopui.strip #coopui-form button{padding:5px 10px;font-size:12px}
+
+/* Phone landscape (844x390 and similar): the room panel is a fixed 330px block
+   pinned bottom-left, where it lands on top of the room's own buttons. Move it
+   to the empty right side and make it short enough to stay out of the card. */
+@media (max-height:560px){
+  .coopui:not(.strip){left:auto;right:10px;bottom:10px;width:250px;max-width:46vw}
+  .coopui:not(.strip) .coopui-head{font-size:12px;padding:5px 8px}
+  .coopui:not(.strip) #coopui-log{min-height:40px;max-height:62px;padding:6px 8px;font-size:11px}
+  .coopui:not(.strip) #coopui-input{padding:4px 8px;font-size:12px;min-height:22px}
+  .coopui:not(.strip) #coopui-form{padding:6px}
+}

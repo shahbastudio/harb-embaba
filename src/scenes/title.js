@@ -238,12 +238,10 @@ class TitleScene extends Phaser.Scene {
       if (this._musWait) return;
       this._musWait = true;
       let tries = 0;
-      const t = this.time.addEvent({
-        delay: 500, loop: true, callback: () => {
-          if (this.cache.audio.exists('mus_love-theme')) { t.remove(false); this._musWait = false; this.music(); }
-          else if (++tries > 40) { t.remove(false); this._musWait = false; }
-        }
-      });
+      const t = this.time.addEvent(500, () => {
+        if (this.cache.audio.exists('mus_love-theme')) { t.remove(false); this._musWait = false; this.music(); }
+        else if (++tries > 40) { t.remove(false); this._musWait = false; }
+      }, null, -1);
       return;
     }
     this._mus = true;

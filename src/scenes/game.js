@@ -354,10 +354,10 @@ class GameScene extends Phaser.Scene {
     this.signLamp = this.add.circle(rand(200, 900), 500, 26, 0xffd08a, 0.10).setDepth(8);
     this.tweens.add({ targets: this.signLamp, alpha: { from: 0.04, to: 0.18 },
       duration: 90, yoyo: true, repeat: -1, repeatDelay: 0 });
-    this.time.addEvent({ delay: 3400, loop: true, callback: () => {
+    this.time.addEvent(3400, () => {
       this.tweens.killTweensOf(this.signLamp);
       this.tweens.add({ targets: this.signLamp, alpha: 0.02, duration: 120, yoyo: true, repeat: 5 });
-    } });
+    }, null, -1);
 
     this.scroll = 0;
     this.groundSpeed = 120;

@@ -105,15 +105,9 @@ class HudScene extends Phaser.Scene {
 
     /* ---------------- wave banner ---------------- */
     this.waveBox = this.add.container(W / 2, -110).setDepth(26).setAlpha(0).setAngle(-1.1);
-    const wbg = this.add.graphics();
-    const WW = 580, WH = 74;
-    wbg.fillStyle(0x000000, 0.42).fillRect(-WW / 2 + 6, -WH / 2 + 7, WW, WH);
-    wbg.fillStyle(SC.sand, 1).fillRect(-WW / 2, -WH / 2, WW, WH);
-    wbg.fillStyle(0xffffff, 0.26).fillRect(-WW / 2 + 2, -WH / 2 + 2, WW - 4, 3);
-    wbg.lineStyle(3, 0x6b5527, 0.95).strokeRect(-WW / 2, -WH / 2, WW, WH);
-    SC.hazard(wbg, -WW / 2 + 3, -WH / 2 + 3, 30, WH - 6, 12, SC.ink, SC.hazard);
-    SC.hazard(wbg, WW / 2 - 33, -WH / 2 + 3, 30, WH - 6, 12, SC.ink, SC.hazard);
-    this.waveBox.add(wbg);
+    this.waveG = this.add.graphics();
+    this.waveBox.add(this.waveG);
+    this.drawWavePlate(580);
     this.waveT = UI.text(this, 0, 2, '', { size: T.f.h1 - 2, color: '#20220f', display: true, originX: 0.5, originY: 0.5 });
     this.waveBox.add(this.waveT);
 
@@ -331,8 +325,58 @@ class HudScene extends Phaser.Scene {
     }
   }
 
+  /* A striped end cap. The slanted bars are clipped to the cap rect: SC.hazard
+     lets them spill a full plate-height sideways, which is what used to run the
+     last word of a long street name under the stripes. */
+  stripeCap(g, x, y, w, h, stripe, colA, colB) {
+    g.fillStyle(colA, 1).fillRect(x, y, w, h);
+    g.fillStyle(colB, 1);
+    const half = [[1, 0, -x], [-1, 0, x + w], [0, 1, -y], [0, -1, y + h]];
+    const clip = (poly, [a, b, c]) => {
+      const out = [];
+      for (let i = 0; i < poly.length; i++) {
+        const P = poly[i], Q = poly[(i + 1) % poly.length];
+        const dp = a * P[0] + b * P[1] + c, dq = a * Q[0] + b * Q[1] + c;
+        if (dp >= 0) out.push(P);
+        if ((dp >= 0) !== (dq >= 0)) {
+          const t = dp / (dp - dq);
+          out.push([P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t]);
+        }
+      }
+      return out;
+    };
+    for (let i = -h; i < w + h; i += stripe * 2) {
+      let poly = [[x + i, y + h], [x + i + stripe, y + h], [x + i + stripe + h, y], [x + i + h, y]];
+      for (const e of half) { poly = clip(poly, e); if (!poly.length) break; }
+      if (poly.length > 2) g.fillPoints(poly.map(pt => ({ x: pt[0], y: pt[1] })), true);
+    }
+  }
+
+  /* the wave plate, drawn to whatever width the title needs */
+  drawWavePlate(P) {
+    const WH = 74, g = this.waveG, CAP = 104;
+    this.waveW = P;
+    this.waveCap = CAP;
+    g.clear();
+    g.fillStyle(0x000000, 0.42).fillRect(-P / 2 + 6, -WH / 2 + 7, P, WH);
+    g.fillStyle(SC.sand, 1).fillRect(-P / 2, -WH / 2, P, WH);
+    g.fillStyle(0xffffff, 0.26).fillRect(-P / 2 + 2, -WH / 2 + 2, P - 4, 3);
+    g.lineStyle(3, 0x6b5527, 0.95).strokeRect(-P / 2, -WH / 2, P, WH);
+    this.stripeCap(g, -P / 2 + 3, -WH / 2 + 3, CAP, WH - 6, 12, SC.sand, SC.ink);
+    this.stripeCap(g, P / 2 - 3 - CAP, -WH / 2 + 3, CAP, WH - 6, 12, SC.sand, SC.ink);
+  }
+
   wave(name, big) {
-    this.waveT.setText(name);
+    this.waveT.setText(name).setScale(1);
+    // The hazard bands spill past their 30px rect (the slanted bars reach a full
+    // plate-height to the side), so the readable inner width is the plate minus
+    // 3 + 30 + (WH-6) + 12 of stripe on each end, plus a little air. Long street
+    // names widen the plate up to 920 and only then shrink the type.
+    const INSET = 3 + 104 + 24;            // striped cap + air, per side
+    const natural = this.waveT.width;
+    const P = Math.max(560, Math.min(940, natural + 2 * INSET));
+    if (natural > P - 2 * INSET) this.waveT.setScale((P - 2 * INSET) / natural);
+    this.drawWavePlate(P);
     this.waveBox.y = -110;
     this.tweens.killTweensOf(this.waveBox);
     const restY = big ? 100 : 168;

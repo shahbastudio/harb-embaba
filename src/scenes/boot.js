@@ -190,12 +190,10 @@ class PreloadScene extends Phaser.Scene {
     ];
     this.tip.setText(tips[0]);
     let ti = 0;
-    this.time.addEvent({
-      delay: 2600, loop: true, callback: () => {
-        ti = (ti + 1) % tips.length;
-        this.tweens.add({ targets: this.tip, alpha: 0, duration: 200, yoyo: true, onYoyo: () => this.tip.setText(tips[ti]) });
-      }
-    });
+    this.time.addEvent(2600, () => {
+      ti = (ti + 1) % tips.length;
+      this.tweens.add({ targets: this.tip, alpha: 0, duration: 200, yoyo: true, onYoyo: () => this.tip.setText(tips[ti]) });
+    }, null, -1);
 
     // ---- sound: browsers block audio until a gesture, so the FIRST tap
     // anywhere on the page starts the music. No special button to find.
