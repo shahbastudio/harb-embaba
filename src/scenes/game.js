@@ -685,7 +685,7 @@ class GameScene extends Phaser.Scene {
     // this screen changes to match instead of staying on the old default
     COOP.on('hello', (d) => { if (d && d.skin) this.applyPeerSkin(d.skin); });
     COOP.on('chat', (m, from) => {
-      CoopUI.line(from === COOP.selfId ? 'انت' : (COOP.names[from] || 'صاحبك'), m.t);
+      CoopUI.chatLine(from === COOP.selfId ? 'انت' : (COOP.names[from] || 'صاحبك'), m);
     });
     // the room this street belongs to: closing it ends this run, and says so
     this.coopRoomId = COOP.activeId;

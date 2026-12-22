@@ -134,12 +134,9 @@ class TitleScene extends Phaser.Scene {
       14, '#b3a795', { originX: 0 }).setDepth(6);
     const madeBy = txt(this, creditX, creditY + 24, 'أعاد بناءها',
       15, '#b3a795', { originX: 0 }).setDepth(6);
+    // the name is credit, not a link: he asked for the twitter link to go
     const who = txt(this, creditX + madeBy.width + 6, creditY + 24, 'Abdelrhman Ali',
       15, '#f0d79a', { originX: 0 }).setDepth(7);
-    who.setInteractive({ useHandCursor: true });
-    who.on('pointerover', () => who.setColor('#fff0cf'));
-    who.on('pointerout', () => who.setColor('#e8c98a'));
-    who.on('pointerup', () => window.open('https://x.com/abdelrhman_alli/', '_blank', 'noopener'));
     const dot = txt(this, who.x + who.width + 3, creditY + 24, '·', 15, '#8d8477', { originX: 0 }).setDepth(6);
     const ig = txt(this, dot.x + 9, creditY + 24, '@abdelrhman_ali_official', 14, '#f0d79a', { originX: 0 }).setDepth(7);
     ig.setInteractive({ useHandCursor: true });

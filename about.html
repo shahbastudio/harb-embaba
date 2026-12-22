@@ -99,7 +99,11 @@
     text-shadow:0 2px 6px rgba(0,0,0,.9);
     background:rgba(9,11,8,.62);border:1.5px solid rgba(141,116,68,.45);
     clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
-  .who a{color:var(--gold)}
+  /* his name in the credits goes to his Instagram: it has to look tappable
+     without shouting, so it carries the accent colour and a quiet underline */
+  .who a.ig{color:#f0c878;text-decoration:underline;text-decoration-thickness:2px;
+    text-underline-offset:4px;text-decoration-color:rgba(240,200,120,.55)}
+  .who a.ig:hover,.who a.ig:active{color:#ffe6b0;text-decoration-color:#ffe6b0}
   footer{margin-top:38px;padding-top:14px;border-top:1px solid rgba(141,116,68,.35);
     color:#9a927e;font-size:14px}
   footer a{color:#c9b79c}
@@ -153,7 +157,7 @@
 
   <div class="card" style="--a:#c9a86a">
     <b>الشكل</b>
-    <p>الصور والأصوات من نسخة اللعبة الأصلية سنة ٢٠٠٥، والشوارع والقهاوي والتكاتك واليفط مرسومة بالكود.</p>
+    <p>الصور والأصوات من نسخة اللعبة الأصلية سنة ٢٠٠٥، والشوارع والقهاوي والتكاتك واليفط على نفس الروح.</p>
   </div>
 
   <h2>إزاي تلعب</h2>
@@ -179,7 +183,7 @@
   </div>
 
   <h2>مين عملها</h2>
-  <p class="who">اللعبة الأصلية «حرب إمبابة» سنة ٢٠٠٥ من أحمد علي ستوديو، ومبنية على فكرة Heavy Weapon. النسخة اللي في المتصفح دي عملها من الأول وبيهتم بيها <a href="/">عبد الرحمن علي</a>.</p>
+  <p class="who">اللعبة الأصلية «حرب إمبابة» سنة ٢٠٠٥ من أحمد علي ستوديو، ومبنية على فكرة Heavy Weapon. النسخة اللي في المتصفح دي عملها من الأول وبيهتم بيها <a class="ig" href="https://www.instagram.com/abdelrhman_ali_official/" target="_blank" rel="noopener">عبد الرحمن علي</a>.</p>
 
   <p style="margin-top:26px"><a class="cta" href="/">العب حرب إمبابة</a></p>
 

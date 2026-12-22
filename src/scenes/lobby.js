@@ -164,7 +164,7 @@ class LobbyScene extends Phaser.Scene {
     COOP.on('chat', (m, from) => {
       const mine = from === COOP.selfId;
       const who = mine ? 'انت' : (COOP.names[from] || 'صاحبك');
-      CoopUI.line(who, m.t);
+      CoopUI.chatLine(who, m);
     });
     // the host's start lands on the mission channel; a failed send must never
     // keep the room from starting

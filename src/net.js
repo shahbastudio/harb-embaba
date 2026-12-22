@@ -153,7 +153,10 @@ const COOP = {
   },
 
   chat(text) {
-    const msg = { t: String(text).slice(0, 140), at: Date.now() };
+    // every message carries an id: a room that has been joined twice, or a scene
+    // that left a handler behind, used to draw the same line two or three times
+    const msg = { t: String(text).slice(0, 140), at: Date.now(),
+      id: (this.selfId || 'me') + ':' + Date.now() + ':' + Math.random().toString(36).slice(2, 7) };
     if (this.send.ch) this.send.ch(msg);
     this.emit('chat', msg, this.selfId);
   },
@@ -301,6 +304,7 @@ const CoopUI = {
   line(who, text, cls) {
     this.mount();
     if (!this.log) return;
+    if (this._seen && this._seen.has(who + '|' + text)) return;
     const d = document.createElement('div');
     d.className = 'm ' + (cls || '');
     if (who) { const w = document.createElement('span'); w.className = 'who'; w.textContent = who + ': '; d.appendChild(w); }
@@ -308,7 +312,19 @@ const CoopUI = {
     this.log.appendChild(d);
     this.log.scrollTop = this.log.scrollHeight;
   },
-  sys(text) { this.line('', text, 'sys'); }
+  sys(text) { this.line('', text, 'sys'); },
+
+  /* the chat line, de-duplicated by message id: the same message arriving twice
+     is one line on screen */
+  chatLine(who, msg) {
+    this.mount();
+    if (!msg) return;
+    if (!this._seenIds) this._seenIds = new Set();
+    const key = msg.id || (who + '|' + msg.at + '|' + msg.t);
+    if (this._seenIds.has(key)) return;
+    this._seenIds.add(key);
+    this.line(who, msg.t);
+  }
 };
 
 /* the room list has to follow the transport: a peer arriving, a peer leaving and
