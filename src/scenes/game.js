@@ -1227,7 +1227,13 @@ class GameScene extends Phaser.Scene {
 
     // tread/wing animation where the art has frames
     const m = this.cache.json.get('manifest').sheets[def.sheet];
-    if (packHeli || packTank) return e;
+    // the pack art is a single still, so it skips the frame animation below - but
+    // it must not skip the speed. Returning here before setVelocityX left every
+    // pack helicopter parked at its spawn x, off the edge of the street: it never
+    // came on screen, never got shot, never left, and the wave it belonged to
+    // could never clear. That was the empty street in مرسى المراكب, which fields
+    // three copters, and the two copters the boss brings with it.
+    if (packHeli || packTank) { e.setVelocityX(dir * e.speed); return e; }
     if (m && m.frames > 1) {
       const key = 'anim_' + def.sheet;
       if (!this.anims.exists(key)) {
