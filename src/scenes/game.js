@@ -148,8 +148,10 @@ class GameScene extends Phaser.Scene {
     this.carryKills = (data && data.kills) || 0;
     this.carryTime = (data && data.time) || 0;
     // co-op: two players, two lanes, one shared mission list. Solo is untouched.
-    this.coop = !!(data && data.coop);
-    this.coopRole = (data && data.role) || 'host';
+    // co-op can arrive on the level data or through the registry (the room hands
+    // off through the picker, which does not carry the room's flags itself)
+    this.coop = !!(data && data.coop) || !!this.game.registry.get('coopOn');
+    this.coopRole = (data && data.role) || this.game.registry.get('coopRole') || 'host';
   }
 
   /* which plate set this run draws: a mission carries its own city's plates,
@@ -626,6 +628,7 @@ class GameScene extends Phaser.Scene {
     this.rTarget = null;
 
     CoopUI.show(true);
+    CoopUI.strip(true);            // docked to the bottom edge, clear of both lanes
     CoopUI.label('شات الشارع');
     CoopUI.peerCount('٢/٢');
 
@@ -658,7 +661,7 @@ class GameScene extends Phaser.Scene {
     this._stAcc = (this._stAcc || 0) + dt;
     if (this._stAcc > 0.08) {
       this._stAcc = 0;
-      if (COOP.send.st) COOP.send.st({ x: Math.round(this.tankX), a: +this.turretAngle.toFixed(3) });
+      if (COOP.send.st) { COOP.stats.sent++; COOP.send.st({ x: Math.round(this.tankX), a: +this.turretAngle.toFixed(3) }); }
     }
     const t = this.rTarget;
     if (t) {

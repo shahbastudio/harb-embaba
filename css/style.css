@@ -154,3 +154,14 @@ html,body{
   color:#f6e6bd;padding:7px 9px;font-family:inherit;font-size:13px}
 #coopui-form button{background:#d6a45a;color:#20220f;border:0;border-radius:6px;
   padding:7px 12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+
+/* in the street the chat docks to a single strip along the very bottom edge:
+   the lanes are at y 560-660, so nothing playable is ever under it */
+.coopui.strip{left:0;right:0;bottom:0;width:auto;max-width:none;height:40px;
+  border-radius:0;border-left:0;border-right:0;border-bottom:0;flex-direction:row;align-items:center;gap:8px}
+.coopui.strip .coopui-head{display:none}
+.coopui.strip #coopui-log{flex:1;min-height:0;max-height:none;padding:0 10px;font-size:12px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.coopui.strip #coopui-form{border-top:0;padding:4px 8px;flex:0 0 320px}
+.coopui.strip #coopui-input{padding:5px 8px;font-size:12px}
+.coopui.strip #coopui-form button{padding:5px 10px;font-size:12px}

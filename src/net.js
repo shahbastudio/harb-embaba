@@ -14,6 +14,7 @@ const COOP = {
   skins: {},          // peer id -> the vehicle they picked
   host: false,        // the player who opened the room owns the mission state
   handlers: {},
+  stats: { sent: 0, recv: 0 },
   room: null,
   send: {},           // action name -> send function
   _ready: null,
@@ -30,7 +31,11 @@ const COOP = {
   },
 
   on(kind, fn) { (this.handlers[kind] = this.handlers[kind] || []).push(fn); },
-  emit(kind, data, from) { (this.handlers[kind] || []).forEach((f) => f(data, from)); },
+  emit(kind, data, from) {
+    // a handler that throws must never take the frame down with it: traffic keeps
+    // arriving while scenes change, and the old scene's objects are gone by then
+    (this.handlers[kind] || []).forEach((f) => { try { f(data, from); } catch (e) {} });
+  },
 
   async join(code, opts) {
     opts = opts || {};
@@ -57,7 +62,7 @@ const COOP = {
     const sendHi = A.hi.send, getHi = A.hi.recv;
     this.send = { st: sendSt, ms: sendMs, ch: sendCh, hi: sendHi };
 
-    getSt((d, id) => this.emit('state', d, id));
+    getSt((d, id) => { this.stats.recv++; this.emit('state', d, id); });
     getMs((d, id) => this.emit('mission', d, id));
     getCh((d, id) => this.emit('chat', d, id));
     getHi((d, id) => { this.names[id] = d.name; this.skins[id] = d.skin; this.emit('hello', d, id); });
@@ -131,6 +136,7 @@ const CoopUI = {
     });
   },
   show(on) { this.mount(); if (this.el) this.el.hidden = !on; },
+  strip(on) { this.mount(); if (this.el) this.el.classList.toggle('strip', !!on); },
   label(t) { this.mount(); if (this.title) this.title.textContent = t; },
   peerCount(t) { this.mount(); if (this.status) this.status.textContent = t; },
   line(who, text, cls) {

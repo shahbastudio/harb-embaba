@@ -33,7 +33,10 @@ class SelectScene extends Phaser.Scene {
     });
   }
 
-  init(data) { this.level = (data && data.level) || 0; }
+  init(data) {
+    this.level = (data && data.level) || 0;
+    this.coop = !!(data && data.coop);
+  }
 
   create() {
     applyRS(this);
@@ -138,7 +141,7 @@ class SelectScene extends Phaser.Scene {
     this.game.registry.set('skin', this.chosen);
     this.sound.play('sfx_buttondown');
     veilOut(this, 300);
-    this.time.delayedCall(340, () => this.scene.start('Game', { level: this.level || 0 }));
+    this.time.delayedCall(340, () => this.scene.start('Game', { level: this.level || 0, coop: this.coop }));
   }
 
   back() {

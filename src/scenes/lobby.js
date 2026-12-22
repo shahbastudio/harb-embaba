@@ -103,6 +103,7 @@ class LobbyScene extends Phaser.Scene {
 
     /* ---- the chat, in the same panel for the room and the street ---- */
     CoopUI.show(true);
+    CoopUI.strip(false);
     CoopUI.label('شات الغرفة ' + this.code);
     CoopUI.peerCount('١/٢');
     this.wireNet();
@@ -196,7 +197,6 @@ class LobbyScene extends Phaser.Scene {
     if (this._gone) return;
     this._gone = true;
     window.COOP_ACTIVE = true;
-    window.__goLog = 'go called';
     try {
       CoopUI.label('شات الشارع');
       // the same delayed hand-off the menu uses: starting a scene in the middle
@@ -205,9 +205,15 @@ class LobbyScene extends Phaser.Scene {
       // go through the scene manager itself and shut this room down first: the
       // scene plugin's queued start was being swallowed on the host once a peer
       // was connected, while the guest's identical call went through
-      this.game.scene.start('Game', data);
-      this.game.scene.stop('Lobby');
-      window.__goLog += ' started';
+      // drop this room's handlers before the scene goes away: the peer's traffic
+      // keeps arriving during the change and was landing on destroyed objects
+      COOP.handlers = {};
+      // hand off through the vehicle picker, the one path this game already
+      // takes into a level: the room screen starting Game directly was being
+      // swallowed on whichever peer created the room
+      this.game.registry.set('coopOn', true);
+      this.game.registry.set('coopRole', COOP.host ? 'host' : 'guest');
+      this.scene.start('Select', { level: 0, fromMenu: true, coop: true });
     } catch (e) { window.__goErr = String(e && e.stack || e).slice(0, 300); }
   }
 
