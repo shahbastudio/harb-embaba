@@ -9,7 +9,8 @@ const SKINS = [
   { key: 'default', name: 'الأصلي ٢٠٠٥', note: 'زي ما هو' },
   { key: 'kitty',   name: 'كيتي',        note: 'وردي وأبيض' },
   { key: 'batman',  name: 'باتمان',      note: 'أسود وذهبي' },
-  { key: 'spider',  name: 'سبايدرمان',  note: 'أحمر وأزرق' }
+  { key: 'spider',  name: 'سبايدرمان',  note: 'أحمر وأزرق' },
+  { key: 'tuktuk',  name: 'توك توك',    note: 'ابن الشارع' }
 ];
 
 function currentSkin() {
@@ -62,7 +63,7 @@ class SelectScene extends Phaser.Scene {
     UI.text(this, GAME_W / 2, 88, 'الدبابة اللي تختارها تفضل معاك في كل مرة',
       { size: F.label, color: '#e2d4b8', originX: 0.5, originY: 0.5, depth: 6, stroke: '#1b1206', strokeThickness: 4 });
 
-    const cols = 4, cw = 268, ch = 176, gapX = 18, gapY = 18;
+    const cols = 5, cw = 236, ch = 176, gapX = 16, gapY = 18;
     const gw = cols * cw + (cols - 1) * gapX;
     const x0 = (GAME_W - gw) / 2 + cw / 2;
     const y0 = 200;

@@ -5,11 +5,19 @@
 'use strict';
 
 /* the tank skins that ship: his own art, hull + turret each, plus the 2005 hull */
-window.SKIN_SET = ['kitty', 'batman', 'spider'];
+window.SKIN_SET = ['kitty', 'batman', 'spider', 'tuktuk'];
 window.SKIN_PIVOT = {                      // turret rotation pivot, in turret pixels
   kitty:  { w: 311, h: 81, px: 25.5, py: 46.7 },
   batman: { w: 313, h: 80, px: 25.7, py: 46.2 },
-  spider: { w: 312, h: 79, px: 25.6, py: 45.6 }
+  spider: { w: 312, h: 79, px: 25.6, py: 45.6 },
+  // the tuk-tuk is a vehicle, not a recolour, so it carries its own seat: the
+  // cannon turns about the centre of its 830x830 canvas, and that point is
+  // pinned to (375.5, 0) on the body - the roof plate - with the hull drawn at
+  // its own width. ax/ay are that point in tank-root space, muzzlePx is how far
+  // the barrel reaches past the pivot.
+  tuktuk: { w: 830, h: 830, px: 415, py: 415,
+            hullW: 210, turretScale: 0.20,
+            ax: -31.8, ay: -144.5, muzzlePx: 72 }
 };
 
 /* every effect key the code plays; the rest of the archive's clips are unused */

@@ -511,20 +511,30 @@ class GameScene extends Phaser.Scene {
     if (!picked) { try { picked = localStorage.getItem('embaba.skin'); } catch (e) {} }
     if (picked) this.registry.set('skin', picked);
     const skinKey = skinTexture(picked);
+    // the seat: where this vehicle's gun mounts and how big it is drawn. A tank
+    // recolour only needs a pivot; the tuk-tuk also needs its own width, its own
+    // turret scale, and the point on its roof the cannon is bolted to.
+    const seat = (window.SKIN_PIVOT && window.SKIN_PIVOT[picked]) || null;
     if (skinKey !== 'skin_default' && this.textures.exists(skinKey)) {
       hullKey = skinKey;                       // his art, scaled to the same width
       if (this.textures.exists(skinKey + '_turret')) {
         turretKey = skinKey + '_turret';
         // each turret turns around the pivot he drew it with, not the 2005 one
-        const P = window.SKIN_PIVOT && window.SKIN_PIVOT[picked];
-        if (P) { turretOx = P.px / P.w; turretOy = P.py / P.h; }
+        if (seat) { turretOx = seat.px / seat.w; turretOy = seat.py / seat.h; }
       }
+    }
+    this.aimPivot = { x: 0, y: -34 * ART };
+    this.muzzleR = 50 * ART;
+    if (seat) {
+      if (seat.ax !== undefined) this.aimPivot = { x: seat.ax, y: seat.ay };
+      if (seat.muzzlePx) this.muzzleR = seat.muzzlePx;
     }
     this.hull = this.add.image(0, 0, hullKey)
       .setOrigin(0.5, 1).setScale(ART / 3);
-    this.turret = this.add.image(0, -34 * ART, turretKey)
+    if (seat && seat.hullW) this.hull.setScale(seat.hullW / this.hull.width);
+    this.turret = this.add.image(this.aimPivot.x, this.aimPivot.y, turretKey)
       .setOrigin(turretOx, turretOy)
-      .setScale(ART / 3);
+      .setScale(seat && seat.turretScale ? seat.turretScale : ART / 3);
     this.muzzle = this.add.image(0, 0, 'muzzle', 0).setOrigin(0.5, 0.5)
       .setScale(ART * 0.8).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
     this.tankRoot.add([this.shadow, this.hull, this.turret, this.muzzle]);
@@ -748,7 +758,7 @@ class GameScene extends Phaser.Scene {
     }
 
     // ---- aiming: the turret is one sprite, rotated about its ring
-    const px = this.tankX, py = DRIVE_Y - 34 * ART;
+    const px = this.tankX + this.aimPivot.x, py = DRIVE_Y + 4 + this.aimPivot.y;
     let ang = Math.atan2(this.aimY - py, this.aimX - px);
     ang = clamp(ang, -Math.PI * 0.97, -Math.PI * 0.03);
     this.turretAngle = lerp(this.turretAngle, ang, 0.35);
@@ -756,8 +766,8 @@ class GameScene extends Phaser.Scene {
     this.recoil = lerp(this.recoil, 0, 0.18);
     const dirX = Math.cos(this.turretAngle), dirY = Math.sin(this.turretAngle);
     this.turret.setRotation(this.turretAngle);
-    this.turret.x = -dirX * this.recoil;
-    this.turret.y = -34 * ART - dirY * this.recoil;
+    this.turret.x = this.aimPivot.x - dirX * this.recoil;
+    this.turret.y = this.aimPivot.y - dirY * this.recoil;
 
     // ---- firing
     if (this.fireCooldown > 0) this.fireCooldown -= dt * 1000;
@@ -800,9 +810,9 @@ class GameScene extends Phaser.Scene {
   }
 
   muzzlePoint() {
-    const px = this.tankX, py = DRIVE_Y - 34 * ART;
+    const px = this.tankX + this.aimPivot.x, py = DRIVE_Y + 4 + this.aimPivot.y;
     const SP = window.SPRITEPACK;
-    const r = SP && SP.active ? SP.muzzlePx : 50 * ART;
+    const r = this.muzzleR || (SP && SP.active ? SP.muzzlePx : 50 * ART);
     return {
       x: px + Math.cos(this.turretAngle) * r,
       y: py + Math.sin(this.turretAngle) * r
