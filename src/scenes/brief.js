@@ -98,6 +98,10 @@ class BriefScene extends Phaser.Scene {
       return { x: (vx[ci] + vx[ci + 1]) / 2, y: (hy[rj] + hy[rj + 1]) / 2 };
     };
     const openSq = [0, 1, 2, 3].map((q) => ({ c: quadCentre0(q), w: 122, h: 46 }));
+    // the ground behind the vertical road's name stays clear too, so no block
+    // ever sits under the letters
+    const vLabelY = (hy[2] + hy[3]) / 2;
+    openSq.push({ c: { x: vx[3] + 96, y: vLabelY }, w: 190, h: 30 });
     const hitsOpen = (x, y, w, h) => openSq.some((o) =>
       x < o.c.x + o.w / 2 && x + w > o.c.x - o.w / 2 &&
       y < o.c.y + o.h / 2 && y + h > o.c.y - o.h / 2);
@@ -228,40 +232,26 @@ class BriefScene extends Phaser.Scene {
         .setShadow(0, 2, 'rgba(0,0,0,.95)', 5, false, true);
     });
 
-    // the street names: the two arterials carry the districts they run through
-    // a street name rides its road on a plate: at 8 px of road the letters would
-    // otherwise sit half on the road and half on the block behind it
-    // the name sits on the road surface with a dark halo: the street stays unbroken
-    this.add.text((vx[1] + vx[2]) / 2, hy[2], 'شارع ' + (names[1] || city.name), {
-      fontFamily: FONT_UI, fontSize: '13px', color: '#e8f2f6', rtl: true,
-      stroke: '#0b1218', strokeThickness: 4
-    }).setOrigin(0.5).setDepth(6).setAlpha(0.98);
-
-    // the vertical arterial carries a name too, but Arabic never runs sideways
-    // down a road: the name sits on the ground beside it with a leader touching
-    // the kerb, so the street surface itself is never cut
-    // the vertical runs through the north-east quadrant, so it takes that
-    // quadrant's name - the same rule the horizontal already follows - and never
-    // the landmark street, which is already labelled on the ground
-    const vName = 'شارع ' + (names[2] || city.name);
-    const vLabelY = (hy[1] + hy[2]) / 2;
+    // one street is named on the plan, and it is the one the objective stands on.
+    // The archive gives each station a single real street name - its landmark -
+    // so a second named road could only repeat a district name or invent one.
+    // Arabic never runs sideways down a road: the name sits on the ground beside
+    // it with a leader touching the kerb, so the street surface is never cut.
+    const vName = city.landmark || city.name;
     const vText = this.add.text(vx[3] + 16, vLabelY, vName, {
-      fontFamily: FONT_UI, fontSize: '13px', color: '#e8f2f6', rtl: true,
-      stroke: '#0b1218', strokeThickness: 4
+      fontFamily: FONT_UI, fontSize: '14px', color: '#ffd79a', rtl: true,
+      stroke: '#140d05', strokeThickness: 4
     }).setOrigin(0, 0.5).setDepth(6).setAlpha(0.98);
     const lead = this.add.graphics().setDepth(6);
-    lead.lineStyle(1.2, 0xcfe0e6, 0.5).lineBetween(vx[3] + 7, vLabelY, vText.x - 3, vLabelY);
+    lead.lineStyle(1.2, 0xe2c98f, 0.55).lineBetween(vx[3] + 7, vLabelY, vText.x - 3, vLabelY);
 
-    // the landmark the station is named for, drawn where it stands
-    const here = quadCentre(HERE);
-    const lm = { x: here.x + 46, y: here.y - 40 };
-    const lmG = this.add.graphics().setDepth(6);
-    lmG.fillStyle(0x0b0f0a, 0.7).fillEllipse(lm.x, lm.y + 8, 34, 12);
-    lmG.fillStyle(0xffb04a, 1).fillTriangle(lm.x, lm.y - 12, lm.x - 9, lm.y + 4, lm.x + 9, lm.y + 4);
-    lmG.fillStyle(0xffe6a8, 1).fillRect(lm.x - 1.6, lm.y - 8, 3.2, 12);
-    this.add.text(lm.x, lm.y + 10, city.landmark || city.name, {
-      fontFamily: FONT_DISP, fontSize: '17px', color: '#ffd79a', rtl: true
-    }).setOrigin(0.5, 0).setDepth(6).setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true);
+    // the objective marker, on the road it names: a gold triangle on the surface,
+    // no drop shadow under it
+    const mk = this.add.graphics().setDepth(7);
+    mk.fillStyle(0xffb04a, 1).fillTriangle(vx[3], vLabelY - 20, vx[3] - 8, vLabelY - 6, vx[3] + 8, vLabelY - 6);
+    mk.lineStyle(1.6, 0x2a1605, 0.85)
+      .strokeTriangle(vx[3], vLabelY - 20, vx[3] - 8, vLabelY - 6, vx[3] + 8, vLabelY - 6);
+    mk.fillStyle(0xffe6a8, 1).fillRect(vx[3] - 1.4, vLabelY - 16, 2.8, 8);
 
     // north and a scale, the way a printed map signs itself
     const margin = this.add.graphics().setDepth(5);

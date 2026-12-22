@@ -27,6 +27,15 @@ touch stick/fire on an emulated phone, arrows/A/D/P/Esc/M/R keys, all 8 voice cl
 v_danger firing at the boss. Rigs: /tmp/pptr/status6.js, status6m.js, status6k.js, winfix.js,
 fix6.js, fix7.js (local http server on 8477-8482 inside each script).
 
+## Street plan queue (after d99cd94)
+- 0b91ff9 readout cells back to Latin on the seven-segment face (score, mission counts,
+  score pops). Panels, posters, map, prose stay Arabic-Indic. The UI face has no
+  Arabic-Indic glyphs; do not put Arabic-Indic in the LED/readout cells.
+- 7a438f3 kerbed roundabout where the two arterials cross.
+- 816b1ce island ring one step off the ground, corniche along the east bank, and a name on
+  the vertical arterial (beside the road with a leader, named after its own quadrant -
+  never the landmark street, which caused a duplicate المعز first time).
+
 ## Open
 - Parent has the six fixes and the street-plan crop; awaiting his notes.
 - Briefing intel column uses fontFamily 'monospace' and falls back to a serif Arabic face in
