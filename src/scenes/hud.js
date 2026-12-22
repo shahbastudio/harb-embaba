@@ -14,6 +14,7 @@ class HudScene extends Phaser.Scene {
     applyRS(this);
     this.g = this.scene.get('Game');
     this.last = {};
+    this._bossShown = false;   // the HUD instance is reused by every stage
 
     const W = GAME_W, H = GAME_H;
 

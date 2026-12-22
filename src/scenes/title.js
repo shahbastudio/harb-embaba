@@ -8,6 +8,10 @@ class TitleScene extends Phaser.Scene {
 
   create() {
     applyRS(this);
+    // the same instance comes back every time the player returns to the menu:
+    // a latch left set here made الحرب dead until a page refresh
+    this._starting = false;
+    this._pendingStart = false;
     veilIn(this, 420);
     this.buildBackdrop();
 

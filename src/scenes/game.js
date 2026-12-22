@@ -211,6 +211,12 @@ class GameScene extends Phaser.Scene {
     this.waveIndex = -1;
     this.over = false; this.won = false;
     this.started = false; this.paused = false;
+    // stage-to-stage latches: scene.restart() reuses this instance, so anything
+    // the last stage set has to be cleared here or the next clear cannot advance
+    this.advancing = false;
+    this.nextLevel = null;
+    this.autoNext = null;
+    this.bossReady = false;
     this.boss = null; this.bossKilled = false;
     this.bossActive = false;
     this.time0 = 0;

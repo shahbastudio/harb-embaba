@@ -9,7 +9,13 @@
 class BriefScene extends Phaser.Scene {
   constructor() { super('Brief'); }
 
-  init(data) { this.job = data && data.mission; }
+  init(data) {
+    this.job = data && data.mission;
+    // a scene instance is reused, so never keep the latch: a stale _gone made
+    // ادخل (and ESC) dead on every briefing after the first one
+    this._gone = false;
+    this.enter = null;
+  }
 
   create() {
     applyRS(this);
