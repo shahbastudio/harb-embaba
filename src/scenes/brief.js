@@ -59,11 +59,8 @@ class BriefScene extends Phaser.Scene {
     const bank = [];
     for (let yy = MY; yy <= MY + MH; yy += 20) bank.push({ x: MX + RIVER_W - 12 + Math.sin((yy - MY) / 74) * 9, y: yy });
     bank.push({ x: MX + RIVER_W - 4, y: MY + MH }, { x: MX + RIVER_W - 4, y: MY });
-    nile.fillStyle(0x0d2634, 1).fillPoints(bank, true);
-    nile.lineStyle(2, 0x22556b, 0.8).strokePoints(bank.slice(0, -2), false);
-    this.add.text(MX + 34, MY + MH / 2, 'النيل', {
-      fontFamily: FONT_UI, fontSize: '17px', color: '#6fa8c4', rtl: true
-    }).setOrigin(0.5).setAngle(-90).setDepth(4).setAlpha(0.9);
+    nile.fillStyle(0x1c4a63, 1).fillPoints(bank, true);
+    nile.lineStyle(2, 0x4489a8, 0.9).strokePoints(bank.slice(0, -2), false);
 
     /* ---------------- the street plan ---------------- */
     // a street grid, not four quadrants: the ground is blocks between roads, the
@@ -102,12 +99,24 @@ class BriefScene extends Phaser.Scene {
         ground.fillStyle(hereCell ? 0x14211d : 0x101a20, 1).fillRect(x0, y0, x1 - x0, y1 - y0);
         const nb = 2 + Math.floor(rnd() * 4);
         for (let b = 0; b < nb; b++) {
-          const bw = 10 + rnd() * Math.min(46, (x1 - x0) * 0.5);
-          const bh = 8 + rnd() * Math.min(34, (y1 - y0) * 0.5);
+          const bw = 10 + rnd() * Math.min(50, (x1 - x0) * 0.55);
+          const bh = 8 + rnd() * Math.min(38, (y1 - y0) * 0.55);
           const bx = x0 + 4 + rnd() * Math.max(2, (x1 - x0) - bw - 8);
           const by = y0 + 4 + rnd() * Math.max(2, (y1 - y0) - bh - 8);
           if (hitsOpen(bx - 3, by - 3, bw + 6, bh + 6)) continue;
-          ground.fillStyle(hereCell ? 0x1d3a2b : 0x1b2830, 1).fillRect(bx, by, bw, bh);
+          const tone = hereCell ? 0x1d3a2b : 0x1b2830;
+          ground.fillStyle(tone, 1).fillRect(bx, by, bw, bh);
+          // about a third of the blocks step out on one side, so the city does not
+          // read as a field of identical rectangles
+          if (rnd() > 0.62) {
+            const sw = bw * (0.35 + rnd() * 0.3), sh = bh * (0.35 + rnd() * 0.3);
+            const sx = rnd() > 0.5 ? bx + bw - 2 : bx - sw + 2;
+            const sy = rnd() > 0.5 ? by + bh - 2 : by - sh + 2;
+            if (!hitsOpen(sx - 3, sy - 3, sw + 6, sh + 6)) {
+              ground.fillStyle(tone, 1).fillRect(sx, sy, sw, sh);
+              ground.fillStyle(0xffffff, 0.045).fillRect(sx, sy, sw, 2);
+            }
+          }
           ground.fillStyle(0xffffff, 0.055).fillRect(bx, by, bw, 2);
         }
       }
@@ -118,11 +127,21 @@ class BriefScene extends Phaser.Scene {
     roads.setMask(clipMask);
     for (let i = 0; i <= COLS; i++) {
       const w = (i === 3 || i === 0) ? 14 : 8;
+      if (i === 3) {
+        for (let d = TOP + 10; d < BOT - 10; d += 22) {
+          roads.lineStyle(1.6, 0x8fa6ad, 0.35).lineBetween(vx[i], d, vx[i], Math.min(d + 11, BOT - 10));
+        }
+      }
       roads.lineStyle(w, 0x4a5f66, 1).lineBetween(vx[i], TOP, vx[i], BOT);
       roads.lineStyle(1.2, 0x6f868d, 0.45).lineBetween(vx[i], TOP, vx[i], BOT);
     }
     for (let j = 0; j <= ROWS; j++) {
       const w = (j === 2 || j === 0) ? 14 : 8;
+      if (j === 2) {
+        for (let d = LFT + 10; d < RGT - 10; d += 22) {
+          roads.lineStyle(1.6, 0x8fa6ad, 0.35).lineBetween(d, hy[j], Math.min(d + 11, RGT - 10), hy[j]);
+        }
+      }
       roads.lineStyle(w, 0x4a5f66, 1).lineBetween(LFT, hy[j], RGT, hy[j]);
       roads.lineStyle(1.2, 0x6f868d, 0.45).lineBetween(LFT, hy[j], RGT, hy[j]);
     }
@@ -157,9 +176,10 @@ class BriefScene extends Phaser.Scene {
       const c = quadCentre(q);
       const nm = names[ni] || city.name;
       const hereQ = q === HERE;
-      this.add.text(c.x, c.y + (hereQ ? 22 : 0), nm, {
-        fontFamily: FONT_UI, fontSize: hereQ ? '19px' : '18px',
-        color: hereQ ? '#b6ffb0' : '#b9d6e2', rtl: true
+      if (hereQ) return;   // the street name inside the zone already carries this one
+      this.add.text(c.x, c.y, nm, {
+        fontFamily: FONT_UI, fontSize: '18px',
+        color: '#b9d6e2', rtl: true
       }).setOrigin(0.5).setDepth(6).setAlpha(1)
         .setShadow(0, 2, 'rgba(0,0,0,.95)', 5, false, true);
     });
@@ -167,12 +187,11 @@ class BriefScene extends Phaser.Scene {
     // the street names: the two arterials carry the districts they run through
     // a street name rides its road on a plate: at 8 px of road the letters would
     // otherwise sit half on the road and half on the block behind it
-    const sTxt = this.add.text((vx[1] + vx[2]) / 2, hy[2], 'شارع ' + (names[1] || city.name), {
-      fontFamily: FONT_UI, fontSize: '13px', color: '#cfe0e7', rtl: true
-    }).setOrigin(0.5).setDepth(6).setAlpha(0.95);
-    const sPlate = this.add.graphics().setDepth(5);
-    sPlate.fillStyle(0x0d1a20, 0.92);
-    sPlate.fillRoundedRect(sTxt.x - sTxt.width / 2 - 6, sTxt.y - sTxt.height / 2 - 2, sTxt.width + 12, sTxt.height + 4, 3);
+    // the name sits on the road surface with a dark halo: the street stays unbroken
+    this.add.text((vx[1] + vx[2]) / 2, hy[2], 'شارع ' + (names[1] || city.name), {
+      fontFamily: FONT_UI, fontSize: '13px', color: '#e8f2f6', rtl: true,
+      stroke: '#0b1218', strokeThickness: 4
+    }).setOrigin(0.5).setDepth(6).setAlpha(0.98);
 
     // the landmark the station is named for, drawn where it stands
     const here = quadCentre(HERE);
@@ -193,6 +212,12 @@ class BriefScene extends Phaser.Scene {
     }).setOrigin(0.5, 0).setDepth(6).setAlpha(0.85);
     const arrow = this.add.graphics().setDepth(6);
     arrow.fillStyle(0xcdbb9b, 0.8).fillTriangle(MX + MW - 46, BOT + 44, MX + MW - 53, BOT + 62, MX + MW - 39, BOT + 62);
+    const chip = this.add.graphics().setDepth(6);
+    chip.fillStyle(0x1c4a63, 1).fillRect(MX + 244, BOT + 36, 18, 12);
+    chip.lineStyle(1.4, 0x4489a8, 0.9).strokeRect(MX + 244, BOT + 36, 18, 12);
+    this.add.text(MX + 272, BOT + 42, 'النيل', {
+      fontFamily: FONT_UI, fontSize: '15px', color: '#9fd0e6', rtl: true
+    }).setOrigin(0, 0.5).setDepth(6).setAlpha(0.95);
     const bar = this.add.graphics().setDepth(6);
     bar.lineStyle(2, 0xcdbb9b, 0.7).lineBetween(MX + 360, BOT + 44, MX + 440, BOT + 44);
     bar.lineStyle(2, 0xcdbb9b, 0.7).lineBetween(MX + 360, BOT + 38, MX + 360, BOT + 50);
