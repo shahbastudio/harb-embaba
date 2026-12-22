@@ -110,8 +110,9 @@ class TitleScene extends Phaser.Scene {
     this.buildStagePicker();
 
     // keys sit at the bottom edge, below the menu and the street picker
-    UI.text(this, 1246, 690, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف  ·  F لملء الشاشة',
-      { size: T.f.caption, color: '#c9b79c', originX: 1 }).setDepth(4)
+    UI.text(this, 1246, 682, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف  ·  F لملء الشاشة',
+      { size: 15, color: '#ecdfc4', originX: 1 }).setDepth(9)
+      .setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true)
       .setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
 
     // ---- credits -------------------------------------------------------
@@ -119,11 +120,11 @@ class TitleScene extends Phaser.Scene {
     // about the sound. No archive links, no notes about the art.
     // credits sit under the best-score tag, top-left, so nothing crosses the
     // street strip along the bottom edge
-    const creditX = 34, creditY = 622;
+    const creditX = 34, creditY = 570;
     // a thin bed under the credit block so it reads on the asphalt
     const bed = this.add.graphics().setDepth(5);
-    bed.fillStyle(0x0a0806, 0.20).fillRect(creditX - 12, creditY - 14, 336, 92);
-    bed.lineStyle(1, 0xd6a45a, 0.18).strokeRect(creditX - 12, creditY - 14, 336, 92);
+    bed.fillStyle(0x0a0806, 0.20).fillRect(creditX - 12, creditY - 14, 380, 76);
+    bed.lineStyle(1, 0xd6a45a, 0.18).strokeRect(creditX - 12, creditY - 14, 380, 76);
     txt(this, creditX, creditY, 'مستوحاة من لعبة حرب امبابة الأصلية',
       14, '#b3a795', { originX: 0 }).setDepth(6);
     const madeBy = txt(this, creditX, creditY + 24, 'أعاد بناءها',
