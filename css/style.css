@@ -282,3 +282,9 @@ html,body{
   body:has(.coopui:not([hidden]):not(.min)) .fsbtn{
     bottom:calc(64px + env(safe-area-inset-bottom,0px))}
 }
+/* the chat as a tab: closed it is one button in the corner, open it lifts above
+   the road instead of covering the lanes */
+.coopui.tab:not(.min){left:10px;right:auto;bottom:calc(54px + env(safe-area-inset-bottom,0px));
+  width:min(430px,92vw);max-width:92vw;max-height:min(56vh,340px)}
+.coopui.tab.min .coopui-toggle{left:10px;right:auto;
+  bottom:calc(10px + env(safe-area-inset-bottom,0px))}

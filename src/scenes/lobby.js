@@ -130,8 +130,7 @@ class LobbyScene extends Phaser.Scene {
     this.joinBtn = joinBtn;
 
     /* ---- the chat, in the same panel for the room and the street ---- */
-    CoopUI.show(true);
-    CoopUI.strip(false);
+    CoopUI.tab();
     CoopUI.label('شات الغرفة ' + this.code);
     CoopUI.peerCount('١/٢');
     this.wireNet();

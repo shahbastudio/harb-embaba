@@ -251,6 +251,18 @@ const CoopUI = {
     }
   },
 
+  /* inside a street or a room the chat is a tab, not a panel over the play: it
+     sits closed in the corner and opens when he taps it */
+  tab() {
+    this.mount();
+    if (!this.el) return;
+    this.el.hidden = false;
+    this.el.classList.remove('strip');
+    this.el.classList.add('min', 'tab');
+    if (this.toggle) { this.toggle.textContent = 'الشات'; this.toggle.setAttribute('aria-expanded', 'false'); }
+    this.renderRooms();
+  },
+
   /* outside the room the chip still has to exist: a player can be in up to three
      rooms and needs to see them from the menu and the map, not only in a street */
   presence() {

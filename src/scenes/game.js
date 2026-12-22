@@ -683,8 +683,7 @@ class GameScene extends Phaser.Scene {
     this.rTarget = null;
     this._peerSkin = sk;
 
-    CoopUI.show(true);
-    CoopUI.strip(true);            // docked to the bottom edge, clear of both lanes
+    CoopUI.tab();                  // a tab in the corner, never a panel over the lanes
     CoopUI.label('شات الشارع');
     CoopUI.peerCount('٢/٢');
 
@@ -861,6 +860,10 @@ class GameScene extends Phaser.Scene {
 
   buildGroups() {
     this.pBullets = this.physics.add.group();
+    // every shot used to be a new physics image plus a destroy 2.2 s later, and on
+    // a phone that churn is what made firing stutter: recycle them instead
+    this._bulletPool = [];
+    this.cheapFx = (typeof RS !== 'undefined' && RS < 0.95);
     this.eBullets = this.physics.add.group();
     this.enemies = this.physics.add.group();
     this.pickups = this.physics.add.group();
@@ -1120,6 +1123,30 @@ class GameScene extends Phaser.Scene {
     tex.refresh();
   }
 
+  /* a shot from the pool when there is one, so firing does not allocate a body
+     and a sprite per trigger pull */
+  _grabShot(x, y, key) {
+    const b = this._bulletPool.pop();
+    if (!b) return null;
+    b.setTexture(key);
+    b.setActive(true).setVisible(true);
+    b.setPosition(x, y);
+    b.body.enable = true;
+    b.body.reset(x, y);
+    b.prevX = x; b.prevY = y;
+    this.pBullets.add(b);
+    return b;
+  }
+
+  _dropShot(b) {
+    if (!b || !b.active) return;
+    this.pBullets.remove(b, false, false);
+    b.setActive(false).setVisible(false);
+    if (b.body) { b.body.stop(); b.body.enable = false; }
+    if (this._bulletPool.length < 26) this._bulletPool.push(b);
+    else b.destroy();
+  }
+
   muzzlePoint() {
     const px = this.tankX + this.aimPivot.x, py = DRIVE_Y + 4 + this.aimPivot.y;
     const SP = window.SPRITEPACK;
@@ -1142,10 +1169,19 @@ class GameScene extends Phaser.Scene {
 
     const EPS = window.ENEMYPACK;
     const packShot = EPS && EPS.active;
-    const shot = this.physics.add.image(m.x, m.y,
-      laser ? 'laserbolt' : (packShot ? EPS.shell : 'shell'));
+    const shotKey = laser ? 'laserbolt' : (packShot ? EPS.shell : 'shell');
+    // a phone never needs more than a handful of shells in the air; past that the
+    // oldest effect is the one that costs frames
+    if (this.cheapFx && this.pBullets.countActive(true) > 16) return;
+    let shot = this._grabShot(m.x, m.y, shotKey);
+    if (shot) {
+      shot.setBlendMode((!packShot || laser) ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL);
+      shot.setAlpha(1);
+    } else {
+      shot = this.physics.add.image(m.x, m.y, shotKey);
+      if (!packShot || laser) shot.setBlendMode(Phaser.BlendModes.ADD);
+    }
     shot.setDepth(17);
-    if (!packShot || laser) shot.setBlendMode(Phaser.BlendModes.ADD);
     shot.setRotation(this.turretAngle);
     shot.setScale(laser ? 1 : 1.1);
     shot.damage = laser ? 3 : 1;
@@ -1160,20 +1196,25 @@ class GameScene extends Phaser.Scene {
       shot.setFlipX(Math.cos(this.turretAngle) > 0);
       shot.body.setSize(18, 10);           // same hitbox as the old 28x10 shell
     }
-    this.time.delayedCall(2200, () => shot.active && shot.destroy());
+    this.time.delayedCall(2200, () => shot.active && this._dropShot(shot));
 
     // trail
-    this.fxEmber.emitParticleAt(m.x, m.y, 2);
+    this.fxEmber.emitParticleAt(m.x, m.y, this.cheapFx ? 1 : 2);
     this.muzzle.setPosition(m.x, m.y).setRotation(this.turretAngle)
       .setVisible(true).setAlpha(1).setScale(ART * rand(0.85, 1.15));
     this.tweens.killTweensOf(this.muzzle);
     this.tweens.add({ targets: this.muzzle, alpha: 0, duration: 90, onComplete: () => this.muzzle.setVisible(false) });
     this.recoil = 9;
-    this.juice.shake(0.0022, 70);
-    this.juice.punch(1.004, 60);
+    // on a phone the shake and the zoom punch redraw the whole street with a new
+    // camera transform on every trigger pull: that is the freeze he feels, so the
+    // shot keeps its muzzle flash and its shell and drops the camera work
+    if (!this.cheapFx) {
+      this.juice.shake(0.0022, 70);
+      this.juice.punch(1.004, 60);
+    }
     this.sound.play(this.weaponTier === 2 ? 'sfx_laser' : pick(['sfx_tankfire', 'sfx_tankfire1', 'sfx_tankfire2']),
       { volume: 0.30, rate: rand(0.94, 1.08) });
-    this.fxSpark.emitParticleAt(m.x, m.y, 3);
+    this.fxSpark.emitParticleAt(m.x, m.y, this.cheapFx ? 1 : 3);
   }
 
   updateBullets() {
@@ -1192,7 +1233,7 @@ class GameScene extends Phaser.Scene {
       if (!b || !b.active) return;
       const x0 = b.prevX === undefined ? b.x : b.prevX;
       const y0 = b.prevY === undefined ? b.y : b.prevY;
-      if (b.x < -140 || b.x > GAME_W + 140 || b.y < -140 || b.y > GAME_H + 60) { b.destroy(); return; }
+      if (b.x < -140 || b.x > GAME_W + 140 || b.y < -140 || b.y > GAME_H + 60) { this._dropShot(b); return; }
       let done = false;
       this.enemies.children.each(e => {
         if (done || !e || !e.active || e.dead) return;
@@ -1203,8 +1244,8 @@ class GameScene extends Phaser.Scene {
       });
       if (!done && this.boss && this.bossReady) {
         if (segHit(x0, y0, b.x, b.y, this.boss.x, this.boss.y, 170)) {
-          this.fxSpark.emitParticleAt(b.x, b.y, 5);
-          b.destroy();
+          this.fxSpark.emitParticleAt(b.x, b.y, this.cheapFx ? 2 : 5);
+          this._dropShot(b);
           this.hurtBoss(b.damage || 1);
           done = true;
         }
@@ -1379,9 +1420,9 @@ class GameScene extends Phaser.Scene {
 
   onBulletHitEnemy(bullet, enemy) {
     if (!bullet.active || !enemy.active || enemy.dead) return;
-    this.fxSpark.emitParticleAt(bullet.x, bullet.y, 6);
+    this.fxSpark.emitParticleAt(bullet.x, bullet.y, this.cheapFx ? 3 : 6);
     this.sound.play('sfx_bullethit', { volume: 0.16, rate: rand(0.9, 1.2) });
-    bullet.destroy();
+    this._dropShot(bullet);
     this.hurtEnemy(enemy, bullet.damage || 1);
   }
 
