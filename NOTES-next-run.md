@@ -86,3 +86,14 @@ Offered to load the title street only and pull each level plate on demand. Waiti
 The mission banner lives in the HUD scene (hud.js emits hud:mission:title and SC.missionTitle is called with
 the HUD scene), so HUD renders above the Game scene and a banner will draw over a missionResult card if you
 fire the card from a harness while the intro banner is still up. Not a real-play overlap.
+
+## All stations open, pushed ff1c067 (10:56)
+He decided: every city playable from the first launch, only the missions inside a city gate.
+- map.js: nextJob is now per city (nextIn(homeCity)); canOpen() always true; mission rows use
+  isOpen = cleared || i===0 || cleared(i-1). Clicking a mission writes localStorage embaba.lastcity.
+- map.js: homeCity = last played & unfinished -> started & unfinished -> first unfinished -> first.
+- map.js: station order numbers 1..6 removed (they implied a sequence), legend key مقفولة removed.
+- title.js: all five street chips open, locked branch + مقفولة word deleted; embaba.unlocked is now unused
+  by the title (game.js still writes it).
+- Progress storage unchanged: embaba.cleared is a set of "city:mission" keys, already independent per city.
+- Verified fresh-progress render: 6 interactive station zones, alex panel 1 open / 2-4 locked. U1-map.png.
