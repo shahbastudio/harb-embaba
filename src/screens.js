@@ -892,7 +892,7 @@ SC.missionResult = function (scene, d) {
   // primary on the right, like the pause card and the tank picker: in RTL the
   // right-hand button is the one you read first, so the retry must not sit there
   if (closed) {
-    card.add(scene.add.text(0, -ch / 2 + 196, 'الغرفة اتقفلت، والشارع لسه قدامك', {
+    card.add(scene.add.text(0, -ch / 2 + 196, 'والشارع لسه قدامك', {
       fontFamily: FONT_UI, fontSize: '18px', color: '#e8c98a', rtl: true
     }).setOrigin(0.5));
     // the run is over, but nobody is pushed out of the game: the same street is
