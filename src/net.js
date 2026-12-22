@@ -7,6 +7,8 @@
 'use strict';
 
 const COOP = {
+  // The room in play. Everything below it mirrors the active room, so the street
+  // and the room screen keep working exactly as they did with one room.
   code: '',
   joined: false,
   peers: [],          // peer ids currently connected
@@ -18,6 +20,13 @@ const COOP = {
   room: null,
   send: {},           // action name -> send function
   _ready: null,
+
+  /* Up to three rooms at once. Each keeps its own transport, its own peers and
+     its own mission ownership; `activeId` says which one the street is playing. */
+  rooms: {},          // room id (the code) -> record
+  roomOrder: [],      // ids, oldest first
+  activeId: null,
+  maxRooms: 3,
 
   /* The transport is 219 KB and only the co-op room needs it, so it is fetched
      the first time someone opens a room instead of on every page load. */
@@ -44,14 +53,23 @@ const COOP = {
 
   async join(code, opts) {
     opts = opts || {};
+    const id = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'EMBABA';
+    // already in this room: just make it the one in play
+    if (this.rooms[id]) { this.activate(id); return this.rooms[id].room; }
+    if (this.roomOrder.length >= this.maxRooms) {
+      this.emit('error', { code: 'room-limit', max: this.maxRooms });
+      throw new Error('room-limit');
+    }
     const T = await this.waitTrystero();
-    this.code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'EMBABA';
-    this.host = !!opts.host;
     this.selfId = T.selfId;
     // appId namespaces the room so these codes cannot collide with anyone
     // else's app on the same public relays
-    const room = T.joinRoom({ appId: 'harb-embaba-coop' }, this.code);
-    this.room = room;
+    const room = T.joinRoom({ appId: 'harb-embaba-coop' }, id);
+    const rec = { id, code: id, room, peers: [], names: {}, skins: {},
+      host: !!opts.host, send: {}, joinedAt: Date.now() };
+    this.rooms[id] = rec;
+    this.roomOrder.push(id);
+    this.activate(id);
 
     // makeAction has shipped as a tuple and as {send, receive}; take either
     const act = (name) => {
@@ -65,27 +83,73 @@ const COOP = {
     const sendMs = A.ms.send, getMs = A.ms.recv;
     const sendCh = A.ch.send, getCh = A.ch.recv;
     const sendHi = A.hi.send, getHi = A.hi.recv;
-    this.send = { st: sendSt, ms: sendMs, ch: sendCh, hi: sendHi };
+    const sends = { st: sendSt, ms: sendMs, ch: sendCh, hi: sendHi };
+    rec.send = sends;
+    this.send = sends;
 
     getSt((d, id) => { this.stats.recv++; this.emit('state', d, id); });
     getMs((d, id) => this.emit('mission', d, id));
     getCh((d, id) => this.emit('chat', d, id));
     getHi((d, id) => { this.names[id] = d.name; this.skins[id] = d.skin; this.emit('hello', d, id); });
 
-    room.onPeerJoin((id) => {
-      this.peers = Object.keys(room.getPeers());
+    room.onPeerJoin((peer) => {
+      rec.peers = Object.keys(room.getPeers());
+      if (this.activeId === id) this.peers = rec.peers;
       // two is the cap: a third browser is refused by the room itself
-      this.emit('join', id);
-      try { sendHi({ name: opts.name || 'لاعب', skin: opts.skin || 'default' }, id); } catch (e) {}
+      this.emit('join', peer, id);
+      try { sendHi({ name: opts.name || 'لاعب', skin: opts.skin || 'default' }, peer); } catch (e) {}
     });
-    room.onPeerLeave((id) => {
-      this.peers = Object.keys(room.getPeers());
-      delete this.names[id]; delete this.skins[id];
-      this.emit('leave', id);
+    room.onPeerLeave((peer) => {
+      rec.peers = Object.keys(room.getPeers());
+      if (this.activeId === id) this.peers = rec.peers;
+      delete rec.names[peer]; delete rec.skins[peer];
+      delete this.names[peer]; delete this.skins[peer];
+      this.emit('leave', peer, id);
     });
-    this.peers = Object.keys(room.getPeers());
+    rec.peers = Object.keys(room.getPeers());
+    this.peers = rec.peers;
     this.joined = true;
     return room;
+  },
+
+  /* make a room the one the street is playing in */
+  activate(id) {
+    const r = this.rooms[id];
+    if (!r) return null;
+    this.activeId = id;
+    this.room = r.room; this.code = r.code; this.host = r.host;
+    this.peers = r.peers; this.names = r.names; this.skins = r.skins;
+    this.send = r.send; this.joined = true;
+    return r;
+  },
+
+  /* the chip's list: one row per room, oldest first */
+  roomList() {
+    return this.roomOrder.map((id) => {
+      const r = this.rooms[id];
+      return { id, code: r.code, peers: r.peers.length, host: r.host, active: id === this.activeId };
+    });
+  },
+
+  /* closing a room leaves that transport and drops it from the list. The other
+     side hears a leave from the transport itself, so nothing has to be announced
+     before the door shuts. */
+  closeRoom(id) {
+    const r = this.rooms[id];
+    if (!r) return false;
+    try { r.room.leave(); } catch (e) {}
+    delete this.rooms[id];
+    this.roomOrder = this.roomOrder.filter((x) => x !== id);
+    if (this.activeId === id) {
+      const next = this.roomOrder[this.roomOrder.length - 1];
+      if (next) this.activate(next);
+      else {
+        this.activeId = null; this.room = null; this.code = '';
+        this.joined = false; this.peers = []; this.send = {};
+      }
+    }
+    this.emit('roomclosed', { id });
+    return true;
   },
 
   chat(text) {
@@ -95,8 +159,13 @@ const COOP = {
   },
 
   leave() {
-    try { if (this.room) this.room.leave(); } catch (e) {}
+    Object.keys(this.rooms).forEach((id) => {
+      try { this.rooms[id].room.leave(); } catch (e) {}
+      delete this.rooms[id];
+    });
+    this.roomOrder = []; this.activeId = null;
     this.room = null; this.joined = false; this.peers = [];
+    this.send = {}; this.code = '';
   }
 };
 
@@ -152,7 +221,51 @@ const CoopUI = {
       COOP.chat(v);
     });
   },
-  show(on) { this.mount(); if (this.el) this.el.hidden = !on; },
+  show(on) { this.mount(); if (this.el) this.el.hidden = !on; if (on) this.renderRooms(); },
+
+  /* the list of rooms this player is in. One room is not a list, so it stays
+     hidden until there is a second one to choose between. */
+  renderRooms() {
+    this.mount();
+    const el = document.getElementById('coopui-rooms');
+    if (!el) return;
+    const list = (typeof COOP !== 'undefined' && COOP.roomList) ? COOP.roomList() : [];
+    if (list.length < 2) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = '';
+    const h = document.createElement('div');
+    h.className = 'h';
+    h.textContent = 'غرفك (' + list.length + '/' + arNum(String(COOP.maxRooms || 3)) + ')';
+    el.appendChild(h);
+    list.forEach((r) => {
+      const row = document.createElement('div');
+      row.className = 'coopui-room' + (r.active ? ' on' : '');
+      const c = document.createElement('span');
+      c.className = 'code'; c.textContent = r.code;
+      row.appendChild(c);
+      const n = document.createElement('span');
+      n.className = 'n'; n.textContent = r.peers ? (arNum(String(r.peers)) + ' جوه') : 'لوحده';
+      row.appendChild(n);
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'x'; x.textContent = '✕'; x.title = 'اقفل الغرفة';
+      x.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const was = r.active;
+        COOP.closeRoom(r.id);
+        this.renderRooms();
+        this.sys('قفلت غرفة ' + r.code);
+        if (was && COOP.rooms[COOP.activeId]) this.sys('بقيت في غرفة ' + COOP.code);
+      });
+      row.appendChild(x);
+      row.addEventListener('click', () => {
+        if (r.active) return;
+        COOP.activate(r.id);
+        this.renderRooms();
+        this.sys('بقيت في غرفة ' + r.code);
+      });
+      el.appendChild(row);
+    });
+  },
   strip(on) { this.mount(); if (this.el) this.el.classList.toggle('strip', !!on); },
   label(t) { this.mount(); if (this.title) this.title.textContent = t; },
   peerCount(t) { this.mount(); if (this.status) this.status.textContent = t; },
@@ -168,3 +281,9 @@ const CoopUI = {
   },
   sys(text) { this.line('', text, 'sys'); }
 };
+
+/* the room list has to follow the transport: a peer arriving, a peer leaving and
+   a room closing all change what the chip shows */
+COOP.on('join', () => CoopUI.renderRooms && CoopUI.renderRooms());
+COOP.on('leave', () => CoopUI.renderRooms && CoopUI.renderRooms());
+COOP.on('roomclosed', () => CoopUI.renderRooms && CoopUI.renderRooms());

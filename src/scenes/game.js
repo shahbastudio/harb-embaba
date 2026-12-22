@@ -687,7 +687,15 @@ class GameScene extends Phaser.Scene {
     COOP.on('chat', (m, from) => {
       CoopUI.line(from === COOP.selfId ? 'انت' : (COOP.names[from] || 'صاحبك'), m.t);
     });
-    COOP.on('leave', () => CoopUI.sys('صاحبك خرج من الشارع'));
+    COOP.on('leave', () => {
+      CoopUI.sys('صاحبك خرج من الشارع');
+      // the door shutting must not take this run with it: if the friend owned
+      // the mission counter, it comes over and this street can still be finished
+      if (this.mission && this.mission.state === 'active' && this.coopRole === 'guest') {
+        this.coopRole = 'host';
+        CoopUI.sys('المهمة بقت عليك');
+      }
+    });
     COOP.on('mission', (d) => {
       if (!d) return;
       if (d.kind === 'start') return;              // both are already in
@@ -731,7 +739,14 @@ class GameScene extends Phaser.Scene {
   applyPeerSkin(sk) {
     if (!sk || sk === this._peerSkin || !this.rHull) return;
     const has = sk !== 'default' && this.textures.exists('skin_' + sk);
-    if (sk !== 'default' && !has) return;      // their sheet has not arrived yet
+    if (sk !== 'default' && !has) {
+      // their sheet has not arrived yet: remember the pick and put it on the
+      // moment it lands, instead of leaving the friend in the default tank for
+      // the whole street
+      this._pendingPeerSkin = sk;
+      return;
+    }
+    this._pendingPeerSkin = null;
     const seat = (window.SKIN_PIVOT && window.SKIN_PIVOT[sk]) || null;
     const sc = 0.86;
     this._peerSkin = sk;
@@ -897,6 +912,12 @@ class GameScene extends Phaser.Scene {
 
   /* ---------------------------------------------------------------- update */
   update(time, delta) {
+    // a peer skin whose sheet arrived after the hello is applied here
+    if (this._pendingPeerSkin && this.textures.exists('skin_' + this._pendingPeerSkin)) {
+      const pend = this._pendingPeerSkin;
+      this._pendingPeerSkin = null;
+      this.applyPeerSkin(pend);
+    }
     this.waveWatch();
     // a slow frame must not slow the world: clamping at 40 ms made the gun fire
     // at a fraction of its rate and the shells crawl on a phone that dips below
