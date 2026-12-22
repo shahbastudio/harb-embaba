@@ -293,7 +293,9 @@ function arNum(n) {
 }
 
 function fmtScore(n) {
-  return arNum(String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '،'));
+  // no thousands separator: under bidi a ، between Arabic-Indic digits lands on
+  // the wrong end of the number (٣،٠٠٠ draws as ٣٠٠٠،), so the digits run bare
+  return arNum(String(Math.round(n)));
 }
 
 // Phaser text helper that always uses the right Arabic style

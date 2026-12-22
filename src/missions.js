@@ -39,9 +39,9 @@ const MISSION_CITIES = [
         line: 'أسقط ٥ طيارات في ٦٠ ثانية', reward: { kind: 'score', amount: 1600 },
         intel: { pop: 36000, what: 'ممشى الميناء', obj: 'أسقط ٥ طيارات قبل ما الوقت يخلص' },
         enemy: { sheet: 'v_jet', weapon: 'رشاش جوّي', armor: 2, score: 130 } },
-      { kind: 'kills', target: 6, time: 55, title: 'واجهة بورسعيد',
-        line: 'أسقط ٦ طيارات في ٥٥ ثانية', reward: { kind: 'score', amount: 1800 },
-        intel: { pop: 41000, what: 'واجهة بورسعيد البحرية', obj: 'أسقط ٦ طيارات قبل ما الوقت يخلص' },
+      { kind: 'kills', only: 'bomber', target: 4, time: 75, title: 'قنابل على الميناء',
+        line: 'أسقط ٤ قاذفات في ٧٥ ثانية', reward: { kind: 'weapon', tier: 2, ms: 12000 },
+        intel: { pop: 41000, what: 'واجهة بورسعيد البحرية', obj: 'أسقط ٤ قاذفات قبل ما الوقت يخلص' },
         enemy: { sheet: 'v_bomber', weapon: 'قنابل', armor: 3, score: 150 } }
     ,
       { kind: 'clean', wave: 1, title: 'من غير خدش',
@@ -105,10 +105,10 @@ const MISSION_CITIES = [
         line: 'أسقط ٥ طيارات في ٦٠ ثانية', reward: { kind: 'weapon', tier: 2, ms: 12000 },
         intel: { pop: 45200, what: 'شارع الأقصر بين المعابد والأسواق', obj: 'أسقط ٥ طيارات قبل ما الوقت يخلص' },
         enemy: { sheet: 'v_heli', weapon: 'رشاش دوّار', armor: 2, score: 110 } },
-      { kind: 'kills', target: 6, time: 55, title: 'الكرنك',
-        line: 'أسقط ٦ طيارات في ٥٥ ثانية', reward: { kind: 'score', amount: 2200 },
-        intel: { pop: 51000, what: 'شارع مصري قديم بجوار المعابد', obj: 'أسقط ٦ طيارات قبل ما الوقت يخلص' },
-        enemy: { sheet: 'v_bomber', weapon: 'قنابل', armor: 3, score: 150 } }
+      { kind: 'kills', only: 'jet', target: 5, time: 70, title: 'طيران فوق الكرنك',
+        line: 'أسقط ٥ طيارات في ٧٠ ثانية', reward: { kind: 'score', amount: 2200 },
+        intel: { pop: 51000, what: 'شارع مصري قديم بجوار المعابد', obj: 'أسقط ٥ طيارات قبل ما الوقت يخلص' },
+        enemy: { sheet: 'v_jet', weapon: 'رشاش جوّي', armor: 2, score: 130 } }
     ,
       { kind: 'clean', wave: 1, title: 'أعمدة الكرنك',
         line: 'خلّص الموجة التانية من غير ما تتضرب', reward: { kind: 'score', amount: 2300 },
