@@ -284,8 +284,10 @@ class BriefScene extends Phaser.Scene {
 
     const it = job.def.intel || {};
     const G = '#3ee85f';
+    // the UI face, not monospace: the system monospace has no Arabic and falls
+    // back to a serif, which is what this column used to render in
     const monoF = (x, y, txt, size) => this.add.text(x, y, txt, {
-      fontFamily: 'monospace', fontSize: (size || 16) + 'px', color: G
+      fontFamily: FONT_UI, fontSize: (size || 16) + 'px', color: G, rtl: true
     }).setOrigin(1, 0).setDepth(3);
     const arab = (x, y, txt, size) => this.add.text(x, y, txt, {
       fontFamily: FONT_UI, fontSize: (size || 17) + 'px', color: G, rtl: true
