@@ -55,12 +55,22 @@ class BriefScene extends Phaser.Scene {
     const J = (n) => (rnd() - 0.5) * (n || 18);
 
     // the Nile down the left edge, with a wavy bank
+    // a river, not a stripe: it meanders and it widens as it runs south, and it
+    // sits inside the plan instead of hugging the frame
     const nile = this.add.graphics().setDepth(1);
-    const bank = [];
-    for (let yy = MY; yy <= MY + MH; yy += 20) bank.push({ x: MX + RIVER_W - 12 + Math.sin((yy - MY) / 74) * 9, y: yy });
-    bank.push({ x: MX + RIVER_W - 4, y: MY + MH }, { x: MX + RIVER_W - 4, y: MY });
-    nile.fillStyle(0x1c4a63, 1).fillPoints(bank, true);
-    nile.lineStyle(2, 0x4489a8, 0.9).strokePoints(bank.slice(0, -2), false);
+    const rTop = MY + 8, rBot = MY + MH - 8;
+    const centreAt = (t) => MX + 30 + Math.sin(t * 3.05) * 11 + t * 8;
+    const widthAt = (t) => 9 + t * 17;
+    const rLeft = [], rRight = [];
+    for (let i = 0; i <= 28; i++) {
+      const t = i / 28, y = rTop + (rBot - rTop) * t;
+      const c = centreAt(t), w = widthAt(t);
+      rLeft.push({ x: c - w / 2, y });
+      rRight.push({ x: c + w / 2, y });
+    }
+    nile.fillStyle(0x1c4a63, 1).fillPoints(rLeft.concat(rRight.slice().reverse()), true);
+    nile.lineStyle(1.6, 0x4489a8, 0.85).strokePoints(rLeft, false);
+    nile.lineStyle(1.6, 0x4489a8, 0.85).strokePoints(rRight, false);
 
     /* ---------------- the street plan ---------------- */
     // a street grid, not four quadrants: the ground is blocks between roads, the
