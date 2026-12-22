@@ -87,12 +87,13 @@ const COOP = {
       // 0.27 hands back {send, onMessage, onReceive, onReceiveProgress}
       return { send: a.send, recv: (cb) => (a.onMessage || a.onReceive)(cb) };
     };
-    const A = { st: act('st'), ms: act('ms'), ch: act('ch'), hi: act('hi') };
+    const A = { st: act('st'), ms: act('ms'), ch: act('ch'), hi: act('hi'), ev: act('ev') };
     const sendSt = A.st.send, getSt = A.st.recv;
     const sendMs = A.ms.send, getMs = A.ms.recv;
     const sendCh = A.ch.send, getCh = A.ch.recv;
     const sendHi = A.hi.send, getHi = A.hi.recv;
-    const sends = { st: sendSt, ms: sendMs, ch: sendCh, hi: sendHi };
+    const sendEv = A.ev.send, getEv = A.ev.recv;
+    const sends = { st: sendSt, ms: sendMs, ch: sendCh, hi: sendHi, ev: sendEv };
     rec.send = sends;
     this.send = sends;
 
@@ -100,6 +101,8 @@ const COOP = {
     getMs((d, id) => this.emit('mission', d, id));
     getCh((d, id) => this.emit('chat', d, id));
     getHi((d, id) => { this.names[id] = d.name; this.skins[id] = d.skin; this.emit('hello', d, id); });
+    // the street's own events: shots and the damage they do, decided by the host
+    getEv((d, id) => this.emit('event', d, id));
 
     room.onPeerJoin((peer) => {
       rec.peers = Object.keys(room.getPeers());

@@ -696,6 +696,17 @@ class GameScene extends Phaser.Scene {
     COOP.on('chat', (m, from) => {
       CoopUI.chatLine(from === COOP.selfId ? 'انت' : (COOP.names[from] || 'صاحبك'), m);
     });
+    // one street, one authority. The guest draws its own shell the moment it fires
+    // and tells the host where it went; the host decides what it hit and says so,
+    // and the guest applies the same damage to its copy. Nothing here waits for the
+    // other side, so the shot still feels immediate.
+    this._netEnemy = {};
+    COOP.on('event', (d) => {
+      if (!d || !this.coop) return;
+      if (d.k === 'shot') { if (this.coopRole === 'host') this.peerShot(d); return; }
+      if (d.k === 'dmg') { if (this.coopRole === 'guest') this.applyNetDamage(d); return; }
+    });
+
     // the room this street belongs to: closing it ends this run, and says so
     this.coopRoomId = COOP.activeId;
     COOP.on('roomclosed', (d) => {
@@ -797,6 +808,44 @@ class GameScene extends Phaser.Scene {
       });
       this.load.start();
     } catch (e) { this._skinReqs[sk] = false; }
+  }
+
+  /* a shell the friend fired, resolved on the host's street: same geometry the
+     local bullets use, one damage event back to both sides */
+  peerShot(d) {
+    if (!d || this.over) return;
+    const ax = d.x, ay = d.y, ang = d.a || 0;
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    let best = null, bestT = 1e9;
+    this.enemies.children.each((e) => {
+      if (!e || !e.active || e.dead) return;
+      const rx = e.x - ax, ry = e.y - ay;
+      const t = rx * dx + ry * dy;
+      if (t < 0) return;
+      const px = ax + dx * t, py = ay + dy * t;
+      if (Math.hypot(e.x - px, e.y - py) > Math.max(46, e.displayWidth * 0.34)) return;
+      if (t < bestT) { bestT = t; best = e; }
+    });
+    this.fxSpark.emitParticleAt(ax + dx * bestT, ay + dy * bestT, this.cheapFx ? 2 : 4);
+    if (!best) return;
+    const dmg = d.d || 1;
+    this.hurtEnemy(best, dmg);
+    this.netDamage(best.uid, dmg);
+  }
+
+  /* the host's word on damage: both sides apply it, so both streets lose the same
+     enemies and the count is one count */
+  netDamage(uid, dmg) {
+    if (!this.coop || !COOP.send.ev) return;
+    try { COOP.send.ev({ k: 'dmg', uid, dmg }); } catch (e) {}
+  }
+
+  applyNetDamage(d) {
+    if (!d || !d.uid) return;
+    let hit = null;
+    this.enemies.children.each((e) => { if (e && e.active && e.uid === d.uid) hit = e; });
+    if (!hit) return;
+    this.hurtEnemy(hit, d.dmg || 1);
   }
 
   applyPeerSkin(sk) {
@@ -1205,6 +1254,9 @@ class GameScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.muzzle);
     this.tweens.add({ targets: this.muzzle, alpha: 0, duration: 90, onComplete: () => this.muzzle.setVisible(false) });
     this.recoil = 9;
+    if (this.coop && this.coopRole === 'guest' && COOP.send.ev) {
+      try { COOP.send.ev({ k: 'shot', x: m.x, y: m.y, a: this.turretAngle, d: shot.damage || 1 }); } catch (e) {}
+    }
     // on a phone the shake and the zoom punch redraw the whole street with a new
     // camera transform on every trigger pull: that is the freeze he feels, so the
     // shot keeps its muzzle flash and its shell and drops the camera work
@@ -1269,7 +1321,7 @@ class GameScene extends Phaser.Scene {
   }
 
   /* ---------------------------------------------------------------- enemies */
-  spawnEnemy(type, side) {
+  spawnEnemy(type, side, uid) {
     // the street is aircraft now: a ground unit from the original wave table
     // becomes the nearest thing that flies, so no truck, dozer or tank drives in
     if (GROUND_TO_AIR[type]) type = GROUND_TO_AIR[type];
@@ -1308,6 +1360,7 @@ class GameScene extends Phaser.Scene {
     e.hp = Math.max(1, Math.round(def.hp * D.hp)); e.maxHp = e.hp;
     e.type = type; e.dir = dir; e.baseY = y;
     e.wantSheet = wantSheet;
+    e.uid = uid || (type + ':' + Math.round(x) + ':' + Math.round(y));
     e.t = rand(0, 6); e.fireAt = rand(700, 1600) * D.fire;
     e.speed = def.speed * D.speed;
     this.enemies.add(e);
@@ -1440,8 +1493,12 @@ class GameScene extends Phaser.Scene {
     if (!bullet.active || !enemy.active || enemy.dead) return;
     this.fxSpark.emitParticleAt(bullet.x, bullet.y, this.cheapFx ? 3 : 6);
     this.sound.play('sfx_bullethit', { volume: 0.16, rate: rand(0.9, 1.2) });
+    const dmg = bullet.damage || 1;
     this._dropShot(bullet);
-    this.hurtEnemy(enemy, bullet.damage || 1);
+    // in a room the guest's shells are cosmetic: its hits are decided by the host
+    if (this.coop && this.coopRole === 'guest') return;
+    this.hurtEnemy(enemy, dmg);
+    if (this.coop) this.netDamage(enemy.uid, dmg);
   }
 
   hurtEnemy(e, dmg) {
@@ -1738,8 +1795,11 @@ class GameScene extends Phaser.Scene {
       : (this.waveIndex === 0 ? 'الموجة ١ — ' + stage.name : nm);
     this.events.emit('hud:wave', label, false);
     const D = diffOf(this);
-    w.spawn.forEach(([type, side, at]) => {
-      this.time.delayedCall(Math.round(at * D.gap), () => { if (!this.over) this.spawnEnemy(type, side); });
+    w.spawn.forEach(([type, side, at], slot) => {
+      // the id is the wave and the slot in the wave table, so both clients name the
+      // same enemy the same thing without having to sync the spawn itself
+      const uid = this.waveIndex + ':' + slot;
+      this.time.delayedCall(Math.round(at * D.gap), () => { if (!this.over) this.spawnEnemy(type, side, uid); });
     });
     this.waveEndAt = this.time.now + 999999;
     this.waveDone = false;
