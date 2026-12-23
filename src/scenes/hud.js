@@ -132,15 +132,7 @@ class HudScene extends Phaser.Scene {
 
     /* ---------------- touch controls ---------------- */
     if (this.g.isTouch) {
-      // No button and no resting stick: the ring appears under the thumb wherever
-      // it lands, and the right half is a bare fire zone. Three looks, one
-      // behaviour - ?stick=2 picks another look for a side-by-side capture.
-      this.stickStyle = 1;
-      try {
-        const q = new URLSearchParams(location.search).get('stick');
-        if (q) this.stickStyle = Math.max(1, Math.min(3, parseInt(q, 10) || 1));
-      } catch (e) { /* no URL search on this host */ }
-      this.buildStick();
+      // the stick is drawn by the game scene, where the pointer coordinates live
     }
 
     /* ---------------- pause: a stencilled order slip ---------------- */
@@ -317,103 +309,6 @@ class HudScene extends Phaser.Scene {
         this._missionUI.progress({ got: m.got, target: m.def.target, timeLeft: left, total: m.def.time });
       }
     }
-    if (this.stickBox && g.stick) {
-      // pinned: the ring sits at its anchor all the time, the pad deflects from
-      // that centre, and it is already home when the thumb arrives
-      const st = g.stick;
-      const R = g.stickR || 62;
-      if (g.stickAnchor && (this.stickBox.x !== g.stickAnchor.x || this.stickBox.y !== g.stickAnchor.y)) {
-        this.stickBox.setPosition(g.stickAnchor.x, g.stickAnchor.y);
-      }
-      let dx = st.x - st.x0, dy = st.y - st.y0;
-      const d = Math.hypot(dx, dy) || 0;
-      const t = Math.min(1, d / R);
-      if (d > R) { dx = dx / d * R; dy = dy / d * R; }
-      if (this.stickPad) this.stickPad.setPosition(dx, dy);
-      if (this.stickGhost) this.stickGhost.setAlpha(Math.min(0.22, Math.max(0, (t - 0.12) * 0.5)));
-      if (this.stickDot) this.stickDot.setDisplaySize(36 + 22 * t, 36 + 22 * t).setAlpha(0.55 + 0.4 * t);
-    }
-  }
-
-  /* ---------------- the floating stick, three looks ----------------
-     One ring under the thumb, one pad. Drawn small (62 px radius) so it sits in
-     the corner of the eye instead of over the street, and it has to read over a
-     bright shop sign and over the asphalt alike. */
-  buildStick() {
-    stickTextures(this);
-    const R = this.g.stickR || 62;
-    // the anchor in world coords for this screen: 11% in from the left edge and
-    // 84% down the canvas, asked of the camera so it lands there on any phone
-    const cp = this.cameras.main.getWorldPoint(
-      Math.round(this.scale.width * 0.107), Math.round(this.scale.height * 1.026));
-    const A = { x: Math.round(cp.x), y: Math.round(cp.y) };
-    this.g.stickAnchor = A;
-    this.g.stick.x0 = A.x; this.g.stick.y0 = A.y;
-    this.g.stick.x = A.x; this.g.stick.y = A.y;
-    const box = this.add.container(A.x, A.y).setDepth(4);
-    if (/debugstick/.test(location.search)) {
-      this.add.circle(A.x, A.y, R, 0xff00ff, 1).setDepth(60);
-    }
-    this.stickBox = box;
-    this.stickPad = null;
-    this.stickDot = null;
-
-    if (this.stickStyle === 1) {
-      // soft glass: a blurred dark disc, one thin amber ring, a warm pad
-      box.add(this.add.image(0, 0, 'stk_soft').setDisplaySize(R * 2.6, R * 2.6));
-      box.add(this.add.image(0, 0, 'stk_halo').setDisplaySize(R * 2.35, R * 2.35)
-        .setAlpha(0.5).setBlendMode(Phaser.BlendModes.ADD));
-      // a dark hairline outside the amber, so the ring still reads on a white wall
-      box.add(this.add.circle(0, 0, R + 1.6).setStrokeStyle(2.4, 0x140c04, 0.45));
-      box.add(this.add.circle(0, 0, R).setStrokeStyle(2.4, 0xffb257, 0.95));
-      this.stickPad = this.add.image(0, 0, 'stk_pad').setDisplaySize(38, 38);
-      box.add(this.stickPad);
-    } else if (this.stickStyle === 2) {
-      // industrial: the HUD's steel and hazard stripes, segmented
-      const gr = this.add.graphics();
-      const N = 10, GAP = 0.055, TAU = Math.PI * 2;
-      for (let i = 0; i < N; i++) {
-        const a0 = (i / N) * TAU + GAP, a1 = ((i + 1) / N) * TAU - GAP;
-        if (i % 2 === 0) {
-          // steel plate
-          gr.lineStyle(9, 0x14171a, 0.95);
-          gr.beginPath(); gr.arc(0, 0, R, a0, a1); gr.strokePath();
-          gr.lineStyle(4.5, 0x6a737c, 1);
-          gr.beginPath(); gr.arc(0, 0, R, a0, a1); gr.strokePath();
-        } else {
-          // hazard segment: ink with amber bars, the wave plate's own stripe
-          gr.lineStyle(9, 0x1b1d10, 1);
-          gr.beginPath(); gr.arc(0, 0, R, a0, a1); gr.strokePath();
-          for (let k = 0; k < 3; k++) {
-            const b0 = a0 + (a1 - a0) * (k / 3), b1 = a0 + (a1 - a0) * ((k + 0.52) / 3);
-            gr.lineStyle(9, 0xd8a33a, 1);
-            gr.beginPath(); gr.arc(0, 0, R, b0, b1); gr.strokePath();
-          }
-        }
-      }
-      box.add(gr);
-      const pad = this.add.graphics();
-      pad.fillStyle(0x0d0f12, 0.55).fillCircle(0, 3, 21);
-      pad.fillStyle(0x3a4046, 1).fillCircle(0, 0, 19);
-      pad.fillStyle(0x9aa3ab, 1).fillCircle(0, -1.5, 16);
-      pad.fillStyle(0xd6dde3, 1).fillCircle(-5, -7, 8.5);
-      pad.lineStyle(2.2, 0x0d0f12, 0.92).strokeCircle(0, 0, 19);
-      pad.fillStyle(0x20240f, 0.9);
-      for (let k = 0; k < 3; k++) {
-        const a = -Math.PI / 2 + k * (Math.PI * 2 / 3);
-        pad.fillCircle(Math.cos(a) * 12, Math.sin(a) * 12, 1.9);
-      }
-      this.stickPad = pad;
-      box.add(pad);
-    } else {
-      // barely there: no ring at rest, a soft dot that swells with the deflection
-      // and a whisper of a ring only once the thumb actually moves
-      this.stickGhost = this.add.circle(0, 0, R).setStrokeStyle(1.6, 0xffffff, 0.20);
-      box.add(this.stickGhost);
-      this.stickDot = this.add.image(0, 0, 'stk_glow')
-        .setDisplaySize(36, 36).setBlendMode(Phaser.BlendModes.ADD);
-      box.add(this.stickDot);
-    }
   }
 
   /* A striped end cap. The slanted bars are clipped to the cap rect: SC.hazard
@@ -534,49 +429,3 @@ class HudScene extends Phaser.Scene {
   }
 }
 
-/* the soft-edged bits the floating stick is made of: a canvas gradient gives a
-   blurred edge that a Graphics circle cannot */
-function stickTextures(scene) {
-  if (scene.textures.exists('stk_soft')) return;
-  const mk = (key, w, h, draw) => {
-    const t = scene.textures.createCanvas(key, w, h);
-    draw(t.getContext(), w, h);
-    t.refresh();
-  };
-  mk('stk_soft', 256, 256, (c, w, h) => {
-    const g = c.createRadialGradient(w / 2, h / 2, w * 0.30, w / 2, h / 2, w * 0.50);
-    g.addColorStop(0, 'rgba(9,11,15,0.46)');
-    g.addColorStop(0.66, 'rgba(9,11,15,0.34)');
-    g.addColorStop(1, 'rgba(9,11,15,0)');
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
-  });
-  mk('stk_halo', 256, 256, (c, w, h) => {
-    const g = c.createRadialGradient(w / 2, h / 2, w * 0.34, w / 2, h / 2, w * 0.50);
-    g.addColorStop(0, 'rgba(255,178,87,0)');
-    g.addColorStop(0.62, 'rgba(255,178,87,0.30)');
-    g.addColorStop(1, 'rgba(255,178,87,0)');
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
-  });
-  mk('stk_pad', 96, 96, (c, w, h) => {
-    c.save();
-    c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 11; c.shadowOffsetY = 6;
-    const g = c.createLinearGradient(0, 12, 0, h - 12);
-    g.addColorStop(0, '#ffb861'); g.addColorStop(0.40, '#d9791b'); g.addColorStop(1, '#5c2f06');
-    c.fillStyle = g;
-    c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 13, 0, Math.PI * 2); c.fill();
-    c.restore();
-    const hi = c.createLinearGradient(0, 14, 0, h * 0.56);
-    hi.addColorStop(0, 'rgba(255,255,255,0.42)'); hi.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = hi;
-    c.beginPath(); c.arc(w / 2, h / 2 - 1, w / 2 - 15, Math.PI, Math.PI * 2); c.fill();
-    c.strokeStyle = 'rgba(34,18,2,0.85)'; c.lineWidth = 3.5;
-    c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 13, 0, Math.PI * 2); c.stroke();
-  });
-  mk('stk_glow', 128, 128, (c, w, h) => {
-    const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-    g.addColorStop(0, 'rgba(255,228,186,0.95)');
-    g.addColorStop(0.34, 'rgba(255,190,110,0.50)');
-    g.addColorStop(1, 'rgba(255,170,80,0)');
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
-  });
-}

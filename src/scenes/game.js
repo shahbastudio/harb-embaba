@@ -1104,14 +1104,22 @@ class GameScene extends Phaser.Scene {
     // Two thumbs, two jobs, and each one owns its own finger. The left half is a
     // floating stick that appears under the thumb; the right half is the fire
     // zone - down fires, the drag aims, up stops. Nothing is drawn as a button.
-    this.stickR = 62;                   // travel radius, game px (was 104, 70 before)
+    this.stickR = 62;                   // travel radius, world px (was 104, 70)
     this.stickDZ = 5;                   // deadzone before the stick bites
-    this.zoneX = GAME_W * 0.5;          // the split between driving and firing
-    // the stick is pinned to the bottom-left corner, where a left thumb rests:
-    // clear of the chat button in the page corner and of the HUD's nuke trefoils
-    this.stickAnchor = { x: 0, y: 0 };
-    this._anchorPlaced = false;
-    this.stick = { active: false, id: -1, x0: 0, y0: 0, x: 0, y: 0 };
+    // The stick is drawn HERE, in the game scene, not in the HUD: the pointer
+    // coordinates and the drawing then come from the same camera. Drawn in the
+    // HUD it could sit somewhere the thumb never reaches.
+    // getWorldPoint is the inverse of the transform this camera draws with, so
+    // the ring lands where the thumb can reach it by construction
+    const cam = this.cameras.main;
+    const M = cam.getWorldPoint(cam.width * 0.5, 0);
+    const A = cam.getWorldPoint(cam.width * 0.114, cam.height * 1.012);
+    this.zoneX = M.x;                                    // right half fires
+    this.stickAnchor = { x: A.x, y: A.y };
+    this.stick = { active: false, id: -1,
+      x0: this.stickAnchor.x, y0: this.stickAnchor.y,
+      x: this.stickAnchor.x, y: this.stickAnchor.y };
+    this.buildStick();
     this.firePtr = -1;
     // Phaser hands out one touch pointer unless asked: without this the second
     // thumb never arrives and a two-finger hold drops one of the touches
@@ -1119,12 +1127,13 @@ class GameScene extends Phaser.Scene {
 
     this.input.on('pointerdown', (p) => {
       if (this.isTouch) {
-        if (p.x < this.zoneX && !this.stick.active) {
+        const wx = this.screenToWorldX(p.x), wy = this.screenToWorldY(p.y);
+        if (wx < this.zoneX && !this.stick.active) {
           // the ring never moves: the thumb lands on it and the pad deflects
           this.stick.active = true; this.stick.id = p.id;
-          this.stick.x = p.x; this.stick.y = p.y;
-        } else if (p.x >= this.zoneX && this.firePtr === -1) {
-          this.firePtr = p.id; this.firing = true; this.aimX = p.x; this.aimY = p.y;
+          this.stick.x = wx; this.stick.y = wy;
+        } else if (wx >= this.zoneX && this.firePtr === -1) {
+          this.firePtr = p.id; this.firing = true; this.aimX = wx; this.aimY = wy;
         }
       } else {
         this.firing = true; this.aimX = p.x; this.aimY = p.y;
@@ -1133,9 +1142,9 @@ class GameScene extends Phaser.Scene {
     this.input.on('pointermove', (p) => {
       if (this.isTouch) {
         if (this.stick.active && p.id === this.stick.id) {
-          this.stick.x = p.x; this.stick.y = p.y;
+          this.stick.x = this.screenToWorldX(p.x); this.stick.y = this.screenToWorldY(p.y);
         } else if (p.id === this.firePtr) {
-          this.aimX = p.x; this.aimY = p.y;
+          this.aimX = this.screenToWorldX(p.x); this.aimY = this.screenToWorldY(p.y);
         }
       } else { this.aimX = p.x; this.aimY = p.y; }
     });
@@ -1292,9 +1301,7 @@ class GameScene extends Phaser.Scene {
   }
 
   updatePlayer(dt) {
-    // the anchor is measured from what the camera actually shows, because a
-    // phone renders a smaller canvas than the 1280x720 world: 11% in from the
-    // left, 82% down - bottom-left, above the page's chat button
+    this.updateStick();
     // ---- movement
     let vx = 0;
     if (this.cursors.left.isDown || this.keyA.isDown) vx -= 1;
@@ -1402,6 +1409,61 @@ class GameScene extends Phaser.Scene {
     if (b.body) { b.body.stop(); b.body.enable = false; }
     if (this._bulletPool.length < 26) this._bulletPool.push(b);
     else b.destroy();
+  }
+
+  /* pointer -> world, through this scene's own camera. Phaser's pointer.worldX
+     came through a camera whose scroll was not applied, which is why the ring
+     and the thumb disagreed. */
+  screenToWorldX(sx) { return this.cameras.main.getWorldPoint(sx, 0).x; }
+  screenToWorldY(sy) { return this.cameras.main.getWorldPoint(0, sy).y; }
+
+  /* the fixed stick, drawn in the game scene so the ring and the touches share
+     one camera. Look 2: segmented steel ring, hazard-striped segments, metal pad */
+  buildStick() {
+    const R = this.stickR;
+    const box = this.add.container(this.stickAnchor.x, this.stickAnchor.y).setDepth(40);
+    if (/debugstick/.test(location.search)) {
+      this.add.circle(this.stickAnchor.x, this.stickAnchor.y, 6, 0xff00ff, 1).setDepth(60);
+    }
+    this.stickBox = box;
+    const gr = this.add.graphics();
+    const N = 10, GAP = 0.055, TAU = Math.PI * 2;
+    for (let i = 0; i < N; i++) {
+      const a0 = (i / N) * TAU + GAP, a1 = ((i + 1) / N) * TAU - GAP;
+      if (i % 2 === 0) {
+        gr.lineStyle(9, 0x14171a, 0.95); gr.beginPath(); gr.arc(0, 0, R, a0, a1); gr.strokePath();
+        gr.lineStyle(4.5, 0x6a737c, 1); gr.beginPath(); gr.arc(0, 0, R, a0, a1); gr.strokePath();
+      } else {
+        gr.lineStyle(9, 0x1b1d10, 1); gr.beginPath(); gr.arc(0, 0, R, a0, a1); gr.strokePath();
+        for (let k = 0; k < 3; k++) {
+          const b0 = a0 + (a1 - a0) * (k / 3), b1 = a0 + (a1 - a0) * ((k + 0.52) / 3);
+          gr.lineStyle(9, 0xd8a33a, 1); gr.beginPath(); gr.arc(0, 0, R, b0, b1); gr.strokePath();
+        }
+      }
+    }
+    box.add(gr);
+    const pad = this.add.graphics();
+    pad.fillStyle(0x0d0f12, 0.55).fillCircle(0, 3, 21);
+    pad.fillStyle(0x3a4046, 1).fillCircle(0, 0, 19);
+    pad.fillStyle(0x9aa3ab, 1).fillCircle(0, -1.5, 16);
+    pad.fillStyle(0xd6dde3, 1).fillCircle(-5, -7, 8.5);
+    pad.lineStyle(2.2, 0x0d0f12, 0.92).strokeCircle(0, 0, 19);
+    pad.fillStyle(0x20240f, 0.9);
+    for (let k = 0; k < 3; k++) {
+      const a = -Math.PI / 2 + k * (Math.PI * 2 / 3);
+      pad.fillCircle(Math.cos(a) * 12, Math.sin(a) * 12, 1.9);
+    }
+    this.stickPad = pad;
+    box.add(pad);
+  }
+
+  updateStick() {
+    if (!this.stickBox) return;
+    const R = this.stickR;
+    let dx = this.stick.x - this.stick.x0, dy = this.stick.y - this.stick.y0;
+    const d = Math.hypot(dx, dy) || 0;
+    if (d > R) { dx = dx / d * R; dy = dy / d * R; }
+    this.stickPad.setPosition(dx, dy);
   }
 
   muzzlePoint() {
