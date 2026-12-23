@@ -103,7 +103,15 @@ class PreloadScene extends Phaser.Scene {
     // the generated textures are baked from, and the music, so the menu is on
     // screen in a couple of seconds. Everything else loads behind the menu.
     Object.keys(B).forEach(k => this.load.image('bg_' + k, 'assets/' + B[k].file));
-    this.load.image('title_pan', 'assets/scenery/title/pan.webp');
+    // the title pan follows the same per-city pick as the streets
+    (function (sc) {
+      var v = (window.PLATE_ART && window.PLATE_ART.versionFor)
+        ? window.PLATE_ART.versionFor('title') : 0;
+      var path = (v === 1 || v === 2)
+        ? 'assets/scenery/v2/title-' + v + '.webp'
+        : 'assets/scenery/title/pan.webp';
+      sc.load.image('title_pan', path);
+    })(this);
     // the poster is cut from ui_title during create(), so the ui set comes too
     Object.keys(U).forEach(k => this.load.image('ui_' + k, 'assets/' + U[k].file));
     A.music.forEach(k => this.load.audio('mus_' + k, 'assets/audio/music/' + k + '.ogg'));
