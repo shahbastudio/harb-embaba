@@ -1827,8 +1827,10 @@ class GameScene extends Phaser.Scene {
   flashHit(obj) {
     if (!obj) return;
     if (this.game.renderer.type === Phaser.WEBGL) {
-      obj.setTintFill(0xffffff);
-      this.time.delayedCall(50, () => obj.active && obj.clearTint());
+      // a warm multiply, not a white fill: setTintFill painted the whole sprite
+      // flat white for 50 ms, which read as an untextured white blob in flight
+      obj.setTint(0xffe0a8);
+      this.time.delayedCall(70, () => obj.active && obj.clearTint());
     }
     this.tweens.killTweensOf(obj);
     obj.setScale(obj.scaleX * 1.09);
