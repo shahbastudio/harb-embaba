@@ -1636,7 +1636,8 @@ class GameScene extends Phaser.Scene {
       return;                                  // no gun: it only rams
     } else if (e.type === 'bomber') {
       const EBm = window.ENEMYPACK;
-      const b = this.physics.add.image(e.x, e.y + 20, (EBm && EBm.active) ? EBm.bomb : 'v_bomb', 0)
+      const packBomb = EBm && EBm.active && this.textures.exists(EBm.bomb);
+      const b = this.physics.add.image(e.x, e.y + 20, packBomb ? EBm.bomb : 'v_bomb', 0)
         .setScale(0.5).setDepth(11);
       if (EBm && EBm.active) b.setRotation(Math.PI * 0.5);
       this.eBullets.add(b);
@@ -1660,14 +1661,15 @@ class GameScene extends Phaser.Scene {
 
   shootAt(x, y, ang, speed, tint) {
     const EP = window.ENEMYPACK;
-    const s = (EP && EP.active)
+    const packRocket = EP && EP.active && this.textures.exists(EP.rocket);
+    const s = packRocket
       ? this.physics.add.image(x, y, EP.rocket).setDepth(15)
       : this.physics.add.image(x, y, 'orbShot').setDepth(15).setTint(tint)
         .setBlendMode(Phaser.BlendModes.ADD);
     this.eBullets.add(s);
     s.body.setAllowGravity(false);
     s.body.setVelocity(Math.cos(ang) * speed, Math.sin(ang) * speed);
-    if (EP && EP.active) { s.setFlipX(Math.cos(ang) > 0); s.body.setSize(18, 12); }
+    if (packRocket) { s.setFlipX(Math.cos(ang) > 0); s.body.setSize(18, 12); }
     this.time.delayedCall(5000, () => s.active && s.destroy());
     return s;
   }
@@ -2178,15 +2180,16 @@ class GameScene extends Phaser.Scene {
     const b = this.boss;
     const n = this.bossPhase >= 2 ? 3 : 2;
     const EP = window.ENEMYPACK;
+    const packMissile = EP && EP.active && this.textures.exists(EP.missile);
     for (let i = 0; i < n; i++) {
       this.time.delayedCall(i * 180, () => {
         if (!this.boss || this.over) return;
         const m = this.physics.add.image(b.x + rand(-34, 34), b.y + 56,
-          (EP && EP.active) ? EP.missile : 'orbShot').setDepth(15);
+          packMissile ? EP.missile : 'orbShot').setDepth(15);
         m.homing = true; m.speed = this.bossPhase >= 2 ? 300 : 250;
         this.eBullets.add(m);
         m.body.setAllowGravity(false);
-        if (EP && EP.active) m.body.setSize(22, 14);
+        if (packMissile) m.body.setSize(22, 14);
         const a0 = Math.atan2((DRIVE_Y - 40) - m.y, this.tankX - m.x) + rand(-0.8, 0.8);
         m.body.setVelocity(Math.cos(a0) * m.speed, Math.sin(a0) * m.speed);
         m.setRotation(a0 + Math.PI);

@@ -64,7 +64,10 @@ function queueGameAssets(scene, opts) {
   }
   if (window.ENEMYPACK && window.ENEMYPACK.active) {
     const E = window.ENEMYPACK;
-    ['boss', 'shell', 'rocket', 'bomb'].concat(E.tanks).forEach(k => {
+    // every key the pack declares and the code asks for. missile and tracers
+    // were missing from this list, so a boss missile was born on __MISSING and
+    // flew down the screen as a green square.
+    ['boss', 'shell', 'rocket', 'bomb', 'missile', 'tracers'].concat(E.tanks).forEach(k => {
       const key = E[k] || k;
       if (!scene.textures.exists(key)) scene.load.image(key, 'assets/vehicles/' + key + '.webp');
     });
