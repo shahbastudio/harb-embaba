@@ -132,21 +132,13 @@ class HudScene extends Phaser.Scene {
 
     /* ---------------- touch controls ---------------- */
     if (this.g.isTouch) {
-      // a control has to be visible on a phone in daylight: these are drawn at
-      // full contrast, not as a rumour of a stick
-      this.stickBase = this.add.circle(132, H - 60, 58, 0xffffff, 0.12)
-        .setStrokeStyle(2.5, 0xffffff, 0.62).setDepth(2);
-      this.stickRing = this.add.circle(132, H - 60, 28, 0xffffff, 0.08)
-        .setStrokeStyle(1.5, 0xffffff, 0.34).setDepth(2);
-      this.stickDot = this.add.circle(132, H - 60, 24, 0xd6a45a, 0.9)
-        .setStrokeStyle(2, 0x2a1a06, 0.55).setDepth(3);
-      this.aimHint = UI.text(this, W - 132, H - 60, 'صوّب\nواضرب',
-        { size: T.f.h3 || T.f.label, color: '#ffe9c4', originX: 0.5, originY: 0.5, align: 'center', depth: 3 });
-      this.aimHint.setStroke('#1a0d04', 5);
-      this.aimHint.setShadow(0, 2, 'rgba(0,0,0,.9)', 8, false, true);
-      this.aimRing = this.add.circle(W - 132, H - 60, 58, 0xffffff, 0.08)
-        .setStrokeStyle(2, 0xffffff, 0.5).setDepth(2);
-      this.tweens.add({ targets: [this.aimRing, this.aimHint], alpha: 0.72, duration: 1500, yoyo: true, repeat: -1 });
+      // No button and no resting stick: the left ring appears under the thumb
+      // wherever it lands, and the right half is a bare fire zone. One ring,
+      // one ball - the nested inner circle is gone.
+      this.stickRing = this.add.circle(0, 0, this.g.stickR || 104, 0xffffff, 0.10)
+        .setStrokeStyle(3, 0xffffff, 0.58).setDepth(4).setVisible(false);
+      this.stickBall = this.add.circle(0, 0, 26, 0xd6a45a, 0.92)
+        .setStrokeStyle(2.5, 0x2a1a06, 0.6).setDepth(5).setVisible(false);
     }
 
     /* ---------------- pause: a stencilled order slip ---------------- */
@@ -323,8 +315,19 @@ class HudScene extends Phaser.Scene {
         this._missionUI.progress({ got: m.got, target: m.def.target, timeLeft: left, total: m.def.time });
       }
     }
-    if (this.stickDot && g.stick) {
-      this.stickDot.x = 132 + clamp((g.stick.active ? g.stick.x - g.stick.x0 : 0) * 0.8, -52, 52);
+    if (this.stickRing && g.stick) {
+      const st = g.stick;
+      if (st.active) {
+        const R = g.stickR || 104;
+        let dx = st.x - st.x0, dy = st.y - st.y0;
+        const d = Math.hypot(dx, dy);
+        if (d > R) { dx = dx / d * R; dy = dy / d * R; }
+        this.stickRing.setVisible(true).setPosition(st.x0, st.y0);
+        this.stickBall.setVisible(true).setPosition(st.x0 + dx, st.y0 + dy);
+      } else if (this.stickRing.visible) {
+        this.stickRing.setVisible(false);
+        this.stickBall.setVisible(false);
+      }
     }
   }
 

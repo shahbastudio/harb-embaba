@@ -1101,15 +1101,26 @@ class GameScene extends Phaser.Scene {
     this.keyN = this.input.keyboard.addKey('N');
 
     this.firing = false;
-    this.stick = { active: false, id: -1, x0: 0, x: 0 };
+    // Two thumbs, two jobs, and each one owns its own finger. The left half is a
+    // floating stick that appears under the thumb; the right half is the fire
+    // zone - down fires, the drag aims, up stops. Nothing is drawn as a button.
+    this.stickR = 104;                  // travel radius, game px (was 70)
+    this.stickDZ = 9;                   // deadzone before the stick bites
+    this.zoneX = GAME_W * 0.5;          // the split between driving and firing
+    this.stick = { active: false, id: -1, x0: 0, y0: 0, x: 0, y: 0 };
+    this.firePtr = -1;
+    // Phaser hands out one touch pointer unless asked: without this the second
+    // thumb never arrives and a two-finger hold drops one of the touches
+    this.input.addPointer(2);
 
     this.input.on('pointerdown', (p) => {
       if (this.isTouch) {
-        if (p.x < GAME_W * 0.45 && !this.stick.active) {
+        if (p.x < this.zoneX && !this.stick.active) {
           this.stick.active = true; this.stick.id = p.id;
-          this.stick.x0 = p.x; this.stick.x = p.x;
-        } else {
-          this.firing = true; this.aimX = p.x; this.aimY = p.y;
+          this.stick.x0 = p.x; this.stick.y0 = p.y;
+          this.stick.x = p.x; this.stick.y = p.y;
+        } else if (p.x >= this.zoneX && this.firePtr === -1) {
+          this.firePtr = p.id; this.firing = true; this.aimX = p.x; this.aimY = p.y;
         }
       } else {
         this.firing = true; this.aimX = p.x; this.aimY = p.y;
@@ -1117,15 +1128,25 @@ class GameScene extends Phaser.Scene {
     });
     this.input.on('pointermove', (p) => {
       if (this.isTouch) {
-        if (this.stick.active && p.id === this.stick.id) this.stick.x = p.x;
-        else if (p.isDown) { this.firing = true; this.aimX = p.x; this.aimY = p.y; }
+        if (this.stick.active && p.id === this.stick.id) {
+          this.stick.x = p.x; this.stick.y = p.y;
+        } else if (p.id === this.firePtr) {
+          this.aimX = p.x; this.aimY = p.y;
+        }
       } else { this.aimX = p.x; this.aimY = p.y; }
     });
-    this.input.on('pointerup', (p) => {
+    const release = (p) => {
       if (this.isTouch) {
         if (p.id === this.stick.id) { this.stick.active = false; this.stick.id = -1; }
-        else this.firing = false;
+        else if (p.id === this.firePtr) { this.firePtr = -1; this.firing = false; }
       } else this.firing = false;
+    };
+    this.input.on('pointerup', release);
+    this.input.on('pointerupoutside', release);
+    // a thumb still down when the tab loses focus would leave the gun firing
+    this.game.events.on('blur', () => {
+      this.firing = false; this.firePtr = -1;
+      this.stick.active = false; this.stick.id = -1;
     });
 
     this.keyP.on('down', () => this.togglePause());
@@ -1268,8 +1289,15 @@ class GameScene extends Phaser.Scene {
     if (this.cursors.left.isDown || this.keyA.isDown) vx -= 1;
     if (this.cursors.right.isDown || this.keyD.isDown) vx += 1;
     if (this.stick.active) {
-      const d = this.stick.x - this.stick.x0;
-      vx = clamp(d / 70, -1, 1);
+      // a longer throw than the old 70 px, and a soft shoulder instead of a
+      // cliff at the deadzone, so small thumb moves do not snap the tuk-tuk
+      const d = clamp(this.stick.x - this.stick.x0, -this.stickR, this.stickR);
+      const a = Math.abs(d);
+      if (a <= this.stickDZ) vx = 0;
+      else {
+        const t = Math.min(1, (a - this.stickDZ) / (this.stickR - this.stickDZ));
+        vx = Math.sign(d) * (t * t * (3 - 2 * t));
+      }
     }
     this.tankVX = vx;
     this.tankX = clamp(this.tankX + vx * this.tankSpeed * dt, 80, GAME_W - 80);
