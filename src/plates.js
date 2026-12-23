@@ -255,9 +255,13 @@ window.PLATE_ART = (function () {
       if (kv[0] && kv[1] !== undefined) pick[kv[0].trim()] = parseInt(kv[1], 10);
     });
   } catch (e) {}
+  // the better of each pair, chosen by eye: the whole set is version 1 except
+  // المنيرة, where version 1's road band was too thin to drive on
+  var DEFAULT = { munira: 2 };
   return { pick: pick, versionFor: function (city) {
     var v = pick[city];
-    return (v === undefined || isNaN(v)) ? 1 : v;
+    if (v === undefined || isNaN(v)) v = DEFAULT[city] || 1;
+    return v;
   } };
 })();
 
