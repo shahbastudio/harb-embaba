@@ -1426,25 +1426,27 @@ class GameScene extends Phaser.Scene {
       this.add.circle(this.stickAnchor.x, this.stickAnchor.y, 6, 0xff00ff, 1).setDepth(60);
     }
     this.stickBox = box;
-    // the owner's reference: a thin steel ring broken into short segments that
-    // still read as one circle, and a plain grey sphere for the knob. No hazard
-    // striping anywhere on it - the all-over yellow was what he called مقرف.
+    // the owner's reference, re-created from his screenshot (there is no build of
+    // ours that ever drew this): eight thick slate-blue arcs with clear gaps that
+    // read as one broken circle, and a large glossy knob with a dark rim and a
+    // bright highlight at the top, sitting on the ring.
     const gr = this.add.graphics();
-    const N = 8, GAP = 0.26, TAU = Math.PI * 2, SLOT = TAU / N;
+    const N = 8, GAP = 0.33, TAU = Math.PI * 2, SLOT = TAU / N;
     for (let i = 0; i < N; i++) {
       const a0 = i * SLOT + GAP * SLOT * 0.5, a1 = (i + 1) * SLOT - GAP * SLOT * 0.5;
-      gr.lineStyle(9, 0x161c22, 0.88); gr.beginPath(); gr.arc(0, 0, R, a0, a1); gr.strokePath();
-      gr.lineStyle(5.8, 0x4e5c69, 1); gr.beginPath(); gr.arc(0, 0, R, a0, a1); gr.strokePath();
-      gr.lineStyle(1.8, 0x8b98a4, 0.32); gr.beginPath(); gr.arc(0, 0, R - 2, a0, a1); gr.strokePath();
+      gr.lineStyle(9, 0x2b333a, 0.88); gr.beginPath(); gr.arc(0, 0, R, a0, a1); gr.strokePath();
+      gr.lineStyle(6.8, 0x4f5a63, 1); gr.beginPath(); gr.arc(0, 0, R, a0, a1); gr.strokePath();
+      gr.lineStyle(1.6, 0x7f8a93, 0.35); gr.beginPath(); gr.arc(0, 0, R - 2.2, a0, a1); gr.strokePath();
     }
     box.add(gr);
-    // the knob: a plain grey sphere, soft highlight up and to the left, no bezel
+    // the knob: glossy slate sphere, dark rim, bright highlight up and to the left
     const pad = this.add.graphics();
-    pad.fillStyle(0x5f6873, 0.95).fillCircle(0, 1.6, 19);
-    pad.fillStyle(0x8b939e, 1).fillCircle(0, 0, 18);
-    pad.fillStyle(0xa2abb5, 0.8).fillCircle(-4.5, -5, 12);
-    pad.fillStyle(0xc0c9d2, 0.5).fillCircle(-6, -7.5, 7);
-    pad.lineStyle(1.6, 0x3d444c, 0.85).strokeCircle(0, 0, 18);
+    pad.fillStyle(0x4b535c, 1).fillCircle(0, 2, 23);
+    pad.fillStyle(0x6d767e, 1).fillCircle(0, 0, 22);
+    pad.fillStyle(0x7f8993, 1).fillCircle(1.5, 2.5, 18.5);
+    pad.fillStyle(0x98a1aa, 0.9).fillCircle(-5, -6.5, 12.5);
+    pad.fillStyle(0xc6cfd7, 0.8).fillCircle(-7, -9.5, 6.5);
+    pad.lineStyle(2.4, 0x343b42, 0.95).strokeCircle(0, 0, 22);
     this.stickPad = pad;
     box.add(pad);
   }
