@@ -281,6 +281,10 @@ class GameScene extends Phaser.Scene {
     // the way in should not be a button he has to find
     if (typeof fsArmFirstTap === 'function') fsArmFirstTap(this);
     if (this.coop) this.buildCoop();
+    // solo play carries no chat: the tab belongs to a room and to the menu, and
+    // on the play screen it only sat on top of the street. The chip is brought
+    // back by title and map, which is where a player looks for their rooms.
+    else if (typeof CoopUI !== 'undefined') CoopUI.show(false);
     this.setupInput();
 
     this.scene.launch('Hud');
