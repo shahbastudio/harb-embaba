@@ -345,12 +345,15 @@ class HudScene extends Phaser.Scene {
     // the anchor in world coords for this screen: 11% in from the left edge and
     // 84% down the canvas, asked of the camera so it lands there on any phone
     const cp = this.cameras.main.getWorldPoint(
-      Math.round(this.scale.width * 0.07), Math.round(this.scale.height * 0.72));
+      Math.round(this.scale.width * 0.107), Math.round(this.scale.height * 1.026));
     const A = { x: Math.round(cp.x), y: Math.round(cp.y) };
     this.g.stickAnchor = A;
     this.g.stick.x0 = A.x; this.g.stick.y0 = A.y;
     this.g.stick.x = A.x; this.g.stick.y = A.y;
     const box = this.add.container(A.x, A.y).setDepth(4);
+    if (/debugstick/.test(location.search)) {
+      this.add.circle(A.x, A.y, R, 0xff00ff, 1).setDepth(60);
+    }
     this.stickBox = box;
     this.stickPad = null;
     this.stickDot = null;
