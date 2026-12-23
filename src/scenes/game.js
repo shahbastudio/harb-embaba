@@ -1107,6 +1107,10 @@ class GameScene extends Phaser.Scene {
     this.stickR = 62;                   // travel radius, game px (was 104, 70 before)
     this.stickDZ = 5;                   // deadzone before the stick bites
     this.zoneX = GAME_W * 0.5;          // the split between driving and firing
+    // the stick is pinned to the bottom-left corner, where a left thumb rests:
+    // clear of the chat button in the page corner and of the HUD's nuke trefoils
+    this.stickAnchor = { x: 0, y: 0 };
+    this._anchorPlaced = false;
     this.stick = { active: false, id: -1, x0: 0, y0: 0, x: 0, y: 0 };
     this.firePtr = -1;
     // Phaser hands out one touch pointer unless asked: without this the second
@@ -1116,8 +1120,8 @@ class GameScene extends Phaser.Scene {
     this.input.on('pointerdown', (p) => {
       if (this.isTouch) {
         if (p.x < this.zoneX && !this.stick.active) {
+          // the ring never moves: the thumb lands on it and the pad deflects
           this.stick.active = true; this.stick.id = p.id;
-          this.stick.x0 = p.x; this.stick.y0 = p.y;
           this.stick.x = p.x; this.stick.y = p.y;
         } else if (p.x >= this.zoneX && this.firePtr === -1) {
           this.firePtr = p.id; this.firing = true; this.aimX = p.x; this.aimY = p.y;
@@ -1137,7 +1141,10 @@ class GameScene extends Phaser.Scene {
     });
     const release = (p) => {
       if (this.isTouch) {
-        if (p.id === this.stick.id) { this.stick.active = false; this.stick.id = -1; }
+        if (p.id === this.stick.id) {
+          this.stick.active = false; this.stick.id = -1;
+          this.stick.x = this.stick.x0; this.stick.y = this.stick.y0;
+        }
         else if (p.id === this.firePtr) { this.firePtr = -1; this.firing = false; }
       } else this.firing = false;
     };
@@ -1147,6 +1154,7 @@ class GameScene extends Phaser.Scene {
     this.game.events.on('blur', () => {
       this.firing = false; this.firePtr = -1;
       this.stick.active = false; this.stick.id = -1;
+      this.stick.x = this.stick.x0; this.stick.y = this.stick.y0;
     });
 
     this.keyP.on('down', () => this.togglePause());
@@ -1284,6 +1292,9 @@ class GameScene extends Phaser.Scene {
   }
 
   updatePlayer(dt) {
+    // the anchor is measured from what the camera actually shows, because a
+    // phone renders a smaller canvas than the 1280x720 world: 11% in from the
+    // left, 82% down - bottom-left, above the page's chat button
     // ---- movement
     let vx = 0;
     if (this.cursors.left.isDown || this.keyA.isDown) vx -= 1;

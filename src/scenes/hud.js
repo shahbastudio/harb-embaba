@@ -318,20 +318,20 @@ class HudScene extends Phaser.Scene {
       }
     }
     if (this.stickBox && g.stick) {
+      // pinned: the ring sits at its anchor all the time, the pad deflects from
+      // that centre, and it is already home when the thumb arrives
       const st = g.stick;
-      if (st.active) {
-        const R = g.stickR || 62;
-        let dx = st.x - st.x0, dy = st.y - st.y0;
-        const d = Math.hypot(dx, dy) || 0;
-        const t = Math.min(1, d / R);
-        if (d > R) { dx = dx / d * R; dy = dy / d * R; }
-        this.stickBox.setVisible(true).setPosition(st.x0, st.y0);
-        if (this.stickPad) this.stickPad.setPosition(dx, dy);
-        if (this.stickGhost) this.stickGhost.setAlpha(Math.min(0.22, Math.max(0, (t - 0.12) * 0.5)));
-        if (this.stickDot) this.stickDot.setDisplaySize(36 + 22 * t, 36 + 22 * t).setAlpha(0.55 + 0.4 * t);
-      } else if (this.stickBox.visible) {
-        this.stickBox.setVisible(false);
+      const R = g.stickR || 62;
+      if (g.stickAnchor && (this.stickBox.x !== g.stickAnchor.x || this.stickBox.y !== g.stickAnchor.y)) {
+        this.stickBox.setPosition(g.stickAnchor.x, g.stickAnchor.y);
       }
+      let dx = st.x - st.x0, dy = st.y - st.y0;
+      const d = Math.hypot(dx, dy) || 0;
+      const t = Math.min(1, d / R);
+      if (d > R) { dx = dx / d * R; dy = dy / d * R; }
+      if (this.stickPad) this.stickPad.setPosition(dx, dy);
+      if (this.stickGhost) this.stickGhost.setAlpha(Math.min(0.22, Math.max(0, (t - 0.12) * 0.5)));
+      if (this.stickDot) this.stickDot.setDisplaySize(36 + 22 * t, 36 + 22 * t).setAlpha(0.55 + 0.4 * t);
     }
   }
 
@@ -342,7 +342,15 @@ class HudScene extends Phaser.Scene {
   buildStick() {
     stickTextures(this);
     const R = this.g.stickR || 62;
-    const box = this.add.container(0, 0).setDepth(4).setVisible(false);
+    // the anchor in world coords for this screen: 11% in from the left edge and
+    // 84% down the canvas, asked of the camera so it lands there on any phone
+    const cp = this.cameras.main.getWorldPoint(
+      Math.round(this.scale.width * 0.07), Math.round(this.scale.height * 0.72));
+    const A = { x: Math.round(cp.x), y: Math.round(cp.y) };
+    this.g.stickAnchor = A;
+    this.g.stick.x0 = A.x; this.g.stick.y0 = A.y;
+    this.g.stick.x = A.x; this.g.stick.y = A.y;
+    const box = this.add.container(A.x, A.y).setDepth(4);
     this.stickBox = box;
     this.stickPad = null;
     this.stickDot = null;
