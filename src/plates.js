@@ -258,10 +258,7 @@ window.PLATE_ART = (function () {
   // the better of each pair, chosen by eye: the whole set is version 1 except
   // المنيرة, where version 1's road band was too thin to drive on
   var DEFAULT = { munira: 2 };
-  // version 3 is the same plate cropped tighter, rooftops up to the frame: only
-  // the two streets that were cut so far are built, so nothing else may ask for it
-  var ZOOMED = { embaba: 1, attaba: 1 };
-  return { pick: pick, zoomed: ZOOMED, versionFor: function (city) {
+  return { pick: pick, versionFor: function (city) {
     var v = pick[city];
     if (v === undefined || isNaN(v)) v = DEFAULT[city] || 1;
     return v;
@@ -274,7 +271,7 @@ window.PLATE_ART = (function () {
   Object.keys(P.stages).forEach(function (city) {
     var stage = P.stages[city];
     var v = window.PLATE_ART.versionFor(city);
-    if (v !== 1 && v !== 2 && !(v === 3 && window.PLATE_ART.zoomed[city])) return;  // 0 or anything else: keep the original
+    if (v !== 1 && v !== 2) return;          // 0 or anything else: keep the original
     var key = 'pl_v2_' + city + '_' + v;
     var path = 'assets/scenery/v2/' + city + '-' + v + '.webp';
     // the new art is one flat street: it already carries its own sky, its own

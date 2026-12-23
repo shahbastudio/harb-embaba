@@ -98,8 +98,11 @@ def build_street(path, out_path, blend=BLEND):
     if im.width > MAX_W:
         raise SystemExit('%s: %d px wide, over the texture cap' % (out_path, im.width))
     im.save(out_path, 'WEBP', quality=82, method=6)
+    # a sky that steps a shade at the join is the one thing that shows at full
+    # height, so it is measured on its own: the top 80 rows of the two ends
+    sky = float(np.abs(tail[:80] - head[:80]).mean())
     return dict(file=os.path.basename(out_path), kerb_src=k, scale=round(scale, 4),
-                start=p, end=q, score=round(s, 1), w=im.width, h=im.height,
+                start=p, end=q, score=round(s, 1), sky=round(sky, 1), w=im.width, h=im.height,
                 kb=round(os.path.getsize(out_path) / 1024.0))
 
 
@@ -110,7 +113,7 @@ def build_pan(path, out_path):
     im = src.resize((int(round(W * OUT_H / float(H))), OUT_H), Image.LANCZOS)
     im.save(out_path, 'WEBP', quality=82, method=6)
     return dict(file=os.path.basename(out_path), kerb_src='pan', scale=round(OUT_H / float(H), 4),
-                start=0, end=0, score=0, w=im.width, h=im.height,
+                start=0, end=0, score=0, sky=0, w=im.width, h=im.height,
                 kb=round(os.path.getsize(out_path) / 1024.0))
 
 
@@ -137,6 +140,6 @@ if __name__ == '__main__':
         dst = os.path.join(out_dir, '%s-%s.webp' % (city, ver))
         info = build_pan(src, dst) if city == 'title' else build_street(src, dst)
         k, wrap, med, p90 = check(dst)
-        print('%-9s kerb_src=%-4s scale=%-6s p=%-5s q=%-5s score=%-5s -> %dx%d %dKB | kerb=%s wrap=%s adj=%s p90=%s'
+        print('%-9s kerb_src=%-4s scale=%-6s p=%-5s q=%-5s score=%-6s sky=%-5s -> %dx%d %dKB | kerb=%s wrap=%s adj=%s p90=%s'
               % (city, info['kerb_src'], info['scale'], info['start'], info['end'], info['score'],
-                 info['w'], info['h'], info['kb'], k, wrap, med, p90))
+                 info['sky'], info['w'], info['h'], info['kb'], k, wrap, med, p90))

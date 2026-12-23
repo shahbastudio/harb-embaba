@@ -25,9 +25,14 @@ Reads `<city>-<version>.webp` (4000x800, 5:1) from `SRC_DIR` and writes the
    is wrong for plates whose buildings run to the top edge: it shows as two
    facades ghosted through each other. A short dissolve on a strong edge reads
    as the party wall between two buildings.
-4. **Output.** webp q82, width capped at 4096 (the smallest MAX_TEXTURE_SIZE
+4. **The sky, when there is one.** `sky=` in the build's output is the
+   difference between the top 80 rows of the two ends of the join. On a plate
+   with open sky that number is the sky tone stepping at the party wall, which
+   is the one thing that shows at full height; it has to be read together with
+   the still of the join, not instead of it.
+5. **Output.** webp q82, width capped at 4096 (the smallest MAX_TEXTURE_SIZE
    worth trusting on a phone GPU).
-5. **title** is a slow pan, not a loop: it is only scaled to 720 tall.
+6. **title** is a slow pan, not a loop: it is only scaled to 720 tall.
 
 ## The set this was written for (rejected on framing, 2026-12-23)
 
