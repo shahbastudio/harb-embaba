@@ -1421,7 +1421,7 @@ class GameScene extends Phaser.Scene {
      one camera. Look 2: segmented steel ring, hazard-striped segments, metal pad */
   buildStick() {
     const R = this.stickR;
-    const box = this.add.container(this.stickAnchor.x, this.stickAnchor.y).setDepth(40);
+    const box = this.add.container(this.stickAnchor.x, this.stickAnchor.y).setDepth(90);
     if (/debugstick/.test(location.search)) {
       this.add.circle(this.stickAnchor.x, this.stickAnchor.y, 6, 0xff00ff, 1).setDepth(60);
     }
