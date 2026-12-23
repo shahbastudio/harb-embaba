@@ -22,7 +22,8 @@ from PIL import Image
 KERB = 604          # row the asphalt starts on, in the finished plate
 ROAD = 720 - KERB   # rows of road under it
 OUT_H = 720
-BLEND = 90          # px of dissolve at the join
+BLEND = 70          # px of dissolve at the join, across the buildings
+SKY_BLEND = 480     # px of dissolve above the rooftops: clouds need the room
 SEARCH = 450        # how far either end may slide looking for a matching pair
 MAX_W = 4096        # smallest MAX_TEXTURE_SIZE we can count on on a phone GPU
 
@@ -37,6 +38,32 @@ def kerb_row(a):
     return None
 
 
+def roofline(img):
+    """per column, the row where the sky ends, as a smooth curve.
+
+    The strongest vertical gradient in a column is the roof edge (clouds are
+    soft, buildings are hard), so the first row past half that strength lands on
+    the roof rather than on a balcony line further down. The result is median
+    filtered across 21 columns: without that the row jumps between the roof and
+    the balcony below it from one column to the next, and the join comes out as
+    hard vertical stripes in the sky. Then it is pulled up a few px, so a miss
+    can only ever treat a sliver of roof as sky."""
+    g = np.abs(np.diff(img, axis=0)).sum(axis=2)
+    H, W = g.shape
+    k = np.ones(5) / 5.0
+    g = np.apply_along_axis(lambda r: np.convolve(r, k, 'same'), 0, g)
+    R = np.zeros(W, dtype=np.int32)
+    for x in range(W):
+        top = g[16:max(17, H - 120), x]
+        R[x] = 16 + int(np.argmax(top > 0.55 * top.max()))
+    w = 31
+    pad = np.pad(R, w // 2, mode='edge')
+    R = np.median(np.lib.stride_tricks.sliding_window_view(pad, w), axis=1)
+    k = np.ones(9) / 9.0
+    R = np.convolve(np.pad(R, 4, mode='edge'), k, 'same')[4:-4]
+    return np.clip(R - 4, 0, H - 1)
+
+
 def rows_weights(h):
     """the wall of buildings and the kerb row matter more than flat asphalt"""
     w = np.ones(h, dtype=np.float32)
@@ -45,7 +72,7 @@ def rows_weights(h):
     return w
 
 
-def build_street(path, out_path, blend=BLEND):
+def build_street(path, out_path, blend=BLEND, sky_blend=SKY_BLEND):
     src = Image.open(path).convert('RGB')
     W, H = src.size
     a = np.asarray(src).astype(np.float32)
@@ -62,6 +89,7 @@ def build_street(path, out_path, blend=BLEND):
     col = img.mean(axis=(0, 2))
     edge = np.abs(np.diff(img, axis=1)).mean(axis=(0, 2))      # edge at x between x and x+1
     w = rows_weights(OUT_H)
+    Rg = roofline(img)
     small = img[::3, ::2]
 
     def score(p, q):
@@ -69,8 +97,13 @@ def build_street(path, out_path, blend=BLEND):
         e = edge[max(0, q - 1)] + edge[min(len(edge) - 1, p)]
         d = np.abs(small[:, (q - blend) // 2:(q) // 2] - small[:, p // 2:(p + blend) // 2])
         strip = float(d.mean()) if d.size else 99.0
-        lost = 0.012 * (p + (Wh - q))
-        return tone + 0.25 * strip - 0.6 * e + lost
+        # the sky is the one band that shows a step, so it is scored on its own
+        sky = float(np.abs(img[:80, q - blend:q] - img[:80, p:p + blend]).mean())
+        # a tall structure at one end and clear sky at the other ghosts across
+        # the fade, so the two rooflines want to agree over the whole mix
+        rp = float(np.abs(Rg[p:p + sky_blend] - Rg[q - sky_blend:q]).mean())
+        lost = 0.02 * (p + (Wh - q))
+        return tone + 0.25 * strip + 0.6 * sky + 0.15 * rp - 0.6 * e + lost
 
     best = None
     for p in range(0, SEARCH, 6):
@@ -86,13 +119,29 @@ def build_street(path, out_path, blend=BLEND):
                 best = (s2, pp, qq)
     s, p, q = best
 
-    if q - p < 2 * blend + 600:
+    if q - p < 2 * sky_blend + 600:
         raise SystemExit('%s: loop only %d px' % (out_path, q - p))
-    tail = img[:, q - blend:q]
-    head = img[:, p:p + blend]
-    ramp = np.linspace(0.0, 1.0, blend, dtype=np.float32)[None, :, None]
-    mix = tail * (1.0 - ramp) + head * ramp
-    out = np.concatenate([mix, img[:, p + blend:q - blend]], axis=1)
+    # one geometry for the whole plate, so nothing is sheared: the first
+    # sky_blend columns are a mix of the two ends, and the mix ramps in fast
+    # across the buildings and slowly across the sky, so a cloud fades out
+    # instead of stopping dead at the join while the party wall stays crisp
+    tail = img[:, q - sky_blend:q]
+    head = img[:, p:p + sky_blend]
+    x = np.arange(sky_blend, dtype=np.float32)
+    smooth = lambda t: t * t * (3.0 - 2.0 * t)
+    a_wall = smooth(np.clip(x / float(blend), 0.0, 1.0))
+    a_sky = smooth(np.clip(x / float(sky_blend), 0.0, 1.0))
+    R = roofline(img)
+    # both ends feed the mix, so the sky band has to clear the higher of the two
+    # rooflines: a minaret or a crane that rises into the sky at one end would
+    # otherwise be ghosted across the whole fade
+    roof = np.minimum(R[p:p + sky_blend], R[q - sky_blend:q])
+    # the switch between the two ramps is soft, over 20 rows and along the
+    # smoothed roof line: a hard switch comes out as vertical stripes in the sky
+    t = np.clip((roof[None, :] - np.arange(OUT_H)[:, None]) / 20.0 + 0.5, 0.0, 1.0)
+    alpha = (t * a_sky[None, :] + (1.0 - t) * a_wall[None, :])[:, :, None]
+    mix = tail * (1.0 - alpha) + head * alpha
+    out = np.concatenate([mix, img[:, p + sky_blend:q - sky_blend]], axis=1)
     out = np.clip(out + 0.5, 0, 255).astype(np.uint8)
     im = Image.fromarray(out)
     if im.width > MAX_W:
@@ -101,8 +150,9 @@ def build_street(path, out_path, blend=BLEND):
     # a sky that steps a shade at the join is the one thing that shows at full
     # height, so it is measured on its own: the top 80 rows of the two ends
     sky = float(np.abs(tail[:80] - head[:80]).mean())
+    roof = int(np.median(roofline(img)))
     return dict(file=os.path.basename(out_path), kerb_src=k, scale=round(scale, 4),
-                start=p, end=q, score=round(s, 1), sky=round(sky, 1), w=im.width, h=im.height,
+                start=p, end=q, score=round(s, 1), sky=round(sky, 1), roof=roof, w=im.width, h=im.height,
                 kb=round(os.path.getsize(out_path) / 1024.0))
 
 
@@ -113,7 +163,7 @@ def build_pan(path, out_path):
     im = src.resize((int(round(W * OUT_H / float(H))), OUT_H), Image.LANCZOS)
     im.save(out_path, 'WEBP', quality=82, method=6)
     return dict(file=os.path.basename(out_path), kerb_src='pan', scale=round(OUT_H / float(H), 4),
-                start=0, end=0, score=0, sky=0, w=im.width, h=im.height,
+                start=0, end=0, score=0, sky=0, roof=0, w=im.width, h=im.height,
                 kb=round(os.path.getsize(out_path) / 1024.0))
 
 
@@ -126,9 +176,13 @@ def check(path):
         if g[y] < 2.5 and all(g[y + j] < 2.8 for j in range(0, 24)):
             k = y
             break
+    lum = a.mean(axis=(1, 2))
+    d = lum[1:] - lum[:-1]
+    seg = d[520:660]
+    kerbvis = 520 + int(np.argmin(seg))
     wrap = float(np.abs(a[:, 0] - a[:, -1]).mean())
     near = [float(np.abs(a[:, x] - a[:, x + 1]).mean()) for x in range(100, a.shape[1] - 100, 37)]
-    return k, round(wrap, 1), round(float(np.median(near)), 1), round(float(np.percentile(near, 90)), 1)
+    return kerbvis, round(wrap, 1), round(float(np.median(near)), 1), round(float(np.percentile(near, 90)), 1)
 
 
 if __name__ == '__main__':
@@ -140,6 +194,6 @@ if __name__ == '__main__':
         dst = os.path.join(out_dir, '%s-%s.webp' % (city, ver))
         info = build_pan(src, dst) if city == 'title' else build_street(src, dst)
         k, wrap, med, p90 = check(dst)
-        print('%-9s kerb_src=%-4s scale=%-6s p=%-5s q=%-5s score=%-6s sky=%-5s -> %dx%d %dKB | kerb=%s wrap=%s adj=%s p90=%s'
+        print('%-9s kerb_src=%-4s scale=%-6s p=%-5s q=%-5s score=%-6s sky=%-5s roof=%-4s -> %dx%d %dKB | kerb=%s wrap=%s adj=%s p90=%s'
               % (city, info['kerb_src'], info['scale'], info['start'], info['end'], info['score'],
-                 info['sky'], info['w'], info['h'], info['kb'], k, wrap, med, p90))
+                 info['sky'], info['roof'], info['w'], info['h'], info['kb'], k, wrap, med, p90))

@@ -255,9 +255,11 @@ window.PLATE_ART = (function () {
       if (kv[0] && kv[1] !== undefined) pick[kv[0].trim()] = parseInt(kv[1], 10);
     });
   } catch (e) {}
-  // the better of each pair, chosen by eye: the whole set is version 1 except
-  // المنيرة, where version 1's road band was too thin to drive on
-  var DEFAULT = { munira: 2 };
+  // the better of each pair, chosen by eye on the set5 re-cut: version 2 where
+  // it carries the landmark (the sails at الإسكندرية, the pyramids at الجيزة,
+  // the balloons and the temple at الأقصر, the feluccas at أسوان, the warmer
+  // street at بشتيل), version 1 everywhere else
+  var DEFAULT = { alex: 2, giza: 2, luxor: 2, aswan: 2, bashtil: 2 };
   return { pick: pick, versionFor: function (city) {
     var v = pick[city];
     if (v === undefined || isNaN(v)) v = DEFAULT[city] || 1;
