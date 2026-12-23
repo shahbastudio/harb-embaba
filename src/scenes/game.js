@@ -1104,8 +1104,8 @@ class GameScene extends Phaser.Scene {
     // Two thumbs, two jobs, and each one owns its own finger. The left half is a
     // floating stick that appears under the thumb; the right half is the fire
     // zone - down fires, the drag aims, up stops. Nothing is drawn as a button.
-    this.stickR = 104;                  // travel radius, game px (was 70)
-    this.stickDZ = 9;                   // deadzone before the stick bites
+    this.stickR = 62;                   // travel radius, game px (was 104, 70 before)
+    this.stickDZ = 5;                   // deadzone before the stick bites
     this.zoneX = GAME_W * 0.5;          // the split between driving and firing
     this.stick = { active: false, id: -1, x0: 0, y0: 0, x: 0, y: 0 };
     this.firePtr = -1;
