@@ -935,26 +935,28 @@ SC.missionResult = function (scene, d) {
 /* ------------------------------------------------------------ boss arrival */
 SC.bossBanner = function (scene, text, onDone) {
   const W = GAME_W;
+  // the plate used to be 830x132 sitting at y 128, right over the sky the boss
+  // flies into. Smaller, higher, and gone before the fight starts.
   const box = scene.add.container(W / 2, -180).setDepth(35);
-  const w = 830, h = 132;
+  const w = 700, h = 82;
   const g = scene.add.graphics();
-  g.fillStyle(0x120d08, 0.9).fillRect(-w / 2, -h / 2, w, h);
-  SC.hazard(g, -w / 2, -h / 2, w, 18, 18, SC.redLt, 0x120d08);
-  SC.hazard(g, -w / 2, h / 2 - 18, w, 18, 18, SC.redLt, 0x120d08);
+  g.fillStyle(0x120d08, 0.86).fillRect(-w / 2, -h / 2, w, h);
+  SC.hazard(g, -w / 2, -h / 2, w, 12, 14, SC.redLt, 0x120d08);
+  SC.hazard(g, -w / 2, h / 2 - 12, w, 12, 14, SC.redLt, 0x120d08);
   g.lineStyle(2, 0xe8624a, 0.5).strokeRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12);
   box.add(g);
-  const t = scene.add.text(0, 2, text, {
-    fontFamily: FONT_DISP, fontSize: '86px', color: '#ffe6b0', rtl: true,
-    stroke: '#3a0f06', strokeThickness: 10
+  const t = scene.add.text(0, 1, text, {
+    fontFamily: FONT_DISP, fontSize: '54px', color: '#ffe6b0', rtl: true,
+    stroke: '#3a0f06', strokeThickness: 8
   }).setOrigin(0.5);
   t.setShadow(0, 6, '#000', 16, true, true);
   box.add(t);
 
-  scene.tweens.add({ targets: box, y: 128, duration: 260, ease: 'Back.easeOut',
+  scene.tweens.add({ targets: box, y: 62, duration: 240, ease: 'Back.easeOut',
     onComplete: () => {
       scene.cameras.main.shake(280, 0.010);
       scene.tweens.add({ targets: t, scale: { from: 1.16, to: 1 }, duration: 240, ease: 'Back.easeOut' });
-      scene.tweens.add({ targets: box, alpha: 0, y: 60, delay: 1500, duration: 380,
+      scene.tweens.add({ targets: box, alpha: 0, y: 20, delay: 950, duration: 300,
         onComplete: () => { box.destroy(); if (onDone) onDone(); } });
     } });
   return box;

@@ -45,7 +45,11 @@ class HudScene extends Phaser.Scene {
     this.drawLives(3);
 
     /* ---------------- 3. progress ridge ---------------- */
-    const px = L.prog.x + 8, pw = L.prog.w - 16;
+    // the ridge had no name on it, which made it a mystery bar. It is the street's
+    // progress, so it says so, and it gives up the width the word needs.
+    UI.text(this, L.prog.x + 12, SY + SH / 2 + 1, 'الشارع',
+      { size: 12, color: '#5cff77', originX: 0, originY: 0.5, depth: 23, alpha: 0.8 });
+    const px = L.prog.x + 62, pw = L.prog.w - 70;
     const pTop = SY + 6, pBase = SY + SH - 5;
     this.progG = this.add.graphics().setDepth(22);
     this.prog = { x: px, w: pw, top: pTop, base: pBase, n: Math.floor(pw / 4) };
@@ -58,8 +62,10 @@ class HudScene extends Phaser.Scene {
     this.megaG = this.add.graphics().setDepth(23);
     // an empty slot has to say "nothing yet" out loud. The bolt alone, dark green
     // on a black cell, read as a dead cell next to the bright score and lives.
-    this.megaZero = this.add.text(788 + 46 + 23, SY + SH / 2 + 1, '0', {
-      fontFamily: 'monospace', fontStyle: 'bold', fontSize: '17px', color: '#4e8f5c'
+    // an empty cell used to read '0', which looked like a meter stuck at zero. It
+    // says what the cell is instead, and counts the seconds down when it is armed.
+    this.megaZero = this.add.text(788 + 74, SY + SH / 2 + 1, 'السلاح', {
+      fontFamily: FONT_UI, fontStyle: 'bold', fontSize: '13px', color: '#4e8f5c', rtl: true
     }).setOrigin(0.5).setDepth(23);
     this.drawMega(0, 0);
 
@@ -290,12 +296,13 @@ class HudScene extends Phaser.Scene {
       this.last.nukes = g.nukes;
       this.drawNukes(g.nukes || 0);
     }
+    const mleft = (g.weaponTier > 0) ? Math.max(0, (g.weaponUntil || 0) - g.time0) : 0;
     const mfrac = (g.weaponTier > 0 && g.weaponDur)
-      ? clamp((g.weaponUntil - g.time0) / g.weaponDur, 0, 1) : 0;
-    const mkey = g.weaponTier + ':' + Math.round(mfrac * 24);
+      ? clamp(mleft / g.weaponDur, 0, 1) : 0;
+    const mkey = g.weaponTier + ':' + Math.round(mfrac * 24) + ':' + Math.ceil(mleft / 1000);
     if (this.last.mega !== mkey) {
       this.last.mega = mkey;
-      this.drawMega(g.weaponTier || 0, mfrac);
+      this.drawMega(g.weaponTier || 0, mfrac, mleft / 1000);
     }
     const pr = g.stageProgress ? g.stageProgress() : 0;
     if (this.last.prog === undefined || Math.abs(pr - this.last.prog) > 0.004) this.drawProgress(pr);
@@ -389,13 +396,15 @@ class HudScene extends Phaser.Scene {
   }
 
   /* the mega weapon slot: a bolt, and a bar that drains while it is armed */
-  drawMega(tier, frac) {
+  drawMega(tier, frac, secs) {
     const g = this.megaG;
     if (!g) return;
     const SY = 8, SH = 40, L = { x: 788, w: 104 };
     const on = tier > 0;
     const col = on ? LED_GREEN : 0x6d7c6d;
     const cx = L.x + 26, cy = SY + SH / 2 - 1;
+    // empty: the word says what the cell is. armed: the word gives way to the bar,
+    // which drains for as long as the weapon lasts.
     if (this.megaZero) this.megaZero.setVisible(!on);
     g.clear();
     g.fillStyle(col, 1);
@@ -409,13 +418,7 @@ class HudScene extends Phaser.Scene {
     g.closePath();
     g.fillPath();
     const bx = L.x + 46, bw = 46, by = SY + SH / 2 - 3;
-    if (!on) {
-      // empty trough: a dim inset so the cell still reads as a gauge, with the
-      // zero sitting in it
-      g.fillStyle(0x0d120d, 0.9).fillRect(bx, by - 5, bw, 10);
-      g.lineStyle(1, 0x3f4a3f, 0.9).strokeRect(bx, by - 5, bw, 10);
-      return;
-    }
+    if (!on) return;   // the label owns the cell when there is no weapon
     g.fillStyle(0x000000, 0.6).fillRect(bx, by - 4, bw, 8);
     g.lineStyle(1, 0x000000, 0.45).strokeRect(bx, by - 4, bw, 8);
     if (frac > 0) g.fillStyle(col, 1).fillRect(bx + bw * (1 - frac), by - 3, bw * frac, 6);

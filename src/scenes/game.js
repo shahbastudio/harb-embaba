@@ -1594,6 +1594,14 @@ class GameScene extends Phaser.Scene {
   }
 
   /* ---------------------------------------------------------------- enemies */
+  /* a wave counts its own: how many it put on the street and how many the player
+     actually killed. The wave is not over until those two numbers match. */
+  spawnWaveEnemy(type, side, uid) {
+    const e = this.spawnEnemy(type, side, uid);
+    if (e) { e.wave = this.waveIndex; this.waveSpawned = (this.waveSpawned || 0) + 1; }
+    return e;
+  }
+
   spawnEnemy(type, side, uid) {
     const guestDriven = this.coop && this.coopRole === 'guest';
     // the street is aircraft now: a ground unit from the original wave table
@@ -1631,12 +1639,13 @@ class GameScene extends Phaser.Scene {
     e.body.moves = true;
     e.setFlipX(dir < 0);
     const D = diffOf(this);
-    e.hp = Math.max(1, Math.round(def.hp * D.hp)); e.maxHp = e.hp;
+    const B = this.waveBoost || { hp: 1, speed: 1 };
+    e.hp = Math.max(1, Math.round(def.hp * D.hp * B.hp)); e.maxHp = e.hp;
     e.type = type; e.dir = dir; e.baseY = y;
     e.wantSheet = wantSheet;
     e.uid = uid || (type + ':' + Math.round(x) + ':' + Math.round(y));
     e.t = rand(0, 6); e.fireAt = rand(700, 1600) * D.fire;
-    e.speed = def.speed * D.speed;
+    e.speed = def.speed * D.speed * B.speed;
     this.enemies.add(e);
 
     // tread/wing animation where the art has frames
@@ -1712,7 +1721,14 @@ class GameScene extends Phaser.Scene {
           e.setFlipX(dx < 0);
         }
       }
-      if (e.x < -320 || e.x > GAME_W + 320) this.removeEnemy(e);
+      // an aircraft that reaches the far edge turns and comes back: it is in the
+      // wave until it is shot, and it used to just leave, which let a wave clear
+      // with the player standing still
+      if (gdef && gdef.air && !e.dead) {
+        if (e.x < 40 && e.dir < 0) { e.dir = 1; e.setFlipX(false); e.setVelocityX(Math.abs(e.speed || gdef.speed)); }
+        else if (e.x > GAME_W - 40 && e.dir > 0) { e.dir = -1; e.setFlipX(true); e.setVelocityX(-Math.abs(e.speed || gdef.speed)); }
+      }
+      if (e.x < -420 || e.x > GAME_W + 420) this.removeEnemy(e);
     });
   }
 
@@ -1776,7 +1792,11 @@ class GameScene extends Phaser.Scene {
   onBulletHitEnemy(bullet, enemy) {
     if (!bullet.active || !enemy.active || enemy.dead) return;
     this.fxSpark.emitParticleAt(bullet.x, bullet.y, this.cheapFx ? 3 : 6);
-    this.sound.play('sfx_bullethit', { volume: 0.16, rate: rand(0.9, 1.2) });
+    // sound only: a hit has to be heard. Armour gets a harder clank, everything
+    // else the standard slug, and the rate wanders so a burst does not machine-gun
+    const armoured = enemy.type === 'tank' || enemy.type === 'dozer';
+    this.sound.play(armoured ? 'sfx_deflect' : 'sfx_bullethit',
+      { volume: armoured ? 0.26 : 0.34, rate: rand(0.92, 1.14) });
     const dmg = bullet.damage || 1;
     this._dropShot(bullet);
     // in a room the guest's shells are cosmetic: its hits are decided by the host
@@ -1799,6 +1819,7 @@ class GameScene extends Phaser.Scene {
     this.addScore(def.score);
     if (def.score) this.events.emit('hud:pop', e.x, e.y - 26, def.score);
     if (!(this.coop && this.coopRole === 'guest')) this.kills++;
+    if (e.wave !== undefined && e.wave === this.waveIndex) this.waveKilled = (this.waveKilled || 0) + 1;
     if (this.mission && this.mission.state === 'active' && this.mission.def.kind === 'kills') {
       const only = this.mission.def.only;
       if ((!only || only === e.type) && !(this.coop && this.coopRole === 'guest')) {
@@ -2074,6 +2095,11 @@ class GameScene extends Phaser.Scene {
   nextWave() {
     this.waveIndex++;
     this.waveHits = 0; this.waveClosed = false;
+    // every wave is harder than the one before it: more of them, faster, tougher
+    const step = Math.max(0, this.waveIndex);
+    this.waveBoost = { hp: 1 + 0.12 * step, speed: 1 + 0.05 * step, extra: step };
+    this.waveSpawned = 0; this.waveKilled = 0;
+    this.waveTotal = 0; this._refield = false;
     if (this.mission && this.mission.state === 'active' && this.mission.def.kind === 'kills' &&
         !this.mission.t0) this.mission.t0 = this.time0;
     const waves = this.missionWaves || PATTERNS[LEVELS[this.levelIndex].id] || WAVES;
@@ -2091,13 +2117,25 @@ class GameScene extends Phaser.Scene {
     const D = diffOf(this);
     // the host puts the street on the road; the guest's enemies arrive in its
     // snapshot. If the guest spawned its own too, every enemy would exist twice.
+    // the roster this wave can re-field if anything flies off the street, and the
+    // exact number that has to die before the street counts as clear
+    this.waveRoster = w.spawn.map(([type, side]) => [type, side]);
+    this.waveTotal = w.spawn.length + step;
     if (!(this.coop && this.coopRole === 'guest')) {
       w.spawn.forEach(([type, side, at], slot) => {
         // the id is the wave and the slot in the wave table, so both clients name
         // the same enemy the same thing without having to sync the spawn itself
         const uid = this.waveIndex + ':' + slot;
-        this.time.delayedCall(Math.round(at * D.gap), () => { if (!this.over) this.spawnEnemy(type, side, uid); });
+        this.time.delayedCall(Math.round(at * D.gap), () => { if (!this.over) this.spawnWaveEnemy(type, side, uid); });
       });
+      // the extra bodies that make the later waves heavier
+      for (let k = 0; k < step; k++) {
+        const pick = w.spawn[k % w.spawn.length];
+        const at = w.spawn[w.spawn.length - 1][2] + 900 + k * 600;
+        this.time.delayedCall(Math.round(at * D.gap), () => {
+          if (!this.over) this.spawnWaveEnemy(pick[0], (k % 2) ? 'left' : 'right', this.waveIndex + ':x' + k);
+        });
+      }
     }
     this.waveEndAt = this.time.now + 999999;
     this.waveDone = false;
@@ -2122,11 +2160,33 @@ class GameScene extends Phaser.Scene {
     });
   }
 
+  /* the stragglers: an enemy that leaves the street alive is put back on it, so
+     the only way past a wave is to kill what it brought */
+  refieldWave(missing) {
+    if (this._refield) return;
+    this._refield = true;
+    const roster = this.waveRoster || [['jet', 'right']];
+    const n = Math.min(3, Math.max(1, missing));
+    for (let k = 0; k < n; k++) {
+      const pick = roster[k % roster.length];
+      this.time.delayedCall(500 + k * 450, () => {
+        if (this.over || this.bossActive) return;
+        this.spawnWaveEnemy(pick[0], (k % 2) ? 'left' : 'right', this.waveIndex + ':r' + this.refieldN + ':' + k);
+      });
+    }
+    this.refieldN = (this.refieldN || 0) + 1;
+    this.time.delayedCall(500 + n * 450 + 1400, () => { this._refield = false; this.checkWaveClear(); });
+  }
+
   checkWaveClear() {
     if (this.coop && this.coopRole === 'guest') return;   // the host decides waves
     if (this.over || this.bossActive) return;
     const alive = this.enemies.countActive(true);
     if (alive > 0) { this.time.delayedCall(400, () => this.checkWaveClear()); return; }
+    // nothing alive, but not everything dead: the ones that flew off the street
+    // come back. A wave ends on kills, never on an empty screen.
+    const need = this.waveTotal || 0, got = this.waveKilled || 0;
+    if (got < need) { this.refieldWave(need - got); return; }
     if (!this.waveClosed) {
       this.waveClosed = true;
       if (this.mission && this.mission.state === 'active' && this.mission.def.kind === 'clean' &&
@@ -2161,10 +2221,12 @@ class GameScene extends Phaser.Scene {
     this.bossBlades = null;
     this.bossTurret = null;
 
+    this.waveBoost = { hp: 1, speed: 1, extra: 0 };
     const DB = diffOf(this);
     this.bossHP = DB.boss; this.bossMaxHP = DB.boss;
     this.bossPhase = 1;
-    this.bossFireAt = 1400 * DB.fire;
+    // the banner is short now, but the boss still does not shoot until it is gone
+    this.bossFireAt = 2600 * DB.fire;
     this.bossHoverY = 258;
     this.events.emit('hud:boss', 1, this.bossHP, this.bossMaxHP);
 
