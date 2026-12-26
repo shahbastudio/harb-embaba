@@ -121,17 +121,19 @@ class HudScene extends Phaser.Scene {
     this.fsBtn = (typeof isPhoneLike === 'function' && isPhoneLike()) ? null : SC.fullscreenBtn(this, W - 40, 40);
 
     /* ---------------- boss bar ---------------- */
-    // no full-width band: the word sits on the sky with a heavy outline, and the
-    // bar is a sunk track with a fill inside it, so full and empty read apart
+    // no full-width band: the bar is a sunk track with a fill inside it, so full
+    // and empty read apart, and the word sits under it on the sky with a heavy
+    // outline. Bar on top, name below, the whole stack up in the empty sky so
+    // neither piece lands on the fight.
     this.bossBox = this.add.container(W / 2, 200).setAlpha(0).setDepth(27);
     const bFrame = this.add.graphics();
-    bFrame.fillStyle(0x0d0b08, 0.72).fillRect(-328, -15, 656, 34);
-    bFrame.lineStyle(2, 0x8a7442, 0.85).strokeRect(-328, -15, 656, 34);
-    bFrame.fillStyle(0x000000, 0.62).fillRect(-318, -7, 636, 18);
-    bFrame.lineStyle(1, 0x000000, 0.5).strokeRect(-318, -7, 636, 18);
-    this.bossFill = this.add.rectangle(312, 2, 624, 12, 0xc8392b).setOrigin(1, 0.5);
-    this.bossFill2 = this.add.rectangle(312, -1, 624, 4, 0xff8a5c).setOrigin(1, 0.5).setAlpha(0.8);
-    this.bossLabel = UI.text(this, 0, -46, 'الزعيم', { size: 36, color: '#ffe6c0', display: true, originX: 0.5, originY: 0.5 });
+    bFrame.fillStyle(0x0d0b08, 0.72).fillRect(-328, -96, 656, 34);
+    bFrame.lineStyle(2, 0x8a7442, 0.85).strokeRect(-328, -96, 656, 34);
+    bFrame.fillStyle(0x000000, 0.62).fillRect(-318, -88, 636, 18);
+    bFrame.lineStyle(1, 0x000000, 0.5).strokeRect(-318, -88, 636, 18);
+    this.bossFill = this.add.rectangle(312, -79, 624, 12, 0xc8392b).setOrigin(1, 0.5);
+    this.bossFill2 = this.add.rectangle(312, -82, 624, 4, 0xff8a5c).setOrigin(1, 0.5).setAlpha(0.8);
+    this.bossLabel = UI.text(this, 0, -40, 'الزعيم', { size: 32, color: '#ffe6c0', display: true, originX: 0.5, originY: 0.5 });
     this.bossLabel.setStroke('#170b05', 7);
     this.bossLabel.setShadow(0, 3, 'rgba(0,0,0,.8)', 12, false, true);
     this.bossBox.add([bFrame, this.bossFill, this.bossFill2, this.bossLabel]);
