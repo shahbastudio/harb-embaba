@@ -14,14 +14,14 @@ window.PLATES = {
    "layers": {
     "flat": {
      "key": "pl_alex",
-     "path": "assets/scenery/cities/alex.webp",
+     "path": "assets/scenery/cities/alex.webp?v=4000",
      "top": 0,
      "height": 720,
      "scroll": 1.0
     }
    },
    "platePaths": [
-    "assets/scenery/cities/alex.webp"
+    "assets/scenery/cities/alex.webp?v=4000"
    ]
   },
   "portsaid": {
@@ -33,14 +33,14 @@ window.PLATES = {
    "layers": {
     "flat": {
      "key": "pl_portsaid",
-     "path": "assets/scenery/cities/said.webp",
+     "path": "assets/scenery/cities/said.webp?v=4000",
      "top": 0,
      "height": 720,
      "scroll": 1.0
     }
    },
    "platePaths": [
-    "assets/scenery/cities/said.webp"
+    "assets/scenery/cities/said.webp?v=4000"
    ]
   },
   "cairo": {
@@ -52,14 +52,14 @@ window.PLATES = {
    "layers": {
     "flat": {
      "key": "pl_cairo",
-     "path": "assets/scenery/cities/cairo.webp",
+     "path": "assets/scenery/cities/cairo.webp?v=4000",
      "top": 0,
      "height": 720,
      "scroll": 1.0
     }
    },
    "platePaths": [
-    "assets/scenery/cities/cairo.webp"
+    "assets/scenery/cities/cairo.webp?v=4000"
    ]
   },
   "giza": {
@@ -71,14 +71,14 @@ window.PLATES = {
    "layers": {
     "flat": {
      "key": "pl_giza",
-     "path": "assets/scenery/cities/giza.webp",
+     "path": "assets/scenery/cities/giza.webp?v=4000",
      "top": 0,
      "height": 720,
      "scroll": 1.0
     }
    },
    "platePaths": [
-    "assets/scenery/cities/giza.webp"
+    "assets/scenery/cities/giza.webp?v=4000"
    ]
   },
   "luxor": {
@@ -90,14 +90,14 @@ window.PLATES = {
    "layers": {
     "flat": {
      "key": "pl_luxor",
-     "path": "assets/scenery/cities/luxor.webp",
+     "path": "assets/scenery/cities/luxor.webp?v=4000",
      "top": 0,
      "height": 720,
      "scroll": 1.0
     }
    },
    "platePaths": [
-    "assets/scenery/cities/luxor.webp"
+    "assets/scenery/cities/luxor.webp?v=4000"
    ]
   },
   "aswan": {
@@ -109,14 +109,14 @@ window.PLATES = {
    "layers": {
     "flat": {
      "key": "pl_aswan",
-     "path": "assets/scenery/cities/aswan.webp",
+     "path": "assets/scenery/cities/aswan.webp?v=4000",
      "top": 0,
      "height": 720,
      "scroll": 1.0
     }
    },
    "platePaths": [
-    "assets/scenery/cities/aswan.webp"
+    "assets/scenery/cities/aswan.webp?v=4000"
    ]
   },
   "embaba": {
