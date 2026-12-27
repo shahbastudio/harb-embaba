@@ -107,6 +107,9 @@ class PreloadScene extends Phaser.Scene {
     // screen in a couple of seconds. Everything else loads behind the menu.
     Object.keys(B).forEach(k => this.load.image('bg_' + k, 'assets/' + B[k].file));
     this.load.image('title_pan', 'assets/scenery/title/pan.webp');
+    // the near plane for the city streets: the authored overhead layer, cropped
+    // to its wires and bunting and mirrored so the repeat is 2560 px wide
+    this.load.image('depth_overhead', 'assets/scenery/depth/overhead.webp');
     // the poster is cut from ui_title during create(), so the ui set comes too
     Object.keys(U).forEach(k => this.load.image('ui_' + k, 'assets/' + U[k].file));
     A.music.forEach(k => this.load.audio('mus_' + k, 'assets/audio/music/' + k + '.ogg'));

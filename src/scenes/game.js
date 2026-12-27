@@ -492,6 +492,7 @@ class GameScene extends Phaser.Scene {
       const t = this.add.tileSprite(0, top, GAME_W, h, key).setOrigin(0, 0).setDepth(1);
       this.plateLoop = t;
       this.far = this.blocks = this.street = this.ground = this.fg = t;
+      this.buildDepthPlanes();
     } else if (P.layers.flat) {
       // one uninterrupted plate: sky, buildings, pavement and road are the same
       // texture at one scale, so no band can drift against its neighbour
@@ -500,6 +501,7 @@ class GameScene extends Phaser.Scene {
       t.tileScaleX = TS; t.tileScaleY = TS;
       this.plateLayers.push({ sprite: t, scroll: L.scroll });
       this.far = this.blocks = this.street = this.ground = this.fg = t;
+      this.buildDepthPlanes();
     } else {
       const DEPTH = { far: 1, blocks: 2, street: 3, foreground: 4, ground: 5 };
       ['far', 'blocks', 'street', 'ground', 'foreground'].forEach(name => {
@@ -527,6 +529,66 @@ class GameScene extends Phaser.Scene {
     // on the bright new road the track dust reads as a veil over the tank:
     // keep it, but let it sit behind the tank instead of on top of it
     if (this.fxDust) this.fxDust.setDepth(11);
+  }
+
+  /* Depth over a single-plate street. The plate is one flat painting, so the
+     two planes that give it depth come from art the game already owns: the
+     authored overhead layer (wires, bunting, two lamps, palm tips) crosses
+     faster than the shopfronts, and a soft cloud bank barely moves at all.
+     Neither costs a download: the overhead layer is already built at boot and
+     the clouds are drawn into a canvas here. */
+  buildDepthPlanes() {
+    this.makeDepthTextures();
+    this.depthFar = this.add.tileSprite(0, 0, GAME_W, 232, 'depthClouds')
+      .setOrigin(0).setDepth(2).setAlpha(0.22);
+    this.depthFar.baseH = 232;
+    if (this.textures.exists('depth_overhead')) {
+      this.depthNear = this.add.tileSprite(0, 0, GAME_W, 300, 'depth_overhead')
+        .setOrigin(0).setDepth(4).setAlpha(0.97);
+      this.depthNear.baseH = 300;
+    }
+    this.placeDepthPlanes();
+  }
+
+  scrollDepth(spd, dt) {
+    if (this.depthFar) this.depthFar.tilePositionX += spd * 0.11 * dt;
+    if (this.depthNear) this.depthNear.tilePositionX += spd * 1.9 * dt;
+    this.placeDepthPlanes();
+  }
+
+  /* the world camera is zoomed and scrolled, so the planes are pinned to the
+     top of what it can see rather than to a fixed world coordinate */
+  placeDepthPlanes() {
+    const v = this.cameras.main.worldView;
+    if (!v || !v.width) return;
+    [this.depthFar, this.depthNear].forEach(spr => {
+      if (!spr) return;
+      spr.setPosition(v.x, v.y);
+      spr.setSize(v.width, spr.baseH || spr.height);
+    });
+  }
+
+  makeDepthTextures() {
+    if (this.textures.exists('depthClouds')) return;
+    const t = this.textures.createCanvas('depthClouds', 1024, 232);
+    const c = t.getContext('2d');
+    c.clearRect(0, 0, 1024, 232);
+    let seed = 20261228;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    const puff = (x, y, r, a) => {
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(255,250,236,' + a.toFixed(3) + ')');
+      g.addColorStop(0.5, 'rgba(255,248,230,' + (a * 0.5).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255,246,228,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    };
+    for (let i = 0; i < 14; i++) {
+      const x = rnd() * 1024, y = 26 + rnd() * 96, r = 46 + rnd() * 76, a = 0.16 + rnd() * 0.14;
+      puff(x, y, r, a);
+      if (x < r) puff(x + 1024, y, r, a);
+      if (x > 1024 - r) puff(x - 1024, y, r, a);
+    }
+    t.refresh();
   }
 
   buildFx() {
@@ -1300,11 +1362,13 @@ class GameScene extends Phaser.Scene {
     this.scroll += spd * dt;
     if (this.plateLoop) {
       this.plateLoop.tilePositionX += spd * dt;
+      this.scrollDepth(spd, dt);
       this.grain.tilePositionX = (this.grain.tilePositionX + 8 * dt) % 128;
       return;
     }
     if (this.plateLayers) {
       this.plateLayers.forEach(l => { l.sprite.tilePositionX += spd * l.scroll * dt; });
+      this.scrollDepth(spd, dt);
       this.grain.tilePositionX = (this.grain.tilePositionX + 8 * dt) % 128;
       return;
     }
