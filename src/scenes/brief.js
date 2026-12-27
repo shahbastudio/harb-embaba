@@ -37,6 +37,10 @@ class BriefScene extends Phaser.Scene {
   create() {
     applyRS(this);
     const W = GAME_W, H = GAME_H, job = this.job;
+    // the page either side of the canvas carries this mission's street too
+    const bst = window.PLATES && PLATES.stages && job && job.city && PLATES.stages[job.city.plate];
+    const bL = bst && (bst.layers.flat || bst.layers[Object.keys(bst.layers)[0]]);
+    setBleed(bL && bL.path);
     if (!job || !job.def) { this.scene.start('Map'); return; }
     const city = job.city, m = job.def;
     const flat = (job.flat === undefined || job.flat === null)

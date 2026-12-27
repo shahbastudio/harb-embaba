@@ -212,3 +212,15 @@ const UI = {
     return { g, t };
   }
 };
+
+/* ------------------------------------------------------------------ bleed
+   On a phone the canvas keeps 16:9, so there is page either side of it. That
+   space carries the current screen's own art, blurred and dimmed, so the game
+   looks framed for the screen rather than dropped on it. */
+window.setBleed = function (path) {
+  const el = document.getElementById('bleed');
+  if (!el) return;
+  if (!path) { el.classList.remove('on'); return; }
+  if (el.dataset.src !== path) { el.style.backgroundImage = 'url("' + path + '")'; el.dataset.src = path; }
+  el.classList.add('on');
+};

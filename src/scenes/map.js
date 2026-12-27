@@ -97,6 +97,7 @@ class MapScene extends Phaser.Scene {
   preload() {}
 
   create() {
+    setBleed('assets/scenery/title/pan.webp');   // the page either side of the canvas carries the street
     if (typeof CoopUI !== 'undefined') CoopUI.presence();
     applyRS(this);
     const W = GAME_W, H = GAME_H;

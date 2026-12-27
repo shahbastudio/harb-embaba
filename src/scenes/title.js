@@ -7,6 +7,7 @@ class TitleScene extends Phaser.Scene {
   constructor() { super('Title'); }
 
   create() {
+    setBleed('assets/scenery/title/pan.webp');   // the page either side of the canvas carries the street
     applyRS(this);
     // the same instance comes back every time the player returns to the menu:
     // a latch left set here made الحرب dead until a page refresh

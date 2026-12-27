@@ -473,6 +473,9 @@ class GameScene extends Phaser.Scene {
      street, the shop row with the real boards painted into the blank panels */
   buildPlateWorld() {
     const P = window.PLATES.stages[this.plateId()];
+    // the page either side of the canvas carries the same street the run draws
+    const bl = P.layers.flat || P.layers[Object.keys(P.layers)[0]];
+    setBleed((bl && bl.path) || (P.platePaths && P.platePaths[0]));
     const TS = 1 / (P.scale || window.PLATES.scale || 2);
     const sky = Phaser.Display.Color.HexStringToColor(P.skyColor).color;
     this.sky = this.add.rectangle(0, 0, GAME_W, GAME_H, sky).setOrigin(0).setDepth(0);

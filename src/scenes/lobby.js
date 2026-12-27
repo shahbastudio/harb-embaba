@@ -15,6 +15,7 @@ class LobbyScene extends Phaser.Scene {
   }
 
   create() {
+    setBleed('assets/scenery/title/pan.webp');   // the page either side of the canvas carries the street
     applyRS(this);
     const W = GAME_W, H = GAME_H, S = T.s, F = T.f;
     this.veil = veilIn(this, 320);

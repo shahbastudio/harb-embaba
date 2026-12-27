@@ -10,6 +10,7 @@ class EndScene extends Phaser.Scene {
   init(data) { this.d = data || {}; }
 
   create() {
+    setBleed('assets/scenery/title/pan.webp');   // the page either side of the canvas carries the street
     applyRS(this);
     const d = this.d;
     veilIn(this, 400);

@@ -39,6 +39,7 @@ class SelectScene extends Phaser.Scene {
   }
 
   create() {
+    setBleed('assets/scenery/title/pan.webp');   // the page either side of the canvas carries the street
     applyRS(this);
     this._going = false;          // a scene instance is reused, so never keep the latch
     const S = T.s, F = T.f;

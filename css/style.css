@@ -96,7 +96,23 @@ html,body{
   background:
     radial-gradient(circle at 50% 40%,#1a1610 0%,#0a0b0f 70%);
 }
-#game{position:absolute;inset:0;direction:ltr}
+/* the space either side of a 16:9 canvas on a taller phone. It carries the
+   screen's own art, blurred and dimmed, so the frame reads as part of the game
+   instead of a black letterbox. Dimmed hard and vignetted at the outer edge so
+   nothing bright ever sits against the playfield. */
+#bleed{
+  position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:#0b0c10 center/cover no-repeat;
+  filter:blur(26px) brightness(.40) saturate(.9);
+  transform:scale(1.14);
+  opacity:0;transition:opacity .55s ease;
+}
+#bleed.on{opacity:1}
+#bleed::after{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 50%,rgba(6,7,10,0) 36%,rgba(6,7,10,.74) 100%);
+}
+#game{position:absolute;inset:0;direction:ltr;z-index:2}
 /* centre the canvas ourselves: Phaser's auto-margins drift inside an RTL page */
 #game canvas{
   display:block;position:absolute;left:50%;top:50%;
