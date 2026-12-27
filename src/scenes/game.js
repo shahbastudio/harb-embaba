@@ -200,9 +200,18 @@ class GameScene extends Phaser.Scene {
   }
 
   preload() {
-    // the owner's plates: one layer set per stage, loaded when that stage starts
+    // the owner's plates: one layer set per stage, loaded when that stage starts.
+    // They come over the network, so while they arrive the frame is painted in the
+    // stage's own sky with a line saying so: a black screen reads as a crash.
     const PS = window.PLATES && window.PLATES.stages;
     const pid = this.plateId();
+    const P0 = PS && PS[pid];
+    applyRS(this);                      // centre the camera before the tag is placed
+    this.cameras.main.setBackgroundColor(P0 ? P0.skyColor : '#1d2a33');
+    this._loadTag = this.add.text(GAME_W / 2, GAME_H / 2, 'الشارع بيوصل…', {
+      fontFamily: FONT_UI, fontSize: '34px', color: '#ffe6c0', rtl: true,
+      stroke: '#241503', strokeThickness: 7
+    }).setOrigin(0.5).setDepth(50);
     if (PS && PS[pid]) {
       const P = PS[pid];
       (P.platePaths || []).forEach((path, i) => {
@@ -236,6 +245,7 @@ class GameScene extends Phaser.Scene {
   }
 
   create() {
+    if (this._loadTag) { this._loadTag.destroy(); this._loadTag = null; }
     this.ensureBoomAnim();
     this.makeLaserTexture();
     applyRS(this);

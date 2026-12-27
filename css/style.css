@@ -107,7 +107,8 @@ html,body{
 #splash{
   position:absolute;inset:0;display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:10px;
-  background:#0a0b0f;transition:opacity .45s ease;z-index:5;
+  background:radial-gradient(circle at 50% 42%,#241d13 0%,#0c0d11 68%);
+  transition:opacity .45s ease;z-index:5;
 }
 #splash.gone{opacity:0;pointer-events:none}
 .splash-title{font-family:'Lalezar','Rakkas',serif;font-size:clamp(38px,9vw,92px);color:#e8b25c;

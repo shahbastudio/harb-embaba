@@ -17,6 +17,23 @@ class BriefScene extends Phaser.Scene {
     this.enter = null;
   }
 
+  preload() {
+    // the street the mission is fought on: it is this screen's bed, and loading it
+    // here means the run itself never waits on the network for it
+    const c = this.job && this.job.city;
+    const PS = window.PLATES && window.PLATES.stages;
+    const st = c && PS && PS[c.plate];
+    this.bedKey = null;
+    if (st && st.layers) {
+      const L = st.layers.flat || st.layers[Object.keys(st.layers)[0]];
+      if (L && L.key && L.path) {
+        this.bedKey = L.key;
+        if (!this.textures.exists(L.key)) this.load.image(L.key, L.path);
+      }
+    }
+    if (!this.bedKey && this.textures.exists('title_pan')) this.bedKey = 'title_pan';
+  }
+
   create() {
     applyRS(this);
     const W = GAME_W, H = GAME_H, job = this.job;
@@ -26,7 +43,14 @@ class BriefScene extends Phaser.Scene {
       ? missionIndex(city, job.index || 0) : job.flat;
     const seen = missionSeen(flat);
 
-    this.add.rectangle(0, 0, W, H, 0x05090d, 1).setOrigin(0);
+    // the bed is the mission's own street, dimmed: a plan laid over the ground it
+    // describes. The black sheet that used to be here read as a broken screen.
+    if (this.bedKey && this.textures.exists(this.bedKey)) {
+      const bed = this.add.image(0, 0, this.bedKey).setOrigin(0).setDepth(0);
+      const bs = Math.max(W / bed.width, H / bed.height);
+      bed.setScale(bs).setPosition((W - bed.width * bs) / 2, (H - bed.height * bs) / 2);
+    }
+    this.add.rectangle(0, 0, W, H, 0x081118, 0.60).setOrigin(0).setDepth(0);
 
     /* ---------------- header ---------------- */
     const N = (v) => (typeof arNum === 'function' ? arNum(v) : String(v));
@@ -43,7 +67,7 @@ class BriefScene extends Phaser.Scene {
     /* ---------------- the map of the station's ground ---------------- */
     const MX = 20, MY = 140, MW = 838, MH = H - MY - 24;
     const panel = this.add.graphics().setDepth(1);
-    panel.fillStyle(0x0a141b, 1).fillRect(MX, MY, MW, MH);
+    panel.fillStyle(0x0e2028, 1).fillRect(MX, MY, MW, MH);
     panel.lineStyle(2, 0x3d5a5f, 0.9).strokeRect(MX, MY, MW, MH);
 
     /* the station's own ground, zoomed in: the districts around it, the
@@ -118,8 +142,8 @@ class BriefScene extends Phaser.Scene {
       for (let rj = 0; rj < ROWS; rj++) {
         const x0 = vx[ci] + 5, x1 = vx[ci + 1] - 5, y0 = hy[rj] + 5, y1 = hy[rj + 1] - 5;
         const hereCell = cellDistrict(ci, rj) === HERE;
-        const gTone = hereCell ? 0x14211d : 0x101a20;
-        const tone = hereCell ? 0x1d3a2b : 0x1b2830;
+        const gTone = hereCell ? 0x1d3529 : 0x1a2b33;
+        const tone = hereCell ? 0x2a5340 : 0x263a45;
         ground.fillStyle(gTone, 1).fillRect(x0, y0, x1 - x0, y1 - y0);
         const nb = 2 + Math.floor(rnd() * 4);
         for (let b = 0; b < nb; b++) {
@@ -177,14 +201,14 @@ class BriefScene extends Phaser.Scene {
     };
     for (let i = 0; i <= COLS; i++) {
       const w = (i === 3 || i === 0) ? 14 : 8;
-      roads.lineStyle(w, 0x4a5f66, 1).lineBetween(vx[i], TOP, vx[i], BOT);
+      roads.lineStyle(w, 0x5d7681, 1).lineBetween(vx[i], TOP, vx[i], BOT);
       roads.lineStyle(1.1, 0x7f979e, 0.32).lineBetween(vx[i] - w / 2 + 1.2, TOP, vx[i] - w / 2 + 1.2, BOT);
       roads.lineStyle(1.1, 0x7f979e, 0.32).lineBetween(vx[i] + w / 2 - 1.2, TOP, vx[i] + w / 2 - 1.2, BOT);
       centreDash(vx[i], TOP, vx[i], BOT, hy, i === 3 ? 0.5 : 0.2);
     }
     for (let j = 0; j <= ROWS; j++) {
       const w = (j === 2 || j === 0) ? 14 : 8;
-      roads.lineStyle(w, 0x4a5f66, 1).lineBetween(LFT, hy[j], RGT, hy[j]);
+      roads.lineStyle(w, 0x5d7681, 1).lineBetween(LFT, hy[j], RGT, hy[j]);
       roads.lineStyle(1.1, 0x7f979e, 0.32).lineBetween(LFT, hy[j] - w / 2 + 1.2, RGT, hy[j] - w / 2 + 1.2);
       roads.lineStyle(1.1, 0x7f979e, 0.32).lineBetween(LFT, hy[j] + w / 2 - 1.2, RGT, hy[j] + w / 2 - 1.2);
       centreDash(LFT, hy[j], RGT, hy[j], vx, j === 2 ? 0.5 : 0.2);
@@ -193,9 +217,9 @@ class BriefScene extends Phaser.Scene {
     // the square where the two arterials meet: a kerbed roundabout, the way an
     // Egyptian plan marks a ميدان, with the island left open inside it
     const sq = { x: vx[3], y: hy[2] };
-    roads.fillStyle(0x4a5f66, 1).fillCircle(sq.x, sq.y, 27);
+    roads.fillStyle(0x5d7681, 1).fillCircle(sq.x, sq.y, 27);
     roads.lineStyle(1.4, 0x7f979e, 0.45).strokeCircle(sq.x, sq.y, 27);
-    roads.fillStyle(0x101a20, 1).fillCircle(sq.x, sq.y, 13);
+    roads.fillStyle(0x1a2b33, 1).fillCircle(sq.x, sq.y, 13);
     roads.lineStyle(1.4, 0x7f979e, 0.45).strokeCircle(sq.x, sq.y, 13);
     // one step off the ground, so the island reads raised rather than punched out
     roads.lineStyle(2, 0x22323c, 1).strokeCircle(sq.x, sq.y, 9);
@@ -284,7 +308,7 @@ class BriefScene extends Phaser.Scene {
     /* ---------------- intel column ---------------- */
     const CX = 880, CW = W - CX - 22, CY = MY, CH = MH;
     const col = this.add.graphics().setDepth(1);
-    col.fillStyle(0x08131a, 0.96).fillRect(CX, CY, CW, CH);
+    col.fillStyle(0x0b1b24, 0.97).fillRect(CX, CY, CW, CH);
     col.lineStyle(2, 0x2f4d59, 0.9).strokeRect(CX, CY, CW, CH);
     col.fillStyle(0x3ee85f, 0.9).fillRect(CX, CY, CW, 3);
 
