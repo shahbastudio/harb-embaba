@@ -279,7 +279,15 @@ class GameScene extends Phaser.Scene {
     this.boss = null; this.bossKilled = false;
     this.bossActive = false;
     this.time0 = 0;
-    this.isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    // The virtual stick belongs to a phone, not to anything that has a mouse.
+    // A touchscreen laptop reports a coarse pointer alongside a fine one, so the
+    // stick only counts as the device's control when coarse is the only pointer
+    // it has; on a hybrid it appears the moment a finger actually touches the
+    // screen, and never for a mouse.
+    const mq = window.matchMedia ? window.matchMedia.bind(window) : null;
+    const coarseOnly = !!(mq && mq('(pointer: coarse)').matches && !mq('(any-pointer: fine)').matches);
+    this.isTouch = coarseOnly;
+    this.touchSeen = false;
 
     this.buildWorld();
     this.time.delayedCall(1200, () => this.prefetchNextStage());
@@ -491,6 +499,14 @@ class GameScene extends Phaser.Scene {
       const top = Math.round((GAME_H - h) / 2);
       const t = this.add.tileSprite(0, top, GAME_W, h, key).setOrigin(0, 0).setDepth(1);
       this.plateLoop = t;
+      // the near half of the same painting: pavement and road, cut out of the
+      // texture as a frame so it costs no extra bytes, drawn over the buildings
+      // and driven at the tank's own speed while the buildings lag behind it
+      const cut = Math.round(h * 0.78);
+      const tex = this.textures.get(key);
+      if (!tex.has('near')) tex.add('near', 0, 0, cut, img0.width, h - cut);
+      this.plateNear = this.add.tileSprite(0, top + cut, GAME_W, h - cut, key, 'near')
+        .setOrigin(0, 0).setDepth(3);
       this.far = this.blocks = this.street = this.ground = this.fg = t;
       this.buildDepthPlanes();
     } else if (P.layers.flat) {
@@ -499,7 +515,14 @@ class GameScene extends Phaser.Scene {
       const L = P.layers.flat;
       const t = this.add.tileSprite(0, L.top, GAME_W, L.height, L.key).setOrigin(0).setDepth(1);
       t.tileScaleX = TS; t.tileScaleY = TS;
-      this.plateLayers.push({ sprite: t, scroll: L.scroll });
+      this.plateLayers.push({ sprite: t, scroll: 0.62 });
+      const fimg = this.textures.get(L.key).getSourceImage();
+      const fcut = Math.round(fimg.height * 0.78);
+      const ftex = this.textures.get(L.key);
+      if (!ftex.has('near')) ftex.add('near', 0, 0, fcut, fimg.width, fimg.height - fcut);
+      this.plateNear = this.add.tileSprite(0, L.top + fcut * TS, GAME_W, (fimg.height - fcut) * TS, L.key, 'near')
+        .setOrigin(0).setDepth(3);
+      this.plateNear.tileScaleX = TS; this.plateNear.tileScaleY = TS;
       this.far = this.blocks = this.street = this.ground = this.fg = t;
       this.buildDepthPlanes();
     } else {
@@ -540,7 +563,7 @@ class GameScene extends Phaser.Scene {
   buildDepthPlanes() {
     this.makeDepthTextures();
     this.depthFar = this.add.tileSprite(0, 0, GAME_W, 232, 'depthClouds')
-      .setOrigin(0).setDepth(2).setAlpha(0.22);
+      .setOrigin(0).setDepth(2).setAlpha(0.32);
     this.depthFar.baseH = 232;
     if (this.textures.exists('depth_overhead')) {
       this.depthNear = this.add.tileSprite(0, 0, GAME_W, 300, 'depth_overhead')
@@ -551,8 +574,8 @@ class GameScene extends Phaser.Scene {
   }
 
   scrollDepth(spd, dt) {
-    if (this.depthFar) this.depthFar.tilePositionX += spd * 0.11 * dt;
-    if (this.depthNear) this.depthNear.tilePositionX += spd * 1.9 * dt;
+    if (this.depthFar) this.depthFar.tilePositionX += spd * 0.06 * dt;
+    if (this.depthNear) this.depthNear.tilePositionX += spd * 2.4 * dt;
     this.placeDepthPlanes();
   }
 
@@ -1205,7 +1228,7 @@ class GameScene extends Phaser.Scene {
     this.input.addPointer(2);
 
     this.input.on('pointerdown', (p) => {
-      if (this.isTouch) {
+      if (this.isTouchPointer(p)) {
         const wx = this.screenToWorldX(p.x), wy = this.screenToWorldY(p.y);
         if (wx < this.zoneX && !this.stick.active) {
           // the ring never moves: the thumb lands on it and the pad deflects
@@ -1219,7 +1242,7 @@ class GameScene extends Phaser.Scene {
       }
     });
     this.input.on('pointermove', (p) => {
-      if (this.isTouch) {
+      if (this.isTouchPointer(p)) {
         if (this.stick.active && p.id === this.stick.id) {
           this.stick.x = this.screenToWorldX(p.x); this.stick.y = this.screenToWorldY(p.y);
         } else if (p.id === this.firePtr) {
@@ -1228,7 +1251,7 @@ class GameScene extends Phaser.Scene {
       } else { this.aimX = p.x; this.aimY = p.y; }
     });
     const release = (p) => {
-      if (this.isTouch) {
+      if (this.isTouchPointer(p)) {
         if (p.id === this.stick.id) {
           this.stick.active = false; this.stick.id = -1;
           this.stick.x = this.stick.x0; this.stick.y = this.stick.y0;
@@ -1361,13 +1384,15 @@ class GameScene extends Phaser.Scene {
     const spd = this.groundSpeed + vx * 0.55;
     this.scroll += spd * dt;
     if (this.plateLoop) {
-      this.plateLoop.tilePositionX += spd * dt;
+      this.plateLoop.tilePositionX += spd * 0.62 * dt;
+      if (this.plateNear) this.plateNear.tilePositionX += spd * dt;
       this.scrollDepth(spd, dt);
       this.grain.tilePositionX = (this.grain.tilePositionX + 8 * dt) % 128;
       return;
     }
     if (this.plateLayers) {
       this.plateLayers.forEach(l => { l.sprite.tilePositionX += spd * l.scroll * dt; });
+      if (this.plateNear) this.plateNear.tilePositionX += spd * dt;
       this.scrollDepth(spd, dt);
       this.grain.tilePositionX = (this.grain.tilePositionX + 8 * dt) % 128;
       return;
@@ -1498,6 +1523,20 @@ class GameScene extends Phaser.Scene {
   screenToWorldX(sx) { return this.cameras.main.getWorldPoint(sx, 0).x; }
   screenToWorldY(sy) { return this.cameras.main.getWorldPoint(0, sy).y; }
 
+  /* a finger, not a mouse: Phaser marks a pointer that came from touch */
+  isTouchPointer(p) {
+    if (!p) return false;
+    if (p.wasTouch === true || p.pointerType === 'touch') {
+      if (!this.touchSeen) { this.touchSeen = true; this.showStick(true); }
+      return true;
+    }
+    return false;
+  }
+
+  showStick(on) {
+    if (this.stickBox) this.stickBox.setVisible(!!on);
+  }
+
   /* the fixed stick, drawn in the game scene so the ring and the touches share
      one camera. Look 2: segmented steel ring, hazard-striped segments, metal pad */
   buildStick() {
@@ -1507,6 +1546,8 @@ class GameScene extends Phaser.Scene {
       this.add.circle(this.stickAnchor.x, this.stickAnchor.y, 6, 0xff00ff, 1).setDepth(60);
     }
     this.stickBox = box;
+    // nothing on screen until the device is a phone or a finger lands
+    box.setVisible(this.isTouch);
     // the owner's reference, re-created from his screenshot (there is no build of
     // ours that ever drew this): eight thick slate-blue arcs with clear gaps that
     // read as one broken circle, and a large glossy knob with a dark rim and a
