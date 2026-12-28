@@ -873,7 +873,7 @@ SC.missionResult = function (scene, d) {
   const box = scene.add.container(0, 0).setDepth(42);
   box.add(scene.add.rectangle(0, 0, W, H, 0x0a0b08, 0.72).setOrigin(0));
 
-  const cw = 700, ch = 430, cx = W / 2, cy = H / 2 - 10;
+  const cw = 700, ch = 470, cx = W / 2, cy = H / 2 - 10;
   const card = scene.add.container(cx, cy);
   const g = scene.add.graphics();
   g.fillStyle(0x000000, 0.5).fillRect(-cw / 2 + 9, -ch / 2 + 11, cw, ch);
@@ -920,18 +920,40 @@ SC.missionResult = function (scene, d) {
     }).setOrigin(0.5));
     // the run is over, but nobody is pushed out of the game: the same street is
     // one tap away, solo
-    card.add(SC.btn(scene, { x: 214, y: ch / 2 - 84, w: 232, h: 58, label: 'كمّل لوحدك',
+    card.add(SC.btn(scene, { x: 214, y: ch / 2 - 104, w: 232, h: 58, label: 'كمّل لوحدك',
       primary: true, onClick: () => scene.scene.start('Game', { mission: d.retry }) }));
-    card.add(SC.btn(scene, { x: -6, y: ch / 2 - 84, w: 170, h: 54, label: 'تاني',
+    card.add(SC.btn(scene, { x: -6, y: ch / 2 - 104, w: 170, h: 54, label: 'تاني',
       onClick: () => scene.scene.start('Game', { mission: d.retry }) }));
-    card.add(SC.btn(scene, { x: -206, y: ch / 2 - 84, w: 190, h: 54, label: 'الخريطة',
+    card.add(SC.btn(scene, { x: -206, y: ch / 2 - 104, w: 190, h: 54, label: 'الخريطة',
       onClick: () => scene.scene.start('Map') }));
-    card.add(SC.btn(scene, { x: 0, y: ch / 2 - 14, w: 220, h: 46, label: 'الرئيسية',
+    card.add(SC.btn(scene, { x: 0, y: ch / 2 - 44, w: 220, h: 46, label: 'الرئيسية',
       onClick: () => scene.scene.start('Title') }));
   } else {
-    const again = SC.btn(scene, { x: -130, y: ch / 2 - 84, w: 210, h: 58, label: 'تاني',
+    // what the run actually did, in the space the stars used to leave empty:
+  // three numbers, right-aligned labels under them, read before the buttons
+  const st = [
+    { k: 'قتلات', v: (d.kills === undefined || d.kills === null) ? null : (typeof arNum === 'function' ? arNum(d.kills) : String(d.kills)) },
+    { k: 'وقت', v: (d.time === undefined || d.time === null) ? null : (typeof arNum === 'function' ? arNum(Math.round(d.time > 1000 ? d.time / 1000 : d.time)) : String(Math.round(d.time > 1000 ? d.time / 1000 : d.time))) + ' ث' },
+    { k: 'درع', v: (d.armor === undefined || d.armor === null) ? null : (typeof arNum === 'function' ? arNum(d.armor) : String(d.armor)) }
+  ].filter(x => x.v !== null);
+  if (st.length) {
+    const step = 190, x0 = ((st.length - 1) * step) / 2;
+    st.forEach((x, i2) => {
+      const px = x0 - i2 * step;
+      const v = scene.add.text(px, ch / 2 - 212, x.v, {
+        fontFamily: FONT_DISP, fontStyle: 'bold', fontSize: '30px', color: '#ffe6a8', rtl: true
+      }).setOrigin(0.5, 0).setDepth(3);
+      v.setShadow(0, 3, '#000', 8, true, true);
+      const lb = scene.add.text(px, ch / 2 - 174, x.k, {
+        fontFamily: FONT_UI, fontSize: '15px', color: '#9dbb86', rtl: true
+      }).setOrigin(0.5, 0).setDepth(3).setAlpha(0.9);
+      card.add(v); card.add(lb);
+    });
+  }
+
+  const again = SC.btn(scene, { x: -130, y: ch / 2 - 104, w: 210, h: 58, label: 'تاني',
       onClick: () => scene.scene.start('Game', { mission: d.retry }) });
-    const back = SC.btn(scene, { x: 130, y: ch / 2 - 84, w: 230, h: 58,
+    const back = SC.btn(scene, { x: 130, y: ch / 2 - 104, w: 230, h: 58,
       label: ok ? 'كمّل' : 'الخريطة', primary: true,
       onClick: () => scene.scene.start('Map') });
     card.add([again, back]);
@@ -939,12 +961,12 @@ SC.missionResult = function (scene, d) {
     const line = 'خلصت ' + ((d.def && d.def.title) || 'مهمة') + (d.city ? ' في ' + d.city : '')
       + ' — ' + fmtScore(d.score || 0) + ' نقطة ' + ('★'.repeat(stars) || '')
       + '\nحرب إمبابة: https://harb-embaba.pages.dev/';
-    card.add(SC.btn(scene, { x: -160, y: ch / 2 - 14, w: 220, h: 46, label: 'شارك النتيجة',
+    card.add(SC.btn(scene, { x: -160, y: ch / 2 - 44, w: 220, h: 46, label: 'شارك النتيجة',
       onClick: () => {
         const url = 'https://wa.me/?text=' + encodeURIComponent(line);
         try { window.open(url, '_blank'); } catch (e) { location.href = url; }
       } }));
-    card.add(SC.btn(scene, { x: 90, y: ch / 2 - 14, w: 190, h: 46, label: 'الرئيسية',
+    card.add(SC.btn(scene, { x: 90, y: ch / 2 - 44, w: 190, h: 46, label: 'الرئيسية',
       onClick: () => scene.scene.start('Title') }));
   }
   box.add(card);
