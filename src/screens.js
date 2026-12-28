@@ -986,11 +986,21 @@ SC.missionResult = function (scene, d) {
       onClick: () => scene.scene.start('Map') });
     card.add([again, back]);
     // his people are on WhatsApp, so the result goes there in one tap
-    const line = 'خلصت ' + ((d.def && d.def.title) || 'مهمة') + (d.city ? ' في ' + d.city : '')
+    // the city was missing from the line the game built: it only ever had the
+    // mission title, so the share read as if every run happened in one place
+    const lmC = window.__lastMission && window.__lastMission.city;
+    const cityName = d.city || (lmC && lmC.name) || '';
+    const line = 'خلصت ' + ((d.def && d.def.title) || 'مهمة') + (cityName ? ' في ' + cityName : '')
       + ' — ' + fmtScore(d.score || 0) + ' نقطة ' + ('★'.repeat(stars) || '')
       + '\nحرب إمبابة: https://harb-embaba.pages.dev/';
     card.add(SC.btn(scene, { x: -160, y: ch / 2 - 44, w: 220, h: 46, label: 'شارك النتيجة',
       onClick: () => {
+        // a phone's own sheet first: he picks WhatsApp, Telegram or anything else,
+        // and the wa.me tab is only the desktop fallback
+        if (navigator.share) {
+          navigator.share({ text: line }).catch(() => {});
+          return;
+        }
         const url = 'https://wa.me/?text=' + encodeURIComponent(line);
         try { window.open(url, '_blank'); } catch (e) { location.href = url; }
       } }));
