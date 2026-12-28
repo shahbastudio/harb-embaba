@@ -3039,7 +3039,12 @@ class GameScene extends Phaser.Scene {
     const DB = diffOf(this);
     // the first boss is a triumph, not a test: 45 hits instead of the table's 60.
     // Later bosses keep their health.
-    const bossHp = cityIdx === 0 ? Math.min(45, DB.boss) : DB.boss;
+    let bossHp = cityIdx === 0 ? Math.min(45, DB.boss) : DB.boss;
+    // capture only (&bosshp=N on a ?m= link): the recorder's session cannot hold
+    // a full boss fight, so this one link can shorten it. Without the parameter
+    // nothing here changes.
+    const capBossHp = this.missionData && this.missionData.bossHp;
+    if (capBossHp > 0) bossHp = Math.min(capBossHp, bossHp);
     this.bossHP = bossHp; this.bossMaxHP = bossHp;
     this.bossPhase = 1;
     // the banner is short now, but the boss still does not shoot until it is gone.

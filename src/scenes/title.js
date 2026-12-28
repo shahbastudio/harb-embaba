@@ -192,8 +192,14 @@ class TitleScene extends Phaser.Scene {
         const c = list.find((x) => x.id === parts[0]);
         const i = parseInt(parts[1], 10);
         if (!c || !c.missions || !c.missions[i]) return null;
+        // &bosshp=N drops the boss's health for that fight and nothing else: a
+        // recorder's session dies after two minutes and a 45 hit boss cannot be
+        // killed in one take on a box running four frames a second. A bad value
+        // is ignored, and without the parameter the fight is exactly as shipped.
+        const bh = parseInt(qs.get('bosshp'), 10);
         return { city: c, def: c.missions[i], index: i, flat: list.indexOf(c) * 4 + i,
-          skipToBoss: qs.get('boss') === '1' };
+          skipToBoss: qs.get('boss') === '1',
+          bossHp: (bh > 0 && bh <= 999) ? bh : 0 };
       } catch (e) { return null; }
     })();
     if (cap) {
