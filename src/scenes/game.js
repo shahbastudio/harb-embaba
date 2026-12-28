@@ -2601,8 +2601,13 @@ class GameScene extends Phaser.Scene {
     this.killsSinceDrop++;
     const live = this.pickups.getChildren().filter(p => p && p.active).length;
     if (live >= DROP.max) return;
-    if (this.time0 - this.lastDropAt < DROP.gap) return;
-    if (Math.random() >= DROP.chance && this.killsSinceDrop < DROP.pity) return;
+    // later cities put more aircraft in the air, so they also hand out more
+    // weapons: the player's firepower has to climb with the street or the end
+    // becomes a wall instead of a fight
+    const flat = (this.missionData && typeof this.missionData.flat === 'number') ? this.missionData.flat : 0;
+    const boost = 1 + flat * 0.03;
+    if (this.time0 - this.lastDropAt < DROP.gap / boost) return;
+    if (Math.random() >= DROP.chance * boost && this.killsSinceDrop < DROP.pity) return;
     this.killsSinceDrop = 0;
     this.lastDropAt = this.time0;
     this.dropPickup(x, y);
@@ -2796,7 +2801,8 @@ class GameScene extends Phaser.Scene {
         const uid = this.waveIndex + ':' + slot;
         // Port Said's bombers come in formation, not in a queue
         const plate0 = (city && city.plate) || '';
-        const bunch = (plate0 === 'portsaid' && type === 'bomber') ? 0.45 : 1;
+        const bunch = (plate0 === 'portsaid' && type === 'bomber') ? 0.45
+          : (plate0 === 'luxor' && type === 'jet') ? 0.5 : 1;
         const gap = D.gap * (assault ? 0.62 : 1) * bunch;
         this.time.delayedCall(Math.round(at * gap), () => { if (!this.over) this.spawnWaveEnemy(type, side, uid); });
       });
