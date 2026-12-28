@@ -177,6 +177,29 @@ class TitleScene extends Phaser.Scene {
     this.input.once('pointerdown', () => this.music());
     this.music();
     this.loadGameAssets();
+    // a capture-only way in: ?m=alex:3 drops straight into that mission once the
+    // street is loaded. Without the parameter nothing here runs, a bad value is
+    // ignored, and a normal player never sees a difference.
+    const cap = (() => {
+      try {
+        const v = new URLSearchParams(window.location.search).get('m');
+        if (!v) return null;
+        const parts = v.split(':');
+        const list = (typeof MISSION_CITIES !== 'undefined' && MISSION_CITIES) || [];
+        const c = list.find((x) => x.id === parts[0]);
+        const i = parseInt(parts[1], 10);
+        if (!c || !c.missions || !c.missions[i]) return null;
+        return { city: c, def: c.missions[i], index: i, flat: list.indexOf(c) * 4 + i };
+      } catch (e) { return null; }
+    })();
+    if (cap) {
+      const go = () => {
+        if (!this.ready) { this.time.delayedCall(150, go); return; }
+        veilOut(this, 160);
+        this.time.delayedCall(200, () => this.scene.start('Game', { mission: cap }));
+      };
+      this.time.delayedCall(300, go);
+    }
 
     // A shared link is a seat, not a homepage: the friend who taps it should land
     // in the room already trying to connect, instead of on a menu he has to read

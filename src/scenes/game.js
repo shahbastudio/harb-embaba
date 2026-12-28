@@ -2269,7 +2269,12 @@ class GameScene extends Phaser.Scene {
     // Embaba is the street the game is named after, so it flies its aircraft low
     // over the shop signs instead of high above them: the same hulls, closer to
     // the tank, which reads as a different fight without touching hp or speed
-    if (plate === 'embaba' && def.air) { e.y += 46; e.baseY = e.y; }
+    // a look, not a difficulty: the offset is normalised back out of the shots
+    // below, and bombers are left alone because a bomb falls, it is not aimed
+    // by city id, not by plate: Embaba draws on the giza plate, so a plate test
+    // here silently matched nothing and the street flew exactly like Cairo
+    const cityId = (this.missionData && this.missionData.city && this.missionData.city.id) || null;
+    if (cityId === 'embaba' && def.air && type !== 'bomber') { e.y += 46; e.baseY = e.y; e.lowFly = true; }
     this.enemies.add(e);
 
     // tread/wing animation where the art has frames
@@ -2356,6 +2361,17 @@ class GameScene extends Phaser.Scene {
     });
   }
 
+  /* Embaba's aircraft fly 46px lower. The look stays, the fight does not change:
+     the shot is slowed by exactly the ratio the distance shrank, so a bullet from
+     a low jet reaches the tank in the same time it would from a normal height. */
+  normalShotSpeed(e, speed) {
+    if (!e || !e.lowFly) return speed;
+    const px = this.tankX, py = DRIVE_Y - 40;
+    const d1 = Math.hypot(px - e.x, py - e.y);
+    const d0 = Math.hypot(px - e.x, py - (e.y - 46));
+    return speed * Math.min(1, d1 / Math.max(1, d0));
+  }
+
   enemyFire(e) {
     if (e.dead || this.over) return;
     const px = this.tankX, py = DRIVE_Y - 40;
@@ -2388,11 +2404,11 @@ class GameScene extends Phaser.Scene {
       this.sound.play('sfx_bombfall', { volume: 0.18, rate: rand(0.9, 1.1) });
     } else if (e.type === 'jet') {
       const ang = Math.atan2(py - e.y, px - e.x);
-      this.shootAt(e.x, e.y, ang, 700, 0xffd08a);
+      this.shootAt(e.x, e.y, ang, this.normalShotSpeed(e, 700), 0xffd08a);
       this.sound.play('sfx_enemyfire', { volume: 0.16 });
     } else {
       const ang = Math.atan2(py - e.y, px - e.x) + rand(-0.08, 0.08);
-      this.shootAt(e.x, e.y + 8, ang, 430, 0xff6a3c);
+      this.shootAt(e.x, e.y + 8, ang, this.normalShotSpeed(e, 430), 0xff6a3c);
       this.sound.play('sfx_enemyfire', { volume: 0.2, rate: rand(0.9, 1.15) });
       this.fxSpark.emitParticleAt(e.x, e.y + 8, 2);
     }
@@ -2917,7 +2933,14 @@ class GameScene extends Phaser.Scene {
     if (!this.waveClosed) {
       this.waveClosed = true;
       if (this.mission && this.mission.state === 'active' && this.mission.def.kind === 'clean' &&
-          this.mission.def.wave === this.waveIndex) this.resolveMission(this.waveHits === 0);
+          this.mission.def.wave === this.waveIndex) {
+        // the first city's no-hit mission is where a new player is still learning
+        // the stick, so one hit is allowed there and only there. From the second
+        // city on, «من غير خدش» means exactly what it says.
+        const c0 = this.missionData && this.missionData.city;
+        const firstCity = !!(c0 && typeof MISSION_CITIES !== 'undefined' && MISSION_CITIES.indexOf(c0) === 0);
+        this.resolveMission(this.waveHits <= (firstCity ? 1 : 0));
+      }
     }
     // the advance itself is driven from update() by waveWatch(): a single delayed
     // call here used to be the only way into the next wave, and when it was lost
@@ -2959,7 +2982,10 @@ class GameScene extends Phaser.Scene {
 
     this.waveBoost = { hp: 1, speed: 1, extra: 0 };
     const DB = diffOf(this);
-    this.bossHP = DB.boss; this.bossMaxHP = DB.boss;
+    // the first boss is a triumph, not a test: 45 hits instead of the table's 60.
+    // Later bosses keep their health.
+    const bossHp = cityIdx === 0 ? Math.min(45, DB.boss) : DB.boss;
+    this.bossHP = bossHp; this.bossMaxHP = bossHp;
     this.bossPhase = 1;
     // the banner is short now, but the boss still does not shoot until it is gone
     this.bossFireAt = 2600 * DB.fire;

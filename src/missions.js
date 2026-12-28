@@ -18,8 +18,8 @@ const MISSION_CITIES = [
         intel: { pop: 52000, what: 'كورنيش الإسكندرية', obj: 'أسقط خمس طيارات قبل ما الوقت يخلص' },
         enemy: { sheet: 'v_jet', weapon: 'رشاش جوّي', armor: 2, score: 130 } },
       { kind: 'clean', wave: 1, title: 'موجة على البحر',
-        line: 'خلّص الموجة التانية من غير ما تتضرب', reward: { kind: 'weapon', tier: 1, ms: 14000 },
-        intel: { pop: 61000, what: 'كورنيش الإسكندرية المشمس', obj: 'خلّص الموجة التانية من غير ما تتضرب' },
+        line: 'خلّص الموجة التانية ومتاخدش غير ضربة واحدة', reward: { kind: 'weapon', tier: 1, ms: 14000 },
+        intel: { pop: 61000, what: 'كورنيش الإسكندرية المشمس', obj: 'خلّص الموجة التانية ومتاخدش غير ضربة واحدة' },
         enemy: { sheet: 'v_heli', weapon: 'رشاش دوّار', armor: 2, score: 110 } }
     ,
       { kind: 'kills', only: 'copter', target: 4, time: 75, title: 'مروحيات فوق البحر',
