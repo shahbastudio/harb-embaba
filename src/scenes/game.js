@@ -1663,10 +1663,15 @@ class GameScene extends Phaser.Scene {
     this.paused = !this.paused;
     if (this.paused) {
       this.physics.pause(); this.anims.pauseAll(); this.sound.pauseAll();
+      this.time.paused = true;              // wave spawns and mission timers wait with us
+      this.tweens.pauseAll();
       if (window.EngineAudio) window.EngineAudio.stop();
       this.cameras.main.resetFX();          // a frozen damage flash would sit on the pause screen
     }
-    else { this.physics.resume(); this.anims.resumeAll(); this.sound.resumeAll(); }
+    else {
+      this.physics.resume(); this.anims.resumeAll(); this.sound.resumeAll();
+      this.time.paused = false; this.tweens.resumeAll();
+    }
     this.events.emit('hud:pause', this.paused);
   }
 
@@ -1775,6 +1780,11 @@ class GameScene extends Phaser.Scene {
   }
 
   update(time, delta) {
+    // a pause is a pause: the physics, the anims and the sound were held, but the
+    // clock in here kept running, so the mission timer burned down behind the card
+    // and waves kept arriving. A player who stepped away came back to a run already
+    // half spent. Nothing in this scene moves while the card is up.
+    if (this.paused) return;
     // a peer skin whose sheet arrived after the hello is applied here
     if (this._pendingPeerSkin && this.textures.exists('skin_' + this._pendingPeerSkin)) {
       const pend = this._pendingPeerSkin;
