@@ -1899,14 +1899,16 @@ class GameScene extends Phaser.Scene {
     // shell passes 20px under it, and the game reads as broken
     let ax = this.aimX, ay = this.aimY;
     if (this.firing && this.enemies) {
-      let best = null, bd = 95 * 95;
+      let best = null, bd = 110 * 110;
       this.enemies.children.each((e) => {
         if (!e || !e.active || e.dead) return;
         const dx = e.x - this.aimX, dy = e.y - this.aimY;
         const d2 = dx * dx + dy * dy;
         if (d2 < bd) { bd = d2; best = e; }
       });
-      if (best) { ax = best.x; ay = best.y + 4; }
+      // lead the target: a jet crosses 400px in a second, so aiming where it is
+      // means hitting where it was
+      if (best) { ax = best.x + (best.body ? best.body.velocity.x * 0.12 : 0); ay = best.y + 4; }
     }
     let ang = Math.atan2(ay - py, ax - px);
     ang = clamp(ang, -Math.PI * 0.97, -Math.PI * 0.03);
