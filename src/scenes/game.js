@@ -2926,11 +2926,20 @@ class GameScene extends Phaser.Scene {
     this.boss = this.add.container(bx, 258).setDepth(11);
     // the ORIGINAL 2005 boss hull (Images/FinalBoss/body1), colour-restyled only:
     // same silhouette, same star, same dome. Native 360x234, drawn at ~1.02x.
-    const BS = 0.92;
+    // the same hull all campaign long, but it grows city by city: the boss of the
+    // last station is a fifth larger than the boss of the first, which is the one
+    // progression cue that needs no reading
+    const cityIdx = (() => {
+      const c = this.missionData && this.missionData.city;
+      const i = c && typeof MISSION_CITIES !== 'undefined' ? MISSION_CITIES.indexOf(c) : -1;
+      return i > 0 ? i : 0;
+    })();
+    const BS = 0.92 + 0.04 * cityIdx;
+    const BSK = BS / 0.92;
     const EB = window.ENEMYPACK;
     const packBoss = EB && EB.active;
     this.bossHull = this.add.image(0, 0, packBoss ? EB.boss : 'art_boss').setScale(BS).setOrigin(0.5);
-    this.bossShadow = this.add.ellipse(0, packBoss ? 104 : 132, 300, 44, 0x1a1108, 0.22);
+    this.bossShadow = this.add.ellipse(0, (packBoss ? 104 : 132) * BSK, 300 * BSK, 44 * BSK, 0x1a1108, 0.22);
     this.boss.add([this.bossShadow, this.bossHull]);
     this.bossBlades = null;
     this.bossTurret = null;
@@ -2949,7 +2958,7 @@ class GameScene extends Phaser.Scene {
       onComplete: () => { this.bossReady = true; }
     });
 
-    this.bossHit = this.add.rectangle(880, 268, 320, 200, 0xff0000, 0);
+    this.bossHit = this.add.rectangle(880, 268, 320 * BSK, 200 * BSK, 0xff0000, 0);
     this.physics.add.existing(this.bossHit);
     this.bossHit.body.setAllowGravity(false);
     this.bossHit.body.moves = false;
