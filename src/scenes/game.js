@@ -1894,8 +1894,23 @@ class GameScene extends Phaser.Scene {
 
     // ---- aiming: the turret is one sprite, rotated about its ring
     const px = this.tankX + this.aimPivot.x, py = DRIVE_Y + 4 + this.aimPivot.y;
-    let ang = Math.atan2(this.aimY - py, this.aimX - px);
+    // a thumb is not a mouse: a tap within about 95px of an aircraft aims at the
+    // aircraft, not at the pixel. Without it a first-timer taps the plane, the
+    // shell passes 20px under it, and the game reads as broken
+    let ax = this.aimX, ay = this.aimY;
+    if (this.firing && this.enemies) {
+      let best = null, bd = 95 * 95;
+      this.enemies.children.each((e) => {
+        if (!e || !e.active || e.dead) return;
+        const dx = e.x - this.aimX, dy = e.y - this.aimY;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bd) { bd = d2; best = e; }
+      });
+      if (best) { ax = best.x; ay = best.y + 4; }
+    }
+    let ang = Math.atan2(ay - py, ax - px);
     ang = clamp(ang, -Math.PI * 0.97, -Math.PI * 0.03);
+    this.aimAngle = ang;
     this.turretAngle = lerp(this.turretAngle, ang, 0.35);
 
     this.recoil = lerp(this.recoil, 0, 0.18);
@@ -2044,6 +2059,12 @@ class GameScene extends Phaser.Scene {
   }
 
   fire() {
+    // a tap that lands somewhere new must not fire along the old bearing: the
+    // turret swings over a few frames, so the first shot after a fresh aim would
+    // otherwise leave while the barrel was still turning and miss by a barrel
+    if (typeof this.aimAngle === 'number' && Math.abs(this.aimAngle - this.turretAngle) > 0.06) {
+      this.turretAngle = this.aimAngle;
+    }
     const m = this.muzzlePoint();
     const laser = this.weaponTier === 2;
     const speed = laser ? 2300 : 1250;
@@ -2218,8 +2239,21 @@ class GameScene extends Phaser.Scene {
     // hit from falling, so a first-timer's first twenty seconds contain a kill
     if (this.missionData && this.missionData.flat === 0 && uid === '0:0') {
       e.hp = 1; e.maxHp = 1;
-      e.setPosition(GAME_W * 0.62, 250);
+      e.setPosition(GAME_W * 0.78, 250);
       e.baseY = 250;
+      // it holds still just long enough to be shot at: a first-timer's first
+      // aircraft should not fly past him while he works out which thumb to use.
+      // The hold has to run after the spawn sets its speed, so it is deferred.
+      this.time.delayedCall(0, () => {
+        if (!e.active || e.dead) return;
+        e.speed = 0;
+        if (e.body) e.setVelocityX(0);
+      });
+      this.time.delayedCall(1900, () => {
+        if (!e.active || e.dead) return;
+        e.speed = def.speed * 0.75;
+        if (e.body) e.setVelocityX(e.dir * e.speed);
+      });
     }
     e.wantSheet = wantSheet;
     e.uid = uid || (type + ':' + Math.round(x) + ':' + Math.round(y));
