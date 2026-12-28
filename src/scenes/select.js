@@ -135,6 +135,14 @@ class SelectScene extends Phaser.Scene {
 
     SC.btn(this, { x: GAME_W / 2 + 130, y: GAME_H - 74, w: 300, h: 62, label: 'ابدأ الحرب', primary: true,
       onClick: () => this.go() });
+    // what the button will start with, so nobody thinks they must choose first
+    const curName = (SKINS.find(s => s.key === this.chosen) || SKINS[0]).name;
+    const sub = this.add.text(GAME_W / 2 + 130, GAME_H - 116, 'بدبابة ' + curName + ' — تقدر تبدأ على طول',
+      { fontFamily: FONT_UI, fontSize: '15px', color: '#cbb894', rtl: true }).setOrigin(0.5, 0.5).setDepth(6);
+    sub.setAlpha(0.9);
+    // and a skip that leaves the cards alone entirely
+    SC.btn(this, { x: 132, y: 44, w: 168, h: 46, label: 'تخطي', fill: 0x2a3324, line: 0x8d7444,
+      onClick: () => this.go() });
     // the way back is a real button too, not a dark plate that reads disabled
     SC.btn(this, { x: GAME_W / 2 - 190, y: GAME_H - 74, w: 220, h: 56, label: 'رجوع',
       fill: 0x4a5433, line: 0xe4cf9f, onClick: () => this.back() });

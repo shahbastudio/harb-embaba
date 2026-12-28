@@ -469,6 +469,17 @@ class TitleScene extends Phaser.Scene {
     const mus = this.game.registry.get('music');
     if (mus) this.tweens.add({ targets: mus, volume: 0.07, duration: 700 });
     veilOut(this, 300);
-    this.time.delayedCall(340, () => this.scene.start('Select', { level: this.startStage || 0 }));
+    // a player who has already picked a tank goes straight to the street: the
+    // picker is his screen and it stays, but it is not a gate. A first-timer
+    // still meets it once, and can change the tank from الدبابة afterwards.
+    let picked = null;
+    try { picked = localStorage.getItem('embaba.skin'); } catch (e) {}
+    const level = this.startStage || 0;
+    if (picked) {
+      this.registry.set('skin', picked);
+      this.time.delayedCall(340, () => this.scene.start('Game', { level }));
+    } else {
+      this.time.delayedCall(340, () => this.scene.start('Select', { level }));
+    }
   }
 }
