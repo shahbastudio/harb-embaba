@@ -118,10 +118,14 @@ class TitleScene extends Phaser.Scene {
     // on a phone the fixed DOM control is the fullscreen button; drawing a second
     // one in the canvas put it under the browser chrome
     if (!(typeof isPhoneLike === 'function' && isPhoneLike())) SC.fullscreenBtn(this, 1222, 640);
-    UI.text(this, 1246, 686, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف',
-      { size: 15, color: '#ecdfc4', originX: 1 }).setDepth(9)
-      .setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true)
-      .setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
+    // a touch device has no Enter, M or P: printing them tells a phone this was
+    // built for a laptop
+    if (!(typeof isPhoneLike === 'function' && isPhoneLike())) {
+      UI.text(this, 1246, 686, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف',
+        { size: 15, color: '#ecdfc4', originX: 1 }).setDepth(9)
+        .setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true)
+        .setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
+    }
 
     // ---- credits -------------------------------------------------------
     // inspired-by line, the maker's name as a real link, and one honest line
@@ -230,7 +234,9 @@ class TitleScene extends Phaser.Scene {
         t.setColor(open ? (sel ? '#fff3d6' : '#e6d3b3') : '#7d7468');
       };
       if (open) {
-        c.setInteractive(new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h),
+        // the art stays 40 tall; the thumb gets 52. A 22px-tall label on a phone
+        // is hittable but not comfortable, and these are the chips he presses
+        c.setInteractive(new Phaser.Geom.Rectangle(-w / 2, -(h + 12) / 2, w, h + 12),
           Phaser.Geom.Rectangle.Contains);
         c.on('pointerup', () => {
           this.startStage = i;

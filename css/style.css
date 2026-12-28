@@ -103,14 +103,14 @@ html,body{
 #bleed{
   position:absolute;inset:0;z-index:0;pointer-events:none;
   background:#0b0c10 center/cover no-repeat;
-  filter:blur(26px) brightness(.40) saturate(.9);
+  filter:blur(26px) brightness(.55) saturate(.95);
   transform:scale(1.14);
   opacity:0;transition:opacity .55s ease;
 }
 #bleed.on{opacity:1}
 #bleed::after{
   content:'';position:absolute;inset:0;
-  background:radial-gradient(ellipse at 50% 50%,rgba(6,7,10,0) 36%,rgba(6,7,10,.74) 100%);
+  background:radial-gradient(ellipse at 50% 50%,rgba(6,7,10,0) 40%,rgba(6,7,10,.58) 100%);
 }
 #game{position:absolute;inset:0;direction:ltr;z-index:2}
 /* centre the canvas ourselves: Phaser's auto-margins drift inside an RTL page */

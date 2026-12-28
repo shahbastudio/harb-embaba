@@ -140,7 +140,10 @@ class HudScene extends Phaser.Scene {
       fontFamily: 'monospace', fontStyle: 'bold', fontSize: '22px', color: '#5cff77'
     }).setOrigin(0.5).setDepth(23);
     menuT.setShadow(0, 0, '#1f7a34', 10, false, true);
-    const menuZone = this.add.zone(mp.x + mp.w / 2, mp.y + mp.h / 2, mp.w, mp.h)
+    // the pill is 32 tall inside a 40 tall bar; the thumb gets 44, centred on the
+    // pill so it grows a little above and below and the art does not move
+    const menuZone = this.add.zone(mp.x + mp.w / 2, mp.y + mp.h / 2,
+      Math.max(mp.w, 96), Math.max(mp.h, 44))
       .setInteractive({ useHandCursor: true }).setDepth(24);
     menuZone.on('pointerover', () => drawPill(true));
     menuZone.on('pointerout', () => drawPill(false));
