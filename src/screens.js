@@ -780,7 +780,7 @@ SC.missionCard = function (scene, d) {
 
   const r = d.reward || {};
   const rl = r.kind === 'weapon'
-    ? 'المكافأة: سلاح ' + (r.tier === 2 ? 'ليزر' : 'سريع') + ' ' + Math.round((r.ms || 0) / 1000) + ' ثانية'
+    ? 'المكافأة: سلاح ' + (r.tier === 2 ? 'ليزر' : 'سريع') + ' ' + arNum(String(Math.round((r.ms || 0) / 1000))) + ' ثانية'
     : 'المكافأة: +' + fmtScore(r.amount || 0) + ' نقطة';
   box.add(scene.add.text(w / 2 - 56, -h / 2 + 31, rl, {
     fontFamily: FONT_UI, fontSize: '15px', color: '#e8c98a', rtl: true
@@ -877,7 +877,7 @@ SC.missionResult = function (scene, d) {
   const box = scene.add.container(0, 0).setDepth(42);
   box.add(scene.add.rectangle(0, 0, W, H, 0x0a0b08, 0.72).setOrigin(0));
 
-  const cw = 700, ch = 470, cx = W / 2, cy = H / 2 - 10;
+  const cw = 700, ch = 432, cx = W / 2, cy = H / 2 - 10;
   const card = scene.add.container(cx, cy);
   const g = scene.add.graphics();
   g.fillStyle(0x000000, 0.5).fillRect(-cw / 2 + 9, -ch / 2 + 11, cw, ch);
@@ -886,10 +886,10 @@ SC.missionResult = function (scene, d) {
   g.fillStyle(closed ? 0xd6a45a : (ok ? 0x8fe08a : 0xe8624a), 1).fillRect(-cw / 2, -ch / 2, cw, 5);
   card.add(g);
 
-  card.add(scene.add.text(0, -ch / 2 + 52, closed ? 'الغرفة اتقفلت' : (ok ? 'المهمة تمّت' : 'المهمة فشلت'), {
+  card.add(scene.add.text(0, -ch / 2 + 46, closed ? 'الغرفة اتقفلت' : (ok ? 'المهمة تمّت' : 'المهمة فشلت'), {
     fontFamily: FONT_DISP, fontSize: '54px', color: closed ? '#f0d79a' : (ok ? '#bff0b4' : '#ff9a80'), rtl: true
   }).setOrigin(0.5));
-  card.add(scene.add.text(0, -ch / 2 + 110, d.def ? d.def.title : '', {
+  card.add(scene.add.text(0, -ch / 2 + 96, d.def ? d.def.title : '', {
     fontFamily: FONT_UI, fontSize: '22px', color: '#f2e2bd', rtl: true
   }).setOrigin(0.5));
 
@@ -897,9 +897,9 @@ SC.missionResult = function (scene, d) {
   const rl = closed ? 'المهمة اتوقفت هنا، مش خسرتها'
     : !ok ? 'المكافأة راحت مع المهمة'
     : r.kind === 'weapon'
-      ? 'المكافأة: سلاح ' + (r.tier === 2 ? 'ليزر' : 'سريع') + ' ' + Math.round((r.ms || 0) / 1000) + ' ثانية'
+      ? 'المكافأة: سلاح ' + (r.tier === 2 ? 'ليزر' : 'سريع') + ' ' + arNum(String(Math.round((r.ms || 0) / 1000))) + ' ثانية'
       : 'المكافأة: ' + fmtScore(r.amount || 0) + ' نقطة';
-  card.add(scene.add.text(0, -ch / 2 + 160, rl, {
+  card.add(scene.add.text(0, -ch / 2 + 140, rl, {
     fontFamily: FONT_UI, fontSize: '19px', color: ok ? '#e8c98a' : '#b8a888', rtl: true
   }).setOrigin(0.5));
 
@@ -909,7 +909,7 @@ SC.missionResult = function (scene, d) {
   // the map shows what was earned here, and only ever the best run
   if (ok && typeof saveMissionStars === 'function' && d.flat !== undefined && d.flat !== null) saveMissionStars(d.flat, stars);
   if (!closed) {
-    const starY = -ch / 2 + 192;
+    const starY = -ch / 2 + 186;
     for (let i = 0; i < 3; i++) {
       const on = i < stars;
       card.add(scene.add.text((i - 1) * 46, starY, on ? '★' : '☆', {
@@ -937,8 +937,14 @@ SC.missionResult = function (scene, d) {
   } else {
     // what the run actually did, in the space the stars used to leave empty:
   // three numbers, right-aligned labels under them, read before the buttons
+  // a hairline ties the star band to the numbers so the card reads as one block
+  const rule = scene.add.graphics();
+  rule.lineStyle(1, 0xc8a86a, 0.20).lineBetween(-215, -2, 215, -2);
+  card.add(rule);
   const st = [
-    { k: 'قتلات', v: (d.kills === undefined || d.kills === null) ? null : (typeof arNum === 'function' ? arNum(d.kills) : String(d.kills)) },
+    // a lone Arabic zero draws as a speck, which reads as a stray mark rather
+    // than a count: the same dash the other end card uses says "none" on purpose
+    { k: 'قتلات', v: (d.kills === undefined || d.kills === null) ? null : (d.kills ? (typeof arNum === 'function' ? arNum(d.kills) : String(d.kills)) : '—') },
     { k: 'وقت', v: (d.time === undefined || d.time === null) ? null : (typeof arNum === 'function' ? arNum(Math.round(d.time > 1000 ? d.time / 1000 : d.time)) : String(Math.round(d.time > 1000 ? d.time / 1000 : d.time))) + ' ث' },
     { k: 'درع', v: (d.armor === undefined || d.armor === null) ? null : (typeof arNum === 'function' ? arNum(d.armor) : String(d.armor)) }
   ].filter(x => x.v !== null);
@@ -946,11 +952,11 @@ SC.missionResult = function (scene, d) {
     const step = 190, x0 = ((st.length - 1) * step) / 2;
     st.forEach((x, i2) => {
       const px = x0 - i2 * step;
-      const v = scene.add.text(px, ch / 2 - 212, x.v, {
+      const v = scene.add.text(px, ch / 2 - 202, x.v, {
         fontFamily: FONT_DISP, fontStyle: 'bold', fontSize: '30px', color: '#ffe6a8', rtl: true
       }).setOrigin(0.5, 0).setDepth(3);
       v.setShadow(0, 3, '#000', 8, true, true);
-      const lb = scene.add.text(px, ch / 2 - 174, x.k, {
+      const lb = scene.add.text(px, ch / 2 - 168, x.k, {
         fontFamily: FONT_UI, fontSize: '15px', color: '#9dbb86', rtl: true
       }).setOrigin(0.5, 0).setDepth(3).setAlpha(0.9);
       card.add(v); card.add(lb);
