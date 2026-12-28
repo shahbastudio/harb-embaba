@@ -2548,7 +2548,16 @@ class GameScene extends Phaser.Scene {
   }
 
   /* the phone in his pocket answers the gun: short for a shot, longer for a kill */
+  /* the phone's own buzz, and a switch for it: some people want the rumble on
+     every hit, some cannot stand it, and only they can decide which they are */
+  hapticsOn() { try { return localStorage.getItem('embaba.haptic') !== '0'; } catch (e) { return true; } }
+  setHaptics(on) {
+    try { localStorage.setItem('embaba.haptic', on ? '1' : '0'); } catch (e) {}
+    this.events.emit('hud:haptic', on);
+  }
+  toggleHaptics() { this.setHaptics(!this.hapticsOn()); return this.hapticsOn(); }
   buzz(p) {
+    if (!this.hapticsOn()) return;
     try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* not every browser allows it */ }
   }
 

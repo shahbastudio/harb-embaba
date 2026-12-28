@@ -366,13 +366,13 @@ SC.pause = function (scene, opts) {
   }).setOrigin(0.5));
   slip.add(stamp);
 
-  const resume = SC.btn(scene, { x: cw / 2 - 34 - 130, y: ch / 2 - 92, w: 250, h: 62,
+  const resume = SC.btn(scene, { x: cw / 2 - 34 - 130, y: ch / 2 - 70, w: 250, h: 60,
     label: 'كمّل اللعب', primary: true, onClick: () => opts.onResume() });
-  const home = SC.btn(scene, { x: -cw / 2 + 34 + 105, y: ch / 2 - 92, w: 200, h: 56,
+  const home = SC.btn(scene, { x: -cw / 2 + 34 + 105, y: ch / 2 - 70, w: 200, h: 54,
     label: 'الرئيسية', fill: 0x39442a, line: 0xd9bb85, onClick: () => opts.onHome() });
   // music has its own switch, right here too, and it remembers the answer
   const musBtn = SC.btn(scene, {
-    x: cw / 2 - 34 - 100, y: ch / 2 - 158, w: 200, h: 44,
+    x: cw / 2 - 34 - 100, y: ch / 2 - 172, w: 200, h: 42,
     label: (opts.musicOn && opts.musicOn()) ? 'الموسيقى: شغالة ♫' : 'الموسيقى: مقفولة',
     fill: 0x36402a, line: 0xc9a86a,
     onClick: () => {
@@ -380,7 +380,19 @@ SC.pause = function (scene, opts) {
       musBtn.label.setText(on ? 'الموسيقى: شغالة ♪' : 'الموسيقى: مقفولة');
     }
   });
-  slip.add([resume, home, musBtn]);
+  // the buzz switch, under الرئيسية where the slip had room: the same shape as
+  // the music switch, and it remembers the answer too
+  const hapBtn = SC.btn(scene, {
+    x: cw / 2 - 34 - 100, y: ch / 2 - 126, w: 200, h: 42,
+    label: (opts.hapticsOn && opts.hapticsOn()) ? 'الاهتزاز: شغال' : 'الاهتزاز: مقفول',
+    fill: 0x36402a, line: 0xc9a86a,
+    onClick: () => {
+      const on = opts.onHaptics ? opts.onHaptics() : false;
+      hapBtn.label.setText(on ? 'الاهتزاز: شغال' : 'الاهتزاز: مقفول');
+      hapBtn.setAlpha(on ? 1 : 0.72);
+    }
+  });
+  slip.add([resume, home, musBtn, hapBtn]);
   box.add(slip);
 
   scene.tweens.add({ targets: stamp, scale: { from: 1.7, to: 1 }, alpha: { from: 0, to: 1 },
@@ -391,6 +403,9 @@ SC.pause = function (scene, opts) {
     const on = opts.musicOn ? opts.musicOn() : true;
     musBtn.label.setText(on ? 'الموسيقى: شغالة ♫' : 'الموسيقى: مقفولة');
     musBtn.setAlpha(on ? 1 : 0.72);
+    const hp = opts.hapticsOn ? opts.hapticsOn() : true;
+    hapBtn.label.setText(hp ? 'الاهتزاز: شغال' : 'الاهتزاز: مقفول');
+    hapBtn.setAlpha(hp ? 1 : 0.72);
   };
 
   return {

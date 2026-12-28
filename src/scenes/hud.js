@@ -202,7 +202,9 @@ class HudScene extends Phaser.Scene {
       onResume: () => this.g.togglePause(),
       onHome: () => { this.g.scene.stop('Hud'); this.g.scene.start('Title'); },
       musicOn: () => this.g.musicOn(),
-      onMusic: () => { this.g.toggleMusic(); return this.g.musicOn(); }
+      onMusic: () => { this.g.toggleMusic(); return this.g.musicOn(); },
+      hapticsOn: () => this.g.hapticsOn(),
+      onHaptics: () => this.g.toggleHaptics()
     });
     this.pauseBox = this._pauseUI.container;
 
