@@ -62,8 +62,10 @@ class TitleScene extends Phaser.Scene {
        the room is the teal tag beside it, and the four utility entries sit under
        them in the same shape at a quieter size, each with its own colour. */
     const colW = 348, cx = rx - colW / 2;
+    // "Enter" under الحرب is a keyboard promise: a phone gets the tag without it
+    const kbOnly = !(typeof isPhoneLike === 'function' && isPhoneLike());
     const lead = SC.plateBtn(this, {
-      x: cx, y: 300, w: colW, h: 92, label: 'الحرب', sub: 'Enter',
+      x: cx, y: 300, w: colW, h: 92, label: 'الحرب', sub: kbOnly ? 'Enter' : '',
       fill: 0xc9a86a, fillHot: 0xdcbb7c, accent: 0x6b4a16, hazard: true, rivets: true,
       textColor: '#1e1708', subColor: '#5a4520', size: 42, subSize: 14,
       onClick: () => this.startGame()

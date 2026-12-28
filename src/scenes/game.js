@@ -2072,7 +2072,9 @@ class GameScene extends Phaser.Scene {
     e.setFlipX(dir < 0);
     const D = diffOf(this);
     const B = this.waveBoost || { hp: 1, speed: 1 };
-    e.hp = Math.max(1, Math.round(def.hp * D.hp * B.hp)); e.maxHp = e.hp;
+    // ceil, not round: a jet is 2 hp, so a 15% harder city rounded back to 2 and
+    // the ramp flattened to nothing on exactly the enemies he meets first
+    e.hp = Math.max(1, Math.ceil(def.hp * D.hp * B.hp - 0.001)); e.maxHp = e.hp;
     e.type = type; e.dir = dir; e.baseY = y;
     e.wantSheet = wantSheet;
     e.uid = uid || (type + ':' + Math.round(x) + ':' + Math.round(y));
