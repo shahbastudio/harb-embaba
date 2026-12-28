@@ -83,15 +83,32 @@ function diffOf(scene) {
    Five aircraft a wave over four waves leaves room for every target in the list
    (the largest is six) even if a shot or two is missed. */
 const MISSION_MIX = ['jet', 'bomber', 'copter'];
+/* Each city fights its own street. Before this, every mission in every city put
+   the same jet/bomber/copter rotation on the road, which is why the six missions
+   felt like one mission six times. Alexandria is the corniche: air. Port Said is
+   the harbour: trucks coming at you on the ground with bombers overhead. Cairo
+   and Aswan are the tank fight. Luxor brings the bulldozer. */
+const CITY_MIX = {
+  alex: ['jet', 'bomber', 'jet', 'copter', 'bomber'],
+  portsaid: ['truck', 'bomber', 'truck', 'jet', 'bomber'],
+  cairo: ['copter', 'tank', 'jet', 'tank', 'copter'],
+  embaba: ['jet', 'bomber', 'jet', 'bomber', 'copter'],
+  luxor: ['copter', 'dozer', 'copter', 'bomber', 'jet'],
+  aswan: ['truck', 'tank', 'bomber', 'tank', 'copter']
+};
 function missionWaves(data) {
   const def = (data && data.def) || {};
+  const city = data && data.city;
+  const base = (city && CITY_MIX[city.plate]) || MISSION_MIX;
   const want = def.kind === 'kills' && def.only ? def.only : null;
   const out = [];
   for (let w = 0; w < 4; w++) {
     const spawn = [];
-    for (let i = 0; i < 5; i++) {
-      const type = want || MISSION_MIX[(w + i) % MISSION_MIX.length];
-      spawn.push([type, i % 2 ? 'left' : 'right', i * 720]);
+    // each wave is a little heavier than the last, and tighter
+    const n = 5 + (w >= 2 ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      const type = want || base[(w * 2 + i) % base.length];
+      spawn.push([type, i % 2 ? 'left' : 'right', i * (720 - w * 60)]);
     }
     out.push({ spawn });
   }
