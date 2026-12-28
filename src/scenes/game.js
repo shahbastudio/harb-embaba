@@ -3106,6 +3106,10 @@ class GameScene extends Phaser.Scene {
     if (this.bossPhase === 1 && this.bossHP <= 65) {
       this.bossPhase = 2;
       this.bossHoverY = 238;
+      // the second phase used to be sound only, so a player with the phone muted
+      // could not tell the fight had changed: one flash, one short shake
+      this.juice.flash(0xffb070, 0.3, 260);
+      if (!camFxOff()) this.cameras.main.shake(500, 0.006);
       this.voice('danger');
       this.spawnEnemy('copter', 'right');
       this.spawnEnemy('copter', 'left');
