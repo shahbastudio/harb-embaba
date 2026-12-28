@@ -2242,8 +2242,14 @@ class GameScene extends Phaser.Scene {
     e.dead = true;
     const def = ENEMY[e.type] || { score: 100 };
     this.boom(e.x, e.y, e.type === 'tank' ? 1.15 : 0.9);
-    this.addScore(def.score);
-    if (def.score) this.events.emit('hud:pop', e.x, e.y - 26, def.score);
+    // the score belongs to the host: the guest reads it out of the snapshot, so it
+    // must not add its own on top. It did, which put +130 popups on the guest's
+    // screen while its own score readout sat at zero waiting for the host's number
+    const guestScore = this.coop && this.coopRole === 'guest';
+    if (!guestScore) {
+      this.addScore(def.score);
+      if (def.score) this.events.emit('hud:pop', e.x, e.y - 26, def.score);
+    }
     if (!(this.coop && this.coopRole === 'guest')) this.kills++;
     if (e.wave !== undefined && e.wave === this.waveIndex) this.waveKilled = (this.waveKilled || 0) + 1;
     if (this.mission && this.mission.state === 'active' && this.mission.def.kind === 'kills') {
