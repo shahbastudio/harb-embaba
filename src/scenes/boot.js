@@ -112,6 +112,8 @@ class PreloadScene extends Phaser.Scene {
     this.load.image('depth_overhead', 'assets/scenery/depth/overhead.webp');
     // one rooftop flag, eight frames of cloth, so the street has something that moves
     this.load.spritesheet('depth_flag', 'assets/scenery/depth/flag.webp', { frameWidth: 104, frameHeight: 66 });
+    this.load.spritesheet('depth_laundry', 'assets/scenery/depth/laundry.webp', { frameWidth: 210, frameHeight: 92 });
+    this.load.spritesheet('depth_awning', 'assets/scenery/depth/awning.webp', { frameWidth: 168, frameHeight: 40 });
     // the poster is cut from ui_title during create(), so the ui set comes too
     Object.keys(U).forEach(k => this.load.image('ui_' + k, 'assets/' + U[k].file));
     A.music.forEach(k => this.load.audio('mus_' + k, 'assets/audio/music/' + k + '.ogg'));

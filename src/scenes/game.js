@@ -586,6 +586,21 @@ class GameScene extends Phaser.Scene {
         this.flags.push(f);
       });
     }
+    // a line of washing between two balconies, and a shop awning with a loose hem
+    if (this.textures.exists('depth_laundry')) {
+      if (!this.anims.exists('laundrywave')) {
+        this.anims.create({
+          key: 'laundrywave', frames: this.anims.generateFrameNumbers('depth_laundry', { start: 0, end: 5 }),
+          frameRate: 6, repeat: -1
+        });
+      }
+      [860, 2560, 3420].forEach((fx, i) => {
+        const s = this.add.sprite(0, 0, 'depth_laundry', 0).setDepth(3).setScale(0.82);
+        s.flagX = fx; s.flagY = 232 + (i % 2) * 62;
+        s.play({ key: 'laundrywave', startFrame: i });
+        this.flags.push(s);
+      });
+    }
     this.placeDepthPlanes();
   }
 
