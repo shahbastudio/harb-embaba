@@ -1919,6 +1919,13 @@ class GameScene extends Phaser.Scene {
       // lead the target: a jet crosses 400px in a second, so aiming where it is
       // means hitting where it was
       if (best) { ax = best.x + (best.body ? best.body.velocity.x * 0.12 : 0); ay = best.y + 4; }
+      else if (this.bossActive && this.boss && !this.bossKilled) {
+        // the boss was never a candidate, so a thumb that tapped its hull got the
+        // raw pixel: it bobs 28px, the shell passes under it, and the fight reads
+        // as swallowing shots. A tap near the hull now goes to the hull.
+        const dx = this.boss.x - this.aimX, dy = (this.boss.y + 10) - this.aimY;
+        if (dx * dx + dy * dy < 130 * 130) { ax = this.boss.x; ay = this.boss.y + 10; }
+      }
     }
     let ang = Math.atan2(ay - py, ax - px);
     ang = clamp(ang, -Math.PI * 0.97, -Math.PI * 0.03);
@@ -1982,6 +1989,10 @@ class GameScene extends Phaser.Scene {
     b.body.enable = true;
     b.body.reset(x, y);
     b.prevX = x; b.prevY = y;
+    // a pooled shell keeps its fields from the last life: a spent boss flag left
+    // set made every recycled shell skip the boss for the rest of the fight, which
+    // is exactly the "it swallows my shots" the recorder hit
+    b._hitBoss = false;
     this.pBullets.add(b);
     return b;
   }
@@ -2092,7 +2103,11 @@ class GameScene extends Phaser.Scene {
     // a phone never needs more than a handful of shells in the air; past that the
     // oldest effect is the one that costs frames
     if (this.cheapFx && this.pBullets.countActive(true) > 16) return;
-    let shot = this._grabShot(m.x, m.y, shotKey);
+    // the pool is off: a recycled shell came out crawling (its body kept a
+    // fraction of the speed), died of old age halfway across the street, and made
+    // the boss look like it swallowed shots. A fresh shell per trigger pull is
+    // what the game had before the pool, and it is cheap at this fire rate.
+    let shot = null;
     if (shot) {
       shot.setBlendMode((!packShot || laser) ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL);
       shot.setAlpha(1);
@@ -2115,6 +2130,10 @@ class GameScene extends Phaser.Scene {
       shot.setFlipX(Math.cos(this.turretAngle) > 0);
       shot.body.setSize(18, 10);           // same hitbox as the old 28x10 shell
     }
+    // a shell taken back out of the pool came out crawling: setSize/reset on a
+    // recycled body left it at a fraction of the speed, so its shell died of old
+    // age halfway across the street. The velocity is stamped last, every time.
+    shot.body.setVelocity(Math.cos(this.turretAngle) * speed, Math.sin(this.turretAngle) * speed);
     this.time.delayedCall(2200, () => shot.active && this._dropShot(shot));
 
     // trail
@@ -2170,8 +2189,18 @@ class GameScene extends Phaser.Scene {
           this.onBulletHitEnemy(b, e);
         }
       });
-      if (!done && this.boss && this.bossReady) {
-        if (segHit(x0, y0, b.x, b.y, this.boss.x, this.boss.y, 170)) {
+      // the boss used to be a 170px circle around its centre: a shell vanished
+      // more than a hundred pixels short of the hull, and the physics box behind
+      // it counted the same shell a second time. Now it is the hull's own box,
+      // swept along the frame, and a shell can only ever count once.
+      if (!done && this.boss && this.bossReady && !b._hitBoss) {
+        const hw = (this.bossHull ? this.bossHull.displayWidth : 330) * 0.46;
+        const hh = (this.bossHull ? this.bossHull.displayHeight : 150) * 0.52;
+        const bcx = this.boss.x, bcy = this.boss.y + 6;
+        if (segHit(x0, y0, b.x, b.y, bcx, bcy, hh) ||
+            segHit(x0, y0, b.x, b.y, bcx - hw * 0.7, bcy, hh * 0.9) ||
+            segHit(x0, y0, b.x, b.y, bcx + hw * 0.7, bcy, hh * 0.9)) {
+          b._hitBoss = true;
           this.fxSpark.emitParticleAt(b.x, b.y, this.cheapFx ? 2 : 5);
           this._dropShot(b);
           this.hurtBoss(b.damage || 1);
@@ -3013,12 +3042,10 @@ class GameScene extends Phaser.Scene {
     this.physics.add.existing(this.bossHit);
     this.bossHit.body.setAllowGravity(false);
     this.bossHit.body.moves = false;
-    this.physics.add.overlap(this.pBullets, this.bossHit, (b) => {
-      if (!b.active || !this.boss) return;
-      this.fxSpark.emitParticleAt(b.x, b.y, 5);
-      b.destroy();
-      this.hurtBoss(b.damage || 1);
-    });
+    // the boss takes its damage from the swept box test in updateBullets, one
+    // count per shell. This overlap used to count the same shell a second time,
+    // which is why one visible hit could take two points off the bar.
+    this._bossHitZone = this.bossHit;
     this.physics.add.overlap(this.tankHit, this.bossHit, () => {
       if (this.invuln <= 0) this.damagePlayer();
     });
