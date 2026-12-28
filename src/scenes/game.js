@@ -2209,6 +2209,13 @@ class GameScene extends Phaser.Scene {
     // the ramp flattened to nothing on exactly the enemies he meets first
     e.hp = Math.max(1, Math.ceil(def.hp * D.hp * B.hp - 0.001)); e.maxHp = e.hp;
     e.type = type; e.dir = dir; e.baseY = y;
+    // the first aircraft of the whole campaign is a gift: already on screen, one
+    // hit from falling, so a first-timer's first twenty seconds contain a kill
+    if (this.missionData && this.missionData.flat === 0 && uid === '0:0') {
+      e.hp = 1; e.maxHp = 1;
+      e.setPosition(GAME_W * 0.62, 250);
+      e.baseY = 250;
+    }
     e.wantSheet = wantSheet;
     e.uid = uid || (type + ':' + Math.round(x) + ':' + Math.round(y));
     e.t = rand(0, 6); e.fireAt = rand(700, 1600) * D.fire;
