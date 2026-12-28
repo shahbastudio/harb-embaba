@@ -2523,7 +2523,16 @@ class GameScene extends Phaser.Scene {
     if (this.started) return;
     this.started = true;
     const L = LEVELS[this.levelIndex];
-    if (!this.mission) this.events.emit('hud:wave', L.name + ' — ' + L.sub, true);
+    // A first-timer's opening banner named the street and nothing else, so the
+    // first thing he read said where he was and not what to do. His first run
+    // says the job; every run after it gets the street's own name back.
+    let firstRun = false;
+    try {
+      firstRun = !localStorage.getItem('embaba.played');
+      if (firstRun) localStorage.setItem('embaba.played', '1');
+    } catch (e) {}
+    if (!this.mission) this.events.emit('hud:wave',
+      (firstRun && !this.coop) ? 'أسقط الطيارات — اسحب تحرك، دوس تولّع' : (L.name + ' — ' + L.sub), true);
     this.voice('getready');
     if (this.mission) {
       const m = this.mission.def;
