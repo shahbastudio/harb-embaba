@@ -373,7 +373,7 @@ SC.pause = function (scene, opts) {
   // music has its own switch, right here too, and it remembers the answer
   const musBtn = SC.btn(scene, {
     x: cw / 2 - 34 - 100, y: ch / 2 - 158, w: 200, h: 44,
-    label: (opts.musicOn && opts.musicOn()) ? 'الموسيقى: شغالة ♪' : 'الموسيقى: مقفولة',
+    label: (opts.musicOn && opts.musicOn()) ? 'الموسيقى: شغالة ♫' : 'الموسيقى: مقفولة',
     fill: 0x36402a, line: 0xc9a86a,
     onClick: () => {
       const on = opts.onMusic ? opts.onMusic() : false;
