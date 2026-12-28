@@ -2997,8 +2997,10 @@ class GameScene extends Phaser.Scene {
     const bossHp = cityIdx === 0 ? Math.min(45, DB.boss) : DB.boss;
     this.bossHP = bossHp; this.bossMaxHP = bossHp;
     this.bossPhase = 1;
-    // the banner is short now, but the boss still does not shoot until it is gone
-    this.bossFireAt = 2600 * DB.fire;
+    // the banner is short now, but the boss still does not shoot until it is gone.
+    // The first boss of the campaign gets a longer breath: it is the first time a
+    // player sees this thing, and 2.6s was barely enough to read the health bar.
+    this.bossFireAt = (cityIdx === 0 ? 4200 : 3200) * DB.fire;
     this.bossHoverY = 258;
     this.events.emit('hud:boss', 1, this.bossHP, this.bossMaxHP);
 
