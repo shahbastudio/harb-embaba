@@ -346,12 +346,29 @@ class GameScene extends Phaser.Scene {
         this.tweens.add({ targets: this.engine, volume: 0.10, duration: 1500 });
       } catch (e) { this.engine = null; }
     }
+    // the menu theme steps aside for the street: a recorded oud and darbuka
+    // (Arab Instruments, CC BY 3.0) takes the run, and the theme comes back the
+    // moment the run ends. Both are loops, so the handover is a volume crossfade
+    // and never a restart.
     const mus = this.game.registry.get('music');
-    if (mus) this.tweens.add({ targets: mus, volume: 0.13, duration: 900 });
+    if (mus) this.tweens.add({ targets: mus, volume: 0, duration: 900 });
+    let bed = null;
+    if (this.musicOn() && !this.sound.mute && this.cache.audio.exists('mus_street-loop')) {
+      try {
+        bed = this.sound.add('mus_street-loop', { loop: true, volume: 0 });
+        bed.play();
+        this.tweens.add({ targets: bed, volume: 0.17, duration: 1400 });
+      } catch (e) { bed = null; }
+    }
+    this.runBed = bed;
     this.events.once('shutdown', () => {
       if (this.engine) { this.engine.stop(); this.engine.destroy(); this.engine = null; }
+      if (this.runBed) {
+        const b = this.runBed; this.runBed = null;
+        this.tweens.add({ targets: b, volume: 0, duration: 500, onComplete: () => { try { b.stop(); b.destroy(); } catch (e) {} } });
+      }
       const m = this.game.registry.get('music');
-      if (m) this.tweens.add({ targets: m, volume: 0.24, duration: 700 });
+      if (m) this.tweens.add({ targets: m, volume: this.musicOn() ? 0.24 : 0, duration: 700 });
     });
   }
 
@@ -1477,7 +1494,7 @@ class GameScene extends Phaser.Scene {
     if (!m && on) {
       try {
         if (this.sound.context && this.sound.context.state === 'suspended') this.sound.context.resume();
-        m = this.sound.add('mus_embaba-loop', { loop: true, volume: 0 });
+        m = this.sound.add('mus_street-loop', { loop: true, volume: 0 });
         m.play();
         this.game.registry.set('music', m);
       } catch (e) { m = null; }

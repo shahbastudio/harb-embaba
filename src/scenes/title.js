@@ -16,6 +16,11 @@ class TitleScene extends Phaser.Scene {
     veilIn(this, 420);
     this.buildBackdrop();
 
+    // the music is somebody's recording, so it is credited where it is heard
+    this.add.text(12, GAME_H - 12, 'موسيقى الشارع: Arab Instruments · CC BY 3.0', {
+      fontFamily: FONT_UI, fontSize: '12px', color: '#e8d3ad', rtl: true
+    }).setOrigin(0, 1).setDepth(9).setAlpha(0.42);
+
     const best = +(localStorage.getItem('embaba.best') || 0);
 
     // ---- the original poster, feathered into the scene ------------------
