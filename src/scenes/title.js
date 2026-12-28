@@ -16,11 +16,6 @@ class TitleScene extends Phaser.Scene {
     veilIn(this, 420);
     this.buildBackdrop();
 
-    // the music is somebody's recording, so it is credited where it is heard
-    this.add.text(12, GAME_H - 12, 'موسيقى الشارع: Arab Instruments · CC BY 3.0', {
-      fontFamily: FONT_UI, fontSize: '12px', color: '#e8d3ad', rtl: true
-    }).setOrigin(0, 1).setDepth(9).setAlpha(0.42);
-
     const best = +(localStorage.getItem('embaba.best') || 0);
 
     // ---- the original poster, feathered into the scene ------------------
@@ -136,8 +131,8 @@ class TitleScene extends Phaser.Scene {
     const creditX = 34, creditY = 570;
     // a thin bed under the credit block so it reads on the asphalt
     const bed = this.add.graphics().setDepth(5);
-    bed.fillStyle(0x0a0806, 0.20).fillRect(creditX - 12, creditY - 14, 380, 76);
-    bed.lineStyle(1, 0xd6a45a, 0.18).strokeRect(creditX - 12, creditY - 14, 380, 76);
+    bed.fillStyle(0x0a0806, 0.20).fillRect(creditX - 12, creditY - 14, 380, 100);
+    bed.lineStyle(1, 0xd6a45a, 0.18).strokeRect(creditX - 12, creditY - 14, 380, 100);
     txt(this, creditX, creditY, 'مستوحاة من لعبة حرب امبابة الأصلية',
       14, '#b3a795', { originX: 0 }).setDepth(6);
     const madeBy = txt(this, creditX, creditY + 24, 'أعاد بناءها',
@@ -153,6 +148,9 @@ class TitleScene extends Phaser.Scene {
     ig.on('pointerup', () => window.open('https://www.instagram.com/abdelrhman_ali_official/', '_blank', 'noopener'));
     txt(this, creditX, creditY + 50, 'الأصوات والموسيقى: أحمد علي — حرب امبابة ٢٠٠٥',
       13, '#a2968a', { originX: 0 }).setDepth(6);
+    // the run's own bed is somebody's recording, credited where it is heard
+    txt(this, creditX, creditY + 72, 'موسيقى الشارع: Arab Instruments · CC BY 3.0',
+      13, '#d9c49a', { originX: 0 }).setDepth(6);
 
     this.khaya(0, GAME_H - 26, GAME_W, 26);
     this.khaya(0, 0, GAME_W, 26);
