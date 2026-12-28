@@ -567,6 +567,7 @@ class GameScene extends Phaser.Scene {
 
     this.buildWorldExtras(0.05);
     this.buildLighting(P.light);
+    this.buildWeather();
     // on the bright new road the track dust reads as a veil over the tank:
     // keep it, but let it sit behind the tank instead of on top of it
     if (this.fxDust) this.fxDust.setDepth(11);
@@ -1488,6 +1489,81 @@ class GameScene extends Phaser.Scene {
   toggleMusic() { this.setMusic(!this.musicOn()); }
 
   /* ---------------------------------------------------------------- update */
+  /* ------------------------------------------------------------------ weather
+     The sky over each station, built from two scrolling sheets and one wash:
+     sea rain on the two coastal cities, blown sand in the south, the heavy warm
+     haze of the delta everywhere else. Three draw calls at most and two texture
+     offsets per frame, so it costs less than the birds do. Nothing is generated
+     per frame: both sheets are painted once into canvas textures. */
+  buildWeather(kind) {
+    const BY_PLATE = {
+      alex: 'rain', portsaid: 'rain',
+      aswan: 'dust', luxor: 'dust',
+      cairo: 'haze', embaba: 'haze', giza: 'haze',
+      warraq: 'haze', bashtil: 'haze', attaba: 'haze', munira: 'haze'
+    };
+    const k = kind || BY_PLATE[this.plateId()] || 'haze';
+    this.weather = { kind: k, t: 0, sheets: [], flash: null, nextFlash: 0 };
+
+    if (k === 'rain') {
+      // the sheet: slanted streaks on a transparent tile, painted once
+      if (!this.textures.exists('rainSheet')) {
+        const cv = this.textures.createCanvas('rainSheet', 128, 128);
+        const c = cv.getContext();
+        c.clearRect(0, 0, 128, 128);
+        for (let i = 0; i < 16; i++) {
+          const x = Math.random() * 128, y = Math.random() * 128;
+          const len = 14 + Math.random() * 18;
+          c.strokeStyle = 'rgba(198,222,255,' + (0.30 + Math.random() * 0.35).toFixed(2) + ')';
+          c.lineWidth = 1;
+          c.beginPath();
+          c.moveTo(x, y); c.lineTo(x - len * 0.22, y + len);
+          c.stroke();
+        }
+        cv.refresh();
+      }
+      // two sheets at different scales: near rain reads faster and larger
+      const near = this.add.tileSprite(0, 0, GAME_W, GAME_H, 'rainSheet')
+        .setOrigin(0).setDepth(26).setAlpha(0.55);
+      near.tileScaleX = 1.5; near.tileScaleY = 1.5;
+      const far = this.add.tileSprite(0, 0, GAME_W, GAME_H, 'rainSheet')
+        .setOrigin(0).setDepth(25).setAlpha(0.28);
+      far.tileScaleX = 0.8; far.tileScaleY = 0.8;
+      this.weather.sheets.push({ t: near, vy: 1500, vx: -330 }, { t: far, vy: 900, vx: -200 });
+      // the air itself goes grey-blue, and the road darkens a touch
+      this.add.rectangle(0, 0, GAME_W, GAME_H, 0x3a4a63, 0.13).setOrigin(0).setDepth(24);
+      // lightning: one sheet flash every so often, off the same rectangle
+      this.weather.flash = this.add.rectangle(0, 0, GAME_W, GAME_H, 0xcfe2ff, 0)
+        .setOrigin(0).setDepth(27);
+      this.weather.nextFlash = 4200 + Math.random() * 6000;
+    } else if (k === 'dust') {
+      if (!this.textures.exists('dustSheet')) {
+        const cv = this.textures.createCanvas('dustSheet', 256, 256);
+        const c = cv.getContext();
+        c.clearRect(0, 0, 256, 256);
+        for (let i = 0; i < 220; i++) {
+          const x = Math.random() * 256, y = Math.random() * 256;
+          const r = 0.6 + Math.random() * 1.5;
+          c.fillStyle = 'rgba(226,196,142,' + (0.10 + Math.random() * 0.22).toFixed(2) + ')';
+          c.beginPath(); c.arc(x, y, r, 0, 6.284); c.fill();
+        }
+        cv.refresh();
+      }
+      const near = this.add.tileSprite(0, 0, GAME_W, GAME_H, 'dustSheet')
+        .setOrigin(0).setDepth(26).setAlpha(0.40);
+      near.tileScaleX = 1.1; near.tileScaleY = 1.1;
+      const far = this.add.tileSprite(0, 0, GAME_W, GAME_H, 'dustSheet')
+        .setOrigin(0).setDepth(25).setAlpha(0.22);
+      far.tileScaleX = 0.6; far.tileScaleY = 0.6;
+      this.weather.sheets.push({ t: near, vy: -26, vx: -150 }, { t: far, vy: -14, vx: -80 });
+      this.add.rectangle(0, 0, GAME_W, GAME_H, 0xd7a95f, 0.12).setOrigin(0).setDepth(24);
+    } else {
+      // haze: no sheet, just the air the delta already has, thick enough to see
+      this.add.rectangle(0, 0, GAME_W, GAME_H, 0xe8c98a, 0.075).setOrigin(0).setDepth(24);
+    }
+    return this.weather;
+  }
+
   update(time, delta) {
     // a peer skin whose sheet arrived after the hello is applied here
     if (this._pendingPeerSkin && this.textures.exists('skin_' + this._pendingPeerSkin)) {
@@ -1496,6 +1572,24 @@ class GameScene extends Phaser.Scene {
       this.applyPeerSkin(pend);
     }
     this.waveWatch();
+    // weather: two texture offsets, and a flash timer in the rain
+    const wx = this.weather;
+    if (wx) {
+      const sdt = Math.min(0.05, (delta || 16) / 1000);
+      for (let i = 0; i < wx.sheets.length; i++) {
+        const sh = wx.sheets[i];
+        sh.t.tilePositionY -= sh.vy * sdt;
+        sh.t.tilePositionX -= sh.vx * sdt;
+      }
+      if (wx.flash) {
+        wx.t += (delta || 16);
+        if (wx.t >= wx.nextFlash) {
+          wx.t = 0; wx.nextFlash = 7000 + Math.random() * 9000;
+          wx.flash.setAlpha(0.20);
+          this.tweens.add({ targets: wx.flash, alpha: 0, duration: 220, ease: 'Quad.easeOut' });
+        }
+      }
+    }
     // a slow frame must not slow the world: clamping at 40 ms made the gun fire
     // at a fraction of its rate and the shells crawl on a phone that dips below
     // 25 fps. 100 ms still guards against the multi-second delta of a tab switch.
