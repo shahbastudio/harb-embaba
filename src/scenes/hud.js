@@ -18,6 +18,42 @@ class HudScene extends Phaser.Scene {
 
     const W = GAME_W, H = GAME_H;
 
+    /* the first three runs say what the two thumbs do, then never again: a
+       stranger should not have to discover that the left half steers and the
+       right half fires by accident */
+    let runs = 0;
+    try { runs = +(localStorage.getItem('embaba.runs') || 0) || 0; } catch (e) { runs = 0; }
+    try { localStorage.setItem('embaba.runs', String(runs + 1)); } catch (e) {}
+    if (runs < 3 && this.g && this.g.isTouch) {
+      const chip = (cx, cy, label, glyph) => {
+        const c = this.add.container(cx, cy).setDepth(95);
+        const g2 = this.add.graphics();
+        const t = this.add.text(0, 0, label, {
+          fontFamily: FONT_UI, fontSize: '20px', color: '#ffe6a8', rtl: true
+        }).setOrigin(0.5);
+        const w = t.width + 44;
+        g2.fillStyle(0x0a0b08, 0.72).fillRoundedRect(-w / 2, -22, w, 44, 22);
+        g2.lineStyle(1.6, 0xd6a45a, 0.6).strokeRoundedRect(-w / 2, -22, w, 44, 22);
+        c.add(g2); c.add(t);
+        if (glyph) {
+          const gg = this.add.text(w / 2 - 16, 0, glyph, {
+            fontFamily: FONT_UI, fontSize: '18px', color: '#9dffb0'
+          }).setOrigin(0.5);
+          c.add(gg);
+        }
+        return c;
+      };
+      const left = chip(168, GAME_H - 196, 'اسحب هنا تحرّك', '←');
+      const right = chip(GAME_W - 200, GAME_H - 196, 'دوس هنا تولّع', '◎');
+      [left, right].forEach((c, i) => {
+        this.tweens.add({ targets: c, alpha: { from: 0.55, to: 1 }, duration: 700, yoyo: true, repeat: -1, delay: i * 180 });
+      });
+      this.time.delayedCall(5600, () => {
+        this.tweens.add({ targets: [left, right], alpha: 0, duration: 600,
+          onComplete: () => { left.destroy(); right.destroy(); } });
+      });
+    }
+
     // a small chip in the corner: frames per second and the frame time behind it
     let perfOn = true;
     try { perfOn = localStorage.getItem('embaba.perf') !== '0'; } catch (e) {}
@@ -255,6 +291,12 @@ class HudScene extends Phaser.Scene {
     if (!g) return;
     const m = max || 5;
     g.clear();
+    // the pips are armour, and nothing on the bar said so: a small shield to
+    // their right, in the same colour, answers it without a word of text
+    const sx = 936 + m * 28 + 6, sy = 19;
+    g.fillStyle(0x000000, 0.45).fillTriangle(sx + 2, sy + 20, sx - 6, sy + 2, sx + 10, sy + 2);
+    g.fillStyle(0x4dff6a, 0.85).fillTriangle(sx, sy + 17, sx - 7, sy + 1, sx + 7, sy + 1);
+    g.fillStyle(0x102518, 1).fillTriangle(sx, sy + 12, sx - 3, sy + 4, sx + 3, sy + 4);
     for (let i = 0; i < m; i++) {
       const x = 936 + i * 28, y = 19;
       const on = i < n;

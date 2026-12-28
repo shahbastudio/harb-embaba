@@ -1367,7 +1367,7 @@ class GameScene extends Phaser.Scene {
     // Two thumbs, two jobs, and each one owns its own finger. The left half is a
     // floating stick that appears under the thumb; the right half is the fire
     // zone - down fires, the drag aims, up stops. Nothing is drawn as a button.
-    this.stickR = 62;                   // travel radius, world px (was 104, 70)
+    this.stickR = 54;                   // travel radius, world px (was 104, 70, 62)
     this.stickDZ = 5;                   // deadzone before the stick bites
     // The stick is drawn HERE, in the game scene, not in the HUD: the pointer
     // coordinates and the drawing then come from the same camera. Drawn in the
@@ -1376,7 +1376,8 @@ class GameScene extends Phaser.Scene {
     // the ring lands where the thumb can reach it by construction
     const cam = this.cameras.main;
     const M = cam.getWorldPoint(cam.width * 0.5, 0);
-    const A = cam.getWorldPoint(cam.width * 0.114, cam.height * 1.012);
+    // far enough left that the ring clears the tank it would otherwise sit on
+    const A = cam.getWorldPoint(cam.width * 0.075, cam.height * 0.962);
     this.zoneX = M.x;                                    // right half fires
     this.stickAnchor = { x: A.x, y: A.y };
     this.stick = { active: false, id: -1,
