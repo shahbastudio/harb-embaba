@@ -1132,7 +1132,7 @@ class GameScene extends Phaser.Scene {
         l.push({ i: e.uid, t: e.type, x: Math.round(e.x), y: Math.round(e.y), h: e.hp,
           vx: e.body ? Math.round(e.body.velocity.x) : 0 });
       });
-      const msg = { k: 'snap', l, w: this.waveIndex, sc: this.score, kl: this.kills };
+      const msg = { k: 'snap', l, w: this.waveIndex, sc: this.score, kl: this.kills, lv: this.lives };
       // even a boss that is already dead goes out once, so the guest starts the
       // fight and then sees it end instead of never knowing it happened
       if (this.bossActive && this.boss) {
@@ -1194,6 +1194,12 @@ class GameScene extends Phaser.Scene {
       this.events.emit('hud:score', this.score, this.combo);
     }
     if (typeof msg.kl === 'number') this.kills = msg.kl;
+    // the hull is each player's own, but the pair's lives are one shared strip:
+    // without this the guest's strip sat at three while the host was down to two
+    if (typeof msg.lv === 'number' && msg.lv !== this.lives) {
+      this.lives = msg.lv;
+      this.events.emit('hud:lives', this.lives);
+    }
     if (msg.b && !this.bossActive) this.startBoss();
     if (msg.b && msg.b.h <= 0 && this.bossActive && !this.bossKilled) this.killBoss();
     if (msg.b && this.bossActive && this.boss) {
