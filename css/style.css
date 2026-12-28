@@ -308,3 +308,9 @@ html,body{
   width:min(300px,32vw);max-width:32vw;max-height:min(46vh,300px)}
 .coopui.tab.min .coopui-toggle{left:10px;right:auto;
   bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+
+/* the rotate gate asks for fullscreen and locks the orientation, but a browser
+   that refuses the lock (iOS Safari has no screen.orientation.lock) would leave
+   a phone sitting in portrait behind a button that did nothing: the line under
+   it says the job can be done by hand */
+.rot-fallback{margin-top:12px;opacity:.85}
