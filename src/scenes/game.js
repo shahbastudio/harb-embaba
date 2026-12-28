@@ -2745,11 +2745,19 @@ class GameScene extends Phaser.Scene {
     const city = this.missionData && this.missionData.city;
     const nm = (stage.waves && stage.waves[this.waveIndex]) || w.name;
     // a mission is fought on its own city's street: name that street, not stage one's
-    const label = city
-      ? (this.waveIndex === 0 ? 'الموجة ١ — ' + city.name
-        : 'الموجة ' + arNum(this.waveIndex + 1) + ' — ' + city.name)
-      : (this.waveIndex === 0 ? 'الموجة ١ — ' + stage.name : nm);
-    this.events.emit('hud:wave', label, false);
+    // one moment per mission that is not just another wave: the third wave comes
+    // as a named assault, tighter and announced differently. The boss missions
+    // already have their beat, so they keep their numbering.
+    const assault = this.waveIndex === 2 && !(this.mission && this.mission.def.kind === 'boss');
+    const place = city ? city.name : stage.name;
+    const label = assault
+      ? 'هجوم على ' + place
+      : (city
+        ? (this.waveIndex === 0 ? 'الموجة ١ — ' + city.name
+          : 'الموجة ' + arNum(this.waveIndex + 1) + ' — ' + city.name)
+        : (this.waveIndex === 0 ? 'الموجة ١ — ' + stage.name : nm));
+    this.events.emit('hud:wave', label, assault);
+    if (assault) { try { this.sound.play('sfx_alert', { volume: 0.4 }); } catch (e) {} }
     const D = diffOf(this);
     // the host puts the street on the road; the guest's enemies arrive in its
     // snapshot. If the guest spawned its own too, every enemy would exist twice.
@@ -2762,7 +2770,8 @@ class GameScene extends Phaser.Scene {
         // the id is the wave and the slot in the wave table, so both clients name
         // the same enemy the same thing without having to sync the spawn itself
         const uid = this.waveIndex + ':' + slot;
-        this.time.delayedCall(Math.round(at * D.gap), () => { if (!this.over) this.spawnWaveEnemy(type, side, uid); });
+        const gap = D.gap * (assault ? 0.62 : 1);
+        this.time.delayedCall(Math.round(at * gap), () => { if (!this.over) this.spawnWaveEnemy(type, side, uid); });
       });
       // the extra bodies that make the later waves heavier
       for (let k = 0; k < step; k++) {
