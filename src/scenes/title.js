@@ -182,7 +182,10 @@ class TitleScene extends Phaser.Scene {
     // ignored, and a normal player never sees a difference.
     const cap = (() => {
       try {
-        const v = new URLSearchParams(window.location.search).get('m');
+        const qs = new URLSearchParams(window.location.search);
+        // a room link wins: a co-op invite must never be hijacked by a capture link
+        if (qs.get('room')) return null;
+        const v = qs.get('m');
         if (!v) return null;
         const parts = v.split(':');
         const list = (typeof MISSION_CITIES !== 'undefined' && MISSION_CITIES) || [];
