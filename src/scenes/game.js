@@ -1405,6 +1405,8 @@ class GameScene extends Phaser.Scene {
     this.scale.on('enterfullscreen', () => this.events.emit('hud:fullscreen', true));
     this.scale.on('leavefullscreen', () => this.events.emit('hud:fullscreen', false));
     this.keyM.on('down', () => this.toggleMute());
+    if (window.EngineAudio) { window.EngineAudio.init(this); window.EngineAudio.mute(!!this.sound.mute); }
+    this.events.once('shutdown', () => { if (window.EngineAudio) window.EngineAudio.stop(); });
     this.keyR.on('down', () => { if (this.over) this.restart(); });
   }
 
@@ -1433,6 +1435,7 @@ class GameScene extends Phaser.Scene {
     this.paused = !this.paused;
     if (this.paused) {
       this.physics.pause(); this.anims.pauseAll(); this.sound.pauseAll();
+      if (window.EngineAudio) window.EngineAudio.stop();
       this.cameras.main.resetFX();          // a frozen damage flash would sit on the pause screen
     }
     else { this.physics.resume(); this.anims.resumeAll(); this.sound.resumeAll(); }
@@ -1443,6 +1446,7 @@ class GameScene extends Phaser.Scene {
     const m = !this.sound.mute;
     this.sound.mute = m;
     this.game.registry.set('muted', m);
+    if (window.EngineAudio) window.EngineAudio.mute(m);
     this.events.emit('hud:mute', m);
   }
 
@@ -1509,6 +1513,10 @@ class GameScene extends Phaser.Scene {
   updateWorld(dt, vx) {
     const spd = this.groundSpeed + vx * 0.55;
     this.scroll += spd * dt;
+    if (window.EngineAudio) {
+      const a = Math.abs(spd);
+      window.EngineAudio.speed(a <= 1 ? 0 : Math.min(1.25, a / 260));
+    }
     if (this.plateLoop) {
       this.plateLoop.tilePositionX += spd * 0.62 * dt;
       if (this.plateNear) this.plateNear.tilePositionX += spd * dt;
