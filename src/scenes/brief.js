@@ -369,28 +369,7 @@ class BriefScene extends Phaser.Scene {
     };
 
     y = fact(y, 'الهدف', it.obj || m.line || '');
-
-    /* the transmission: a voice from this street, before the orders. The map
-       already names the street, so the second fact row gave way to it. */
-    const story = (typeof missionStory === 'function')
-      ? missionStory(city.id, job.index || 0, m.kind) : null;
-    if (story) {
-      // pinned to the foot of the column: the transmission is the last thing read
-      // before ادخل, and it is the only block there with room to breathe
-      const sy = CY + CH - 96;
-      col.lineStyle(1.2, 0x3ee85f, 0.22).lineBetween(CX + 16, sy, LX, sy);
-      // the station's colour on the edge of the panel marks a live transmission
-      const mic = this.add.graphics().setDepth(3);
-      mic.fillStyle(0xff8c1a, 0.9).fillRect(CX + CW - 6, sy + 12, 3, 20);
-      const who = this.add.text(LX, sy + 12, story.who || '', {
-        fontFamily: FONT_UI, fontSize: '13px', color: '#ffb04a', rtl: true
-      }).setOrigin(1, 0).setDepth(3).setAlpha(0.95);
-      const say = this.add.text(LX, sy + 34, '«' + (story.line || '') + '»', {
-        fontFamily: FONT_UI, fontSize: '15px', color: '#e8f5ea', rtl: true,
-        wordWrap: { width: CW - 40 }, lineSpacing: 3
-      }).setOrigin(1, 0).setDepth(3).setAlpha(0.94);
-      if (say.height > 46) say.setScale(Math.max(0.82, 46 / say.height));
-    }
+    if (city.landmark) y = fact(y, 'المكان', city.landmark);
 
     // ENEMY INTEL
     const eHead = this.add.text(CX + CW / 2, CY + 190, 'استخبارات العدو', {

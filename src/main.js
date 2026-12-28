@@ -121,25 +121,6 @@ async function boot() {
     } else { stalls = 0; lastFrame = g.loop.frame; }
   }, 1200);
 
-  // the portrait gate is a CSS overlay: without this the fight carried on behind
-  // it and the tank took hits the player could not see or answer. Rotate to
-  // portrait and the run pauses; rotate back and it resumes where it was.
-  try {
-    const gate = window.matchMedia('(max-width:900px) and (orientation:portrait)');
-    const onGate = () => {
-      const g = window.game && window.game.scene && window.game.scene.keys.Game;
-      if (!g || !g.scene || !g.scene.isActive() || typeof g.togglePause !== 'function') return;
-      if (gate.matches) {
-        if (!g.paused && !g.over) { g._pausedByGate = true; g.togglePause(); }
-      } else if (g._pausedByGate) {
-        g._pausedByGate = false;
-        if (g.paused) g.togglePause();
-      }
-    };
-    if (gate.addEventListener) gate.addEventListener('change', onGate);
-    else if (gate.addListener) gate.addListener(onGate);
-  } catch (e) {}
-
   // don't keep the tank firing in a hidden tab
   document.addEventListener('visibilitychange', () => {
     const g = window.game;

@@ -103,14 +103,14 @@ html,body{
 #bleed{
   position:absolute;inset:0;z-index:0;pointer-events:none;
   background:#0b0c10 center/cover no-repeat;
-  filter:blur(26px) brightness(.55) saturate(.95);
+  filter:blur(26px) brightness(.40) saturate(.9);
   transform:scale(1.14);
   opacity:0;transition:opacity .55s ease;
 }
 #bleed.on{opacity:1}
 #bleed::after{
   content:'';position:absolute;inset:0;
-  background:radial-gradient(ellipse at 50% 50%,rgba(6,7,10,0) 40%,rgba(6,7,10,.58) 100%);
+  background:radial-gradient(ellipse at 50% 50%,rgba(6,7,10,0) 36%,rgba(6,7,10,.74) 100%);
 }
 #game{position:absolute;inset:0;direction:ltr;z-index:2}
 /* centre the canvas ourselves: Phaser's auto-margins drift inside an RTL page */
@@ -308,9 +308,3 @@ html,body{
   width:min(300px,32vw);max-width:32vw;max-height:min(46vh,300px)}
 .coopui.tab.min .coopui-toggle{left:10px;right:auto;
   bottom:calc(10px + env(safe-area-inset-bottom,0px))}
-
-/* the rotate gate asks for fullscreen and locks the orientation, but a browser
-   that refuses the lock (iOS Safari has no screen.orientation.lock) would leave
-   a phone sitting in portrait behind a button that did nothing: the line under
-   it says the job can be done by hand */
-.rot-fallback{margin-top:12px;opacity:.85}

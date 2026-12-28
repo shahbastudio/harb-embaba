@@ -18,57 +18,6 @@ class HudScene extends Phaser.Scene {
 
     const W = GAME_W, H = GAME_H;
 
-    /* the first three runs say what the two thumbs do, then never again: a
-       stranger should not have to discover that the left half steers and the
-       right half fires by accident */
-    let runs = 0;
-    try { runs = +(localStorage.getItem('embaba.runs') || 0) || 0; } catch (e) { runs = 0; }
-    try { localStorage.setItem('embaba.runs', String(runs + 1)); } catch (e) {}
-    if (runs < 3 && this.g && this.g.isTouch) {
-      const chip = (cx, cy, label, glyph) => {
-        const c = this.add.container(cx, cy).setDepth(95);
-        const g2 = this.add.graphics();
-        const t = this.add.text(0, 0, label, {
-          fontFamily: FONT_UI, fontSize: '20px', color: '#ffe6a8', rtl: true
-        }).setOrigin(0.5);
-        const w = t.width + 44;
-        g2.fillStyle(0x0a0b08, 0.72).fillRoundedRect(-w / 2, -22, w, 44, 22);
-        g2.lineStyle(1.6, 0xd6a45a, 0.6).strokeRoundedRect(-w / 2, -22, w, 44, 22);
-        c.add(g2); c.add(t);
-        if (glyph) {
-          const gg = this.add.text(w / 2 - 16, 0, glyph, {
-            fontFamily: FONT_UI, fontSize: '18px', color: '#9dffb0'
-          }).setOrigin(0.5);
-          c.add(gg);
-        }
-        return c;
-      };
-      const left = chip(168, GAME_H - 196, 'اسحب هنا تحرّك', '←');
-      const right = chip(GAME_W - 200, GAME_H - 196, 'دوس هنا تولّع', '◎');
-      [left, right].forEach((c, i) => {
-        this.tweens.add({ targets: c, alpha: { from: 0.55, to: 1 }, duration: 700, yoyo: true, repeat: -1, delay: i * 180 });
-      });
-      this.time.delayedCall(5600, () => {
-        this.tweens.add({ targets: [left, right], alpha: 0, duration: 600,
-          onComplete: () => { left.destroy(); right.destroy(); } });
-      });
-    }
-
-    // a small chip in the corner: frames per second and the frame time behind it
-    let perfOn = true;
-    try { perfOn = localStorage.getItem('embaba.perf') !== '0'; } catch (e) {}
-    if (perfOn) {
-      this.perf = this.add.text(10, H - 26, '— fps', {
-        fontFamily: FONT_UI, fontSize: '14px', color: '#8fe08a'
-      }).setOrigin(0, 0.5).setDepth(90).setAlpha(0.72);
-      this.perf.setShadow(0, 1, '#000', 4, false, true);
-      this.perf.setInteractive({ useHandCursor: false });
-      this.perf.on('pointerdown', () => {
-        try { localStorage.setItem('embaba.perf', '0'); } catch (e) {}
-        this.perf.destroy(); this.perf = null;
-      });
-    }
-
     /* ---------------- the plate ---------------- */
     chromeBar(this, W, HUD_H);
     const g = this.add.graphics().setDepth(21);
@@ -140,10 +89,7 @@ class HudScene extends Phaser.Scene {
       fontFamily: 'monospace', fontStyle: 'bold', fontSize: '22px', color: '#5cff77'
     }).setOrigin(0.5).setDepth(23);
     menuT.setShadow(0, 0, '#1f7a34', 10, false, true);
-    // the pill is 32 tall inside a 40 tall bar; the thumb gets 44, centred on the
-    // pill so it grows a little above and below and the art does not move
-    const menuZone = this.add.zone(mp.x + mp.w / 2, mp.y + mp.h / 2,
-      Math.max(mp.w, 96), Math.max(mp.h, 44))
+    const menuZone = this.add.zone(mp.x + mp.w / 2, mp.y + mp.h / 2, mp.w, mp.h)
       .setInteractive({ useHandCursor: true }).setDepth(24);
     menuZone.on('pointerover', () => drawPill(true));
     menuZone.on('pointerout', () => drawPill(false));
@@ -202,9 +148,7 @@ class HudScene extends Phaser.Scene {
       onResume: () => this.g.togglePause(),
       onHome: () => { this.g.scene.stop('Hud'); this.g.scene.start('Title'); },
       musicOn: () => this.g.musicOn(),
-      onMusic: () => { this.g.toggleMusic(); return this.g.musicOn(); },
-      hapticsOn: () => this.g.hapticsOn(),
-      onHaptics: () => this.g.toggleHaptics()
+      onMusic: () => { this.g.toggleMusic(); return this.g.musicOn(); }
     });
     this.pauseBox = this._pauseUI.container;
 
@@ -216,12 +160,6 @@ class HudScene extends Phaser.Scene {
     this._missionUI = SC.missionTracker(this);
 
     /* ---------------- wiring ---------------- */
-    // the Hud scene is rebuilt on every mission and the Game scene keeps its
-    // emitter between runs, so handlers stacked: ten restarts left ten of each.
-    // Nothing else listens on these keys, so clearing them here is safe.
-    ['hud:mission:title', 'hud:mission', 'hud:mission:progress', 'hud:mission:done',
-      'hud:stageclear', 'hud:pause', 'hud:bossbanner', 'hud:pop', 'hud:nukes',
-      'hud:lives', 'hud:wave', 'hud:boss'].forEach((k) => this.g.events.removeAllListeners(k));
     this.g.events.on('hud:mission:title', (d) => SC.missionTitle(this, d));
     this.g.events.on('hud:mission', (d) => { this._missionUI.show(d); });
     this.g.events.on('hud:mission:progress', (p) => this._missionUI.progress(p));
@@ -277,9 +215,7 @@ class HudScene extends Phaser.Scene {
       const hgt = P.profile[i] * (P.base - P.top);
       const x = P.x + i * cw;
       const lit = (i + 0.5) / P.n <= frac;
-      // unlit has to read as empty: at 0x1b5c2c the ridge looked two thirds full
-      // on a street that had just started, which is a lie about progress
-      g.fillStyle(lit ? 0x3ee85f : 0x0d2415, 1);
+      g.fillStyle(lit ? 0x3ee85f : 0x1b5c2c, 1);
       g.fillRect(x, P.base - hgt, cw - 1, hgt);
       if (lit) {
         g.fillStyle(0x9dff9d, 0.45);
@@ -304,12 +240,6 @@ class HudScene extends Phaser.Scene {
     if (!g) return;
     const m = max || 5;
     g.clear();
-    // the pips are armour, and nothing on the bar said so: a small shield to
-    // their right, in the same colour, answers it without a word of text
-    const sx = 936 + m * 28 - 12, sy = 19;
-    g.fillStyle(0x000000, 0.45).fillTriangle(sx + 2, sy + 20, sx - 6, sy + 2, sx + 10, sy + 2);
-    g.fillStyle(0x4dff6a, 0.85).fillTriangle(sx, sy + 17, sx - 7, sy + 1, sx + 7, sy + 1);
-    g.fillStyle(0x102518, 1).fillTriangle(sx, sy + 12, sx - 3, sy + 4, sx + 3, sy + 4);
     for (let i = 0; i < m; i++) {
       const x = 936 + i * 28, y = 19;
       const on = i < n;
@@ -351,19 +281,6 @@ class HudScene extends Phaser.Scene {
   update() {
     const g = this.g;
     if (!g || !g.scene.isActive()) return;
-
-    // the frame readout: the one number he can screenshot from his own phone
-    // when he says the game feels heavy. Tap it to hide it; the choice is kept.
-    if (this.perf) {
-      this.perfT = (this.perfT || 0) + 1;
-      if (this.perfT % 20 === 0) {
-        const loop = g.game && g.game.loop;
-        const fps = loop ? Math.round(loop.actualFps) : 0;
-        const ms = loop ? (loop.delta || 0) : 0;
-        this.perf.setText(fps + ' fps  ' + ms.toFixed(1) + ' ms');
-        this.perf.setColor(fps >= 50 ? '#8fe08a' : (fps >= 35 ? '#ffd34a' : '#ff7a5c'));
-      }
-    }
 
     if (this.last.score !== g.score) {
       this.last.score = g.score;

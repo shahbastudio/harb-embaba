@@ -86,17 +86,6 @@ function queueGameAssets(scene, opts) {
       if (!scene.textures.exists(L.key)) scene.load.image(L.key, L.path);
     });
   }
-  // the street's near plane and its moving cloth, then the tank skins: all of it
-  // loads while the menu is already usable, and every reader guards for it
-  if (!scene.textures.exists('depth_overhead')) scene.load.image('depth_overhead', 'assets/scenery/depth/overhead.webp');
-  if (!scene.textures.exists('depth_flag')) scene.load.spritesheet('depth_flag', 'assets/scenery/depth/flag.webp', { frameWidth: 104, frameHeight: 66 });
-  if (!scene.textures.exists('depth_laundry')) scene.load.spritesheet('depth_laundry', 'assets/scenery/depth/laundry.webp', { frameWidth: 210, frameHeight: 92 });
-  (window.SKIN_SET || []).forEach(k => {
-    if (!scene.textures.exists('skin_' + k)) scene.load.image('skin_' + k, 'assets/skins/' + k + '.webp');
-    if (!scene.textures.exists('skin_' + k + '_turret')) scene.load.image('skin_' + k + '_turret', 'assets/skins/' + k + '_turret.webp');
-  });
-  const MA = (scene.cache.json.get('manifest') || {}).audio || { music: [] };
-  (MA.music || []).forEach(k => { if (!scene.cache.audio.exists('mus_' + k)) scene.load.audio('mus_' + k, 'assets/audio/music/' + k + '.ogg'); });
   if (opts.audio !== false) {
     // only the effects the game actually asks for: the folder carries 69 clips
     // from the original archive, 47 of which nothing ever plays
@@ -111,12 +100,6 @@ class PreloadScene extends Phaser.Scene {
   constructor() { super('Preload'); }
 
   preload() {
-    // the loader plate is laid out in the 1280x720 design space, so the camera has
-    // to be zoomed by the render scale before it is built: without this a phone at
-    // 0.72 was drawing the progress bar and the megabyte counter past the bottom
-    // edge of a 518px canvas, and the one honest number on the screen was the one
-    // nobody could see.
-    applyRS(this);
     const m = this.cache.json.get('manifest');
     const B = m.backgrounds, A = m.audio, U = m.ui;
     // the title needs almost nothing: its own backdrop, the small backgrounds
@@ -124,21 +107,29 @@ class PreloadScene extends Phaser.Scene {
     // screen in a couple of seconds. Everything else loads behind the menu.
     Object.keys(B).forEach(k => this.load.image('bg_' + k, 'assets/' + B[k].file));
     this.load.image('title_pan', 'assets/scenery/title/pan.webp');
-    // the street's depth layers and the tank skins are not the menu's business:
-    // they load behind it (queueGameAssets), and the street guards for them
-    // anyway. 527KB off the first paint for nothing the menu draws.
+    // the near plane for the city streets: the authored overhead layer, cropped
+    // to its wires and bunting and mirrored so the repeat is 2560 px wide
+    this.load.image('depth_overhead', 'assets/scenery/depth/overhead.webp');
     // the poster is cut from ui_title during create(), so the ui set comes too
     Object.keys(U).forEach(k => this.load.image('ui_' + k, 'assets/' + U[k].file));
-    // the bed is 94KB and the menu is usable without it for a moment: it is
-    // queued behind the menu with the rest of the street and fades in when it
-    // arrives, which the title's music() already waits for
+    A.music.forEach(k => this.load.audio('mus_' + k, 'assets/audio/music/' + k + '.ogg'));
+    // the tank skins: same hull, recoloured, so the picker can show them
+    // tank skins stay unloaded until he approves a set; nothing ships on spec
+    (window.SKIN_SET || []).forEach(k => {
+      this.load.image('skin_' + k, 'assets/skins/' + k + '.webp');
+      this.load.image('skin_' + k + '_turret', 'assets/skins/' + k + '_turret.webp');
+    });
 
     this.buildLoaderUI();
-    // No deadline. A timer that opens the menu on whatever happened to arrive
-    // gave a fast line a black backdrop, a missing poster and half a button
-    // panel, and gave a slow line the same holes twelve seconds later. The menu
-    // opens when the menu's own files are in, and the bar below counts real
-    // bytes, so the wait is honest instead of truncated.
+
+    // hard deadline: if the loader is still waiting after nine seconds, the
+    // menu opens on what is already here instead of holding the player
+    this.time.delayedCall(9000, () => {
+      if (this.load && this.load.isLoading && this.load.isLoading()) {
+        try { this.load.stop(); } catch (e) {}
+        this.scene.start('Title');
+      }
+    });
   }
 
   buildLoaderUI() {
@@ -222,12 +213,12 @@ class PreloadScene extends Phaser.Scene {
 
     const startMusic = () => {
       if (this.game.registry.get('music')) return;
-      if (!this.cache.audio.exists('mus_street-loop')) return;
+      if (!this.cache.audio.exists('mus_love-theme')) return;
       try { if (this.sound.context && this.sound.context.state === 'suspended') this.sound.context.resume(); } catch (e) {}
-      const mm = this.sound.add('mus_street-loop', { loop: true, volume: 0 });
+      const mm = this.sound.add('mus_love-theme', { loop: true, volume: 0 });
       mm.play();
       if (localStorage.getItem('embaba.music') !== '0')
-        this.tweens.add({ targets: mm, volume: 0.18, duration: 1600 });
+        this.tweens.add({ targets: mm, volume: 0.26, duration: 1600 });
       this.game.registry.set('music', mm);
       if (this.game.registry.get('muted')) mm.setVolume(0);
     };
@@ -235,7 +226,7 @@ class PreloadScene extends Phaser.Scene {
     const unlock = () => {
       document.removeEventListener('pointerdown', unlock);
       document.removeEventListener('keydown', unlock);
-      if (this.cache.audio.exists('mus_street-loop')) startMusic();
+      if (this.cache.audio.exists('mus_love-theme')) startMusic();
       else this.load.once('complete', startMusic);
       if (hint.active) hint.destroy();
     };
@@ -259,7 +250,7 @@ class PreloadScene extends Phaser.Scene {
     const applyMusic = (on) => {
       localStorage.setItem('embaba.music', on ? '1' : '0');
       if (on) {
-        if (this.cache.audio.exists('mus_street-loop')) startMusic();
+        if (this.cache.audio.exists('mus_love-theme')) startMusic();
         else this.load.once('complete', startMusic);
       }
       const m = this.game.registry.get('music');
@@ -271,50 +262,13 @@ class PreloadScene extends Phaser.Scene {
     icoZ.on('pointerup', () => applyMusic(localStorage.getItem('embaba.music') === '0'));
     this._applyMusic = applyMusic;
 
-    // what the bar is allowed to mean: bytes on the wire, not a file count and
-    // not a timer. Phaser reports bytesLoaded/bytesTotal per file once the
-    // response headers are in, so this is the real figure for anything fetched
-    // over XHR; the file-count fraction is only the fallback for image-tag loads
-    // Phaser keeps finished files out of the queue and moving ones in `inflight`,
-    // so a counter that read only `list` summed nothing and fell back to a
-    // percentage on every real load: the megabyte figure never once reached the
-    // screen. Bytes of finished files are banked here, and the moving ones are
-    // added on top, so the number only ever climbs.
-    this._doneBytes = 0;
-    this.load.on('filecomplete', (key, type, data, file) => {
-      if (file && file.bytesTotal > 0) this._doneBytes += file.bytesTotal;
-    });
-    const grab = (set) => {
-      try {
-        if (!set) return [];
-        if (typeof set.getArray === 'function') return set.getArray();
-        return Array.isArray(set) ? set : [];
-      } catch (e) { return []; }
-    };
-    const bytesDone = () => {
-      let l = this._doneBytes || 0, t = this._doneBytes || 0;
-      try {
-        const arr = grab(this.load.list).concat(grab(this.load.inflight));
-        for (let i = 0; i < arr.length; i++) {
-          const f = arr[i];
-          if (f && f.bytesTotal > 0) { t += f.bytesTotal; l += Math.min(f.bytesLoaded || 0, f.bytesTotal); }
-        }
-      } catch (e) {}
-      return t > 0 ? { l, t, frac: Math.min(1, l / t) } : null;
-    };
     this.load.on('progress', p => {
-      const b = bytesDone();
-      if (b) p = b.frac;
       this.bar.clear();
       const fw = Math.max(this.barH, this.barW * p);
       this.bar.fillStyle(T.accent, 1).fillRoundedRect(cx - this.barW / 2, this.barY, fw, this.barH, this.barH / 2);
       this.bar.fillStyle(0xfff0cf, 0.85).fillRoundedRect(cx - this.barW / 2 + 3, this.barY + 3, Math.max(4, fw - 6), 4, 2);
       const pc = Math.round(p * 100);
-      const mb = (n) => (n / 1048576).toFixed(1);
-      // 0.0 / 0.0 for the first half second reads as a broken counter: until a
-      // real byte total is known the percentage carries the line, then the
-      // megabyte figure takes over and stays.
-      this.pct.setText((b && b.t >= 100000) ? mb(b.l) + ' / ' + mb(b.t) + ' م.ب' : pc + '٪');
+      this.pct.setText(pc + '٪');
       this.stage.setText(p >= 1 ? 'جاهز — استنى لحظة'
         : pc < 25 ? 'بحمّل الشارع'
         : pc < 60 ? 'بحمّل العربيات والصور'

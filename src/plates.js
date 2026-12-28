@@ -7,7 +7,6 @@ window.PLATES = {
  "stages": {
   "alex": {
    "skyColor": "#2a9df4",
-   "light": "dusk",
    "scale": 1,
    "plates": [
     "pl_alex"
@@ -103,7 +102,6 @@ window.PLATES = {
   },
   "aswan": {
    "skyColor": "#38a2f6",
-   "light": "night",
    "scale": 1,
    "plates": [
     "pl_aswan"

@@ -62,10 +62,8 @@ class TitleScene extends Phaser.Scene {
        the room is the teal tag beside it, and the four utility entries sit under
        them in the same shape at a quieter size, each with its own colour. */
     const colW = 348, cx = rx - colW / 2;
-    // "Enter" under الحرب is a keyboard promise: a phone gets the tag without it
-    const kbOnly = !(typeof isPhoneLike === 'function' && isPhoneLike());
     const lead = SC.plateBtn(this, {
-      x: cx, y: 300, w: colW, h: 92, label: 'الحرب', sub: kbOnly ? 'Enter' : '',
+      x: cx, y: 300, w: colW, h: 92, label: 'الحرب', sub: 'Enter',
       fill: 0xc9a86a, fillHot: 0xdcbb7c, accent: 0x6b4a16, hazard: true, rivets: true,
       textColor: '#1e1708', subColor: '#5a4520', size: 42, subSize: 14,
       onClick: () => this.startGame()
@@ -120,14 +118,10 @@ class TitleScene extends Phaser.Scene {
     // on a phone the fixed DOM control is the fullscreen button; drawing a second
     // one in the canvas put it under the browser chrome
     if (!(typeof isPhoneLike === 'function' && isPhoneLike())) SC.fullscreenBtn(this, 1222, 640);
-    // a touch device has no Enter, M or P: printing them tells a phone this was
-    // built for a laptop
-    if (!(typeof isPhoneLike === 'function' && isPhoneLike())) {
-      UI.text(this, 1246, 686, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف',
-        { size: 15, color: '#ecdfc4', originX: 1 }).setDepth(9)
-        .setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true)
-        .setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
-    }
+    UI.text(this, 1246, 686, 'Enter للبدء  ·  M للصوت  ·  P للإيقاف',
+      { size: 15, color: '#ecdfc4', originX: 1 }).setDepth(9)
+      .setShadow(0, 2, 'rgba(0,0,0,.95)', 6, false, true)
+      .setShadow(0, 2, 'rgba(0,0,0,.9)', 5, false, true);
 
     // ---- credits -------------------------------------------------------
     // inspired-by line, the maker's name as a real link, and one honest line
@@ -137,8 +131,8 @@ class TitleScene extends Phaser.Scene {
     const creditX = 34, creditY = 570;
     // a thin bed under the credit block so it reads on the asphalt
     const bed = this.add.graphics().setDepth(5);
-    bed.fillStyle(0x0a0806, 0.20).fillRect(creditX - 12, creditY - 14, 380, 100);
-    bed.lineStyle(1, 0xd6a45a, 0.18).strokeRect(creditX - 12, creditY - 14, 380, 100);
+    bed.fillStyle(0x0a0806, 0.20).fillRect(creditX - 12, creditY - 14, 380, 76);
+    bed.lineStyle(1, 0xd6a45a, 0.18).strokeRect(creditX - 12, creditY - 14, 380, 76);
     txt(this, creditX, creditY, 'مستوحاة من لعبة حرب امبابة الأصلية',
       14, '#b3a795', { originX: 0 }).setDepth(6);
     const madeBy = txt(this, creditX, creditY + 24, 'أعاد بناءها',
@@ -154,9 +148,6 @@ class TitleScene extends Phaser.Scene {
     ig.on('pointerup', () => window.open('https://www.instagram.com/abdelrhman_ali_official/', '_blank', 'noopener'));
     txt(this, creditX, creditY + 50, 'الأصوات والموسيقى: أحمد علي — حرب امبابة ٢٠٠٥',
       13, '#a2968a', { originX: 0 }).setDepth(6);
-    // the run's own bed is somebody's recording, credited where it is heard
-    txt(this, creditX, creditY + 72, 'موسيقى الشارع: Arab Instruments · CC BY 3.0',
-      13, '#d9c49a', { originX: 0 }).setDepth(6);
 
     this.khaya(0, GAME_H - 26, GAME_W, 26);
     this.khaya(0, 0, GAME_W, 26);
@@ -177,49 +168,6 @@ class TitleScene extends Phaser.Scene {
     this.input.once('pointerdown', () => this.music());
     this.music();
     this.loadGameAssets();
-    // a capture-only way in: ?m=alex:3 drops straight into that mission once the
-    // street is loaded. Without the parameter nothing here runs, a bad value is
-    // ignored, and a normal player never sees a difference.
-    const cap = (() => {
-      try {
-        const qs = new URLSearchParams(window.location.search);
-        // a room link wins: a co-op invite must never be hijacked by a capture link
-        if (qs.get('room')) return null;
-        const v = qs.get('m');
-        if (!v) return null;
-        const parts = v.split(':');
-        const list = (typeof MISSION_CITIES !== 'undefined' && MISSION_CITIES) || [];
-        const c = list.find((x) => x.id === parts[0]);
-        const i = parseInt(parts[1], 10);
-        if (!c || !c.missions || !c.missions[i]) return null;
-        // &bosshp=N drops the boss's health for that fight and nothing else: a
-        // recorder's session dies after two minutes and a 45 hit boss cannot be
-        // killed in one take on a box running four frames a second. A bad value
-        // is ignored, and without the parameter the fight is exactly as shipped.
-        const bh = parseInt(qs.get('bosshp'), 10);
-        return { city: c, def: c.missions[i], index: i, flat: list.indexOf(c) * 4 + i,
-          skipToBoss: qs.get('boss') === '1',
-          bossHp: (bh > 0 && bh <= 999) ? bh : 0 };
-      } catch (e) { return null; }
-    })();
-    if (cap) {
-      const go = () => {
-        if (!this.ready) { this.time.delayedCall(150, go); return; }
-        veilOut(this, 160);
-        this.time.delayedCall(200, () => this.scene.start('Game', { mission: cap }));
-      };
-      this.time.delayedCall(300, go);
-    }
-
-    // A shared link is a seat, not a homepage: the friend who taps it should land
-    // in the room already trying to connect, instead of on a menu he has to read
-    // and a button he has to find. The room reads the code back off the URL.
-    // a shared link is a seat: land the friend in the room, connecting, not on a menu
-    const invite = (typeof coopRoomFromUrl === 'function') ? coopRoomFromUrl() : '';
-    if (invite) {
-      veilOut(this, 240);
-      this.time.delayedCall(300, () => this.scene.start('Lobby', { code: invite, host: false }));
-    }
   }
 
   /* ---- where the run starts: every street reached stays open ---- */
@@ -269,9 +217,7 @@ class TitleScene extends Phaser.Scene {
         t.setColor(open ? (sel ? '#fff3d6' : '#e6d3b3') : '#7d7468');
       };
       if (open) {
-        // the art stays 40 tall; the thumb gets 52. A 22px-tall label on a phone
-        // is hittable but not comfortable, and these are the chips he presses
-        c.setInteractive(new Phaser.Geom.Rectangle(-w / 2, -(h + 12) / 2, w, h + 12),
+        c.setInteractive(new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h),
           Phaser.Geom.Rectangle.Contains);
         c.on('pointerup', () => {
           this.startStage = i;
@@ -326,16 +272,16 @@ class TitleScene extends Phaser.Scene {
     if (this._mus) return;
     // the loader may already have started the loop on its tap; never double it
     const live = this.game.registry.get('music');
-    if (live) { this.tweens.add({ targets: live, volume: 0.16, duration: 900 }); return; }
+    if (live) { this.tweens.add({ targets: live, volume: 0.24, duration: 900 }); return; }
     // on a slow line the theme can still be on the wire when the menu appears.
     // Asking for a sound that is not decoded yet throws, and an exception thrown
     // from scene create takes the whole render loop down with it, so wait for it.
-    if (!this.cache.audio.exists('mus_street-loop')) {
+    if (!this.cache.audio.exists('mus_love-theme')) {
       if (this._musWait) return;
       this._musWait = true;
       let tries = 0;
       const t = this.time.addEvent(500, () => {
-        if (this.cache.audio.exists('mus_street-loop')) { t.remove(false); this._musWait = false; this.music(); }
+        if (this.cache.audio.exists('mus_love-theme')) { t.remove(false); this._musWait = false; this.music(); }
         else if (++tries > 40) { t.remove(false); this._musWait = false; }
       }, null, -1);
       return;
@@ -343,11 +289,11 @@ class TitleScene extends Phaser.Scene {
     this._mus = true;
     try {
       if (this.sound.context && this.sound.context.state === 'suspended') this.sound.context.resume();
-      const snd = this.sound.add('mus_street-loop', { loop: true, volume: 0 });
+      const snd = this.sound.add('mus_love-theme', { loop: true, volume: 0 });
       if (!snd || !snd.play) return;
       snd.play();
       if (localStorage.getItem('embaba.music') !== '0')
-        this.tweens.add({ targets: snd, volume: 0.16, duration: 2200 });
+        this.tweens.add({ targets: snd, volume: 0.24, duration: 2200 });
       this.game.registry.set('music', snd);
       if (this.game.registry.get('muted')) snd.setVolume(0);
     } catch (e) { this._mus = false; }
@@ -500,7 +446,6 @@ class TitleScene extends Phaser.Scene {
     this.time.delayedCall(280, () => this.scene.start('Lobby', { host: true }));
   }
 
-
   openTank() {
     this.sound.play('sfx_buttondown');
     veilOut(this, 260);
@@ -521,17 +466,6 @@ class TitleScene extends Phaser.Scene {
     const mus = this.game.registry.get('music');
     if (mus) this.tweens.add({ targets: mus, volume: 0.07, duration: 700 });
     veilOut(this, 300);
-    // a player who has already picked a tank goes straight to the street: the
-    // picker is his screen and it stays, but it is not a gate. A first-timer
-    // still meets it once, and can change the tank from الدبابة afterwards.
-    let picked = null;
-    try { picked = localStorage.getItem('embaba.skin'); } catch (e) {}
-    const level = this.startStage || 0;
-    if (picked) {
-      this.registry.set('skin', picked);
-      this.time.delayedCall(340, () => this.scene.start('Game', { level }));
-    } else {
-      this.time.delayedCall(340, () => this.scene.start('Select', { level }));
-    }
+    this.time.delayedCall(340, () => this.scene.start('Select', { level: this.startStage || 0 }));
   }
 }

@@ -366,33 +366,21 @@ SC.pause = function (scene, opts) {
   }).setOrigin(0.5));
   slip.add(stamp);
 
-  const resume = SC.btn(scene, { x: cw / 2 - 34 - 130, y: ch / 2 - 70, w: 250, h: 60,
+  const resume = SC.btn(scene, { x: cw / 2 - 34 - 130, y: ch / 2 - 92, w: 250, h: 62,
     label: 'كمّل اللعب', primary: true, onClick: () => opts.onResume() });
-  const home = SC.btn(scene, { x: -cw / 2 + 34 + 105, y: ch / 2 - 70, w: 200, h: 54,
+  const home = SC.btn(scene, { x: -cw / 2 + 34 + 105, y: ch / 2 - 92, w: 200, h: 56,
     label: 'الرئيسية', fill: 0x39442a, line: 0xd9bb85, onClick: () => opts.onHome() });
   // music has its own switch, right here too, and it remembers the answer
   const musBtn = SC.btn(scene, {
-    x: cw / 2 - 34 - 100, y: ch / 2 - 172, w: 200, h: 42,
-    label: (opts.musicOn && opts.musicOn()) ? 'الموسيقى: شغالة ♫' : 'الموسيقى: مقفولة',
+    x: cw / 2 - 34 - 100, y: ch / 2 - 158, w: 200, h: 44,
+    label: (opts.musicOn && opts.musicOn()) ? 'الموسيقى: شغالة ♪' : 'الموسيقى: مقفولة',
     fill: 0x36402a, line: 0xc9a86a,
     onClick: () => {
       const on = opts.onMusic ? opts.onMusic() : false;
       musBtn.label.setText(on ? 'الموسيقى: شغالة ♪' : 'الموسيقى: مقفولة');
     }
   });
-  // the buzz switch, under الرئيسية where the slip had room: the same shape as
-  // the music switch, and it remembers the answer too
-  const hapBtn = SC.btn(scene, {
-    x: cw / 2 - 34 - 100, y: ch / 2 - 126, w: 200, h: 42,
-    label: (opts.hapticsOn && opts.hapticsOn()) ? 'الاهتزاز: شغال' : 'الاهتزاز: مقفول',
-    fill: 0x36402a, line: 0xc9a86a,
-    onClick: () => {
-      const on = opts.onHaptics ? opts.onHaptics() : false;
-      hapBtn.label.setText(on ? 'الاهتزاز: شغال' : 'الاهتزاز: مقفول');
-      hapBtn.setAlpha(on ? 1 : 0.72);
-    }
-  });
-  slip.add([resume, home, musBtn, hapBtn]);
+  slip.add([resume, home, musBtn]);
   box.add(slip);
 
   scene.tweens.add({ targets: stamp, scale: { from: 1.7, to: 1 }, alpha: { from: 0, to: 1 },
@@ -403,9 +391,6 @@ SC.pause = function (scene, opts) {
     const on = opts.musicOn ? opts.musicOn() : true;
     musBtn.label.setText(on ? 'الموسيقى: شغالة ♫' : 'الموسيقى: مقفولة');
     musBtn.setAlpha(on ? 1 : 0.72);
-    const hp = opts.hapticsOn ? opts.hapticsOn() : true;
-    hapBtn.label.setText(hp ? 'الاهتزاز: شغال' : 'الاهتزاز: مقفول');
-    hapBtn.setAlpha(hp ? 1 : 0.72);
   };
 
   return {
@@ -563,10 +548,7 @@ SC.win = function (scene, d) {
   }).setOrigin(0.5));
 
   // three stamped blocks, sat left of centre so the record stamp has its corner
-  // a single Arabic zero renders as a dot, which reads as an empty box: a dash
-  // says "nothing yet" on purpose
-  const nz = (v) => (v === '٠' || v === '0' || v === '' || v === null || v === undefined) ? '—' : v;
-  const stats = [['النقاط', nz(fmtScore(d.score || 0))], ['القتلات', nz(arNum(String(d.kills || 0)))], ['أعلى نتيجة', nz(fmtScore(d.best || 0))]];
+  const stats = [['النقاط', fmtScore(d.score || 0)], ['القتلات', arNum(String(d.kills || 0))], ['أعلى نتيجة', fmtScore(d.best || 0)]];
   const bw = 210, gap = 16;
   stats.forEach((s, i) => {
     const bx = -46 + (i - 1) * (bw + gap);
@@ -701,8 +683,7 @@ SC.lose = function (scene, d) {
   }).setOrigin(0.5));
 
   // stats on soot-black tiles with a red hairline, not on nothing
-  const nz2 = (v) => (v === '٠' || v === '0' || v === '' || v === null || v === undefined) ? '—' : v;
-  const stats = [['النقاط', nz2(fmtScore(d.score || 0))], ['القتلات', nz2(arNum(String(d.kills || 0)))], ['أعلى نتيجة', nz2(fmtScore(d.best || 0))]];
+  const stats = [['النقاط', fmtScore(d.score || 0)], ['القتلات', arNum(String(d.kills || 0))], ['أعلى نتيجة', fmtScore(d.best || 0)]];
   const bw = 176, gap = 14;
   stats.forEach((st, i) => {
     const bx = 96 + (i - 1) * (bw + gap);
@@ -795,7 +776,7 @@ SC.missionCard = function (scene, d) {
 
   const r = d.reward || {};
   const rl = r.kind === 'weapon'
-    ? 'المكافأة: سلاح ' + (r.tier === 2 ? 'ليزر' : 'سريع') + ' ' + arNum(String(Math.round((r.ms || 0) / 1000))) + ' ثانية'
+    ? 'المكافأة: سلاح ' + (r.tier === 2 ? 'ليزر' : 'سريع') + ' ' + Math.round((r.ms || 0) / 1000) + ' ثانية'
     : 'المكافأة: +' + fmtScore(r.amount || 0) + ' نقطة';
   box.add(scene.add.text(w / 2 - 56, -h / 2 + 31, rl, {
     fontFamily: FONT_UI, fontSize: '15px', color: '#e8c98a', rtl: true
@@ -892,7 +873,7 @@ SC.missionResult = function (scene, d) {
   const box = scene.add.container(0, 0).setDepth(42);
   box.add(scene.add.rectangle(0, 0, W, H, 0x0a0b08, 0.72).setOrigin(0));
 
-  const cw = 700, ch = 432, cx = W / 2, cy = H / 2 - 10;
+  const cw = 700, ch = 380, cx = W / 2, cy = H / 2 - 10;
   const card = scene.add.container(cx, cy);
   const g = scene.add.graphics();
   g.fillStyle(0x000000, 0.5).fillRect(-cw / 2 + 9, -ch / 2 + 11, cw, ch);
@@ -901,10 +882,10 @@ SC.missionResult = function (scene, d) {
   g.fillStyle(closed ? 0xd6a45a : (ok ? 0x8fe08a : 0xe8624a), 1).fillRect(-cw / 2, -ch / 2, cw, 5);
   card.add(g);
 
-  card.add(scene.add.text(0, -ch / 2 + 46, closed ? 'الغرفة اتقفلت' : (ok ? 'المهمة تمّت' : 'المهمة فشلت'), {
+  card.add(scene.add.text(0, -ch / 2 + 52, closed ? 'الغرفة اتقفلت' : (ok ? 'المهمة تمّت' : 'المهمة فشلت'), {
     fontFamily: FONT_DISP, fontSize: '54px', color: closed ? '#f0d79a' : (ok ? '#bff0b4' : '#ff9a80'), rtl: true
   }).setOrigin(0.5));
-  card.add(scene.add.text(0, -ch / 2 + 96, d.def ? d.def.title : '', {
+  card.add(scene.add.text(0, -ch / 2 + 110, d.def ? d.def.title : '', {
     fontFamily: FONT_UI, fontSize: '22px', color: '#f2e2bd', rtl: true
   }).setOrigin(0.5));
 
@@ -912,49 +893,11 @@ SC.missionResult = function (scene, d) {
   const rl = closed ? 'المهمة اتوقفت هنا، مش خسرتها'
     : !ok ? 'المكافأة راحت مع المهمة'
     : r.kind === 'weapon'
-      ? 'المكافأة: سلاح ' + (r.tier === 2 ? 'ليزر' : 'سريع') + ' ' + arNum(String(Math.round((r.ms || 0) / 1000))) + ' ثانية'
+      ? 'المكافأة: سلاح ' + (r.tier === 2 ? 'ليزر' : 'سريع') + ' ' + Math.round((r.ms || 0) / 1000) + ' ثانية'
       : 'المكافأة: ' + fmtScore(r.amount || 0) + ' نقطة';
-  card.add(scene.add.text(0, -ch / 2 + 140, rl, {
+  card.add(scene.add.text(0, -ch / 2 + 160, rl, {
     fontFamily: FONT_UI, fontSize: '19px', color: ok ? '#e8c98a' : '#b8a888', rtl: true
   }).setOrigin(0.5));
-
-  // three stars, and each one has to be earned: finish it, keep most of the hull,
-  // and clear the street rather than scrape through
-  const stars = !ok ? 0 : 1 + ((d.armor === undefined || d.armor >= 2) ? 1 : 0) + ((d.kills || 0) >= 12 ? 1 : 0);
-  // the map shows what was earned here, and only ever the best run
-  if (ok && typeof saveMissionStars === 'function' && d.flat !== undefined && d.flat !== null) saveMissionStars(d.flat, stars);
-  // the fourth mission of a city is the moment the street is finished, and until
-  // now the card looked exactly like the third: one gold line in the corner, no
-  // new layout, so the numbers and the buttons stay where the player last saw them
-  if (ok && !closed) {
-    const lm = window.__lastMission;
-    const c0 = lm && lm.city;
-    if (c0 && c0.missions && c0.missions.length && typeof missionCleared === 'function') {
-      let all = true;
-      for (let i = 0; i < c0.missions.length; i++) if (!missionCleared(c0.id, i)) { all = false; break; }
-      if (all) {
-        // the last station's last mission finishes the whole campaign, and that is
-        // a bigger thing than a city: the corner says so instead
-        const whole = (typeof missionProgress === 'function' && typeof missionChain === 'function')
-          && missionProgress() >= missionChain().length;
-        const mark = whole
-          ? 'خلصت الحملة كلها — ' + (typeof starsTotal === 'function' ? arNum(starsTotal()) : '') + ' ★'
-          : 'خلّصت ' + c0.name + ' كلها';
-        card.add(scene.add.text(cw / 2 - 18, -ch / 2 + 16, mark, {
-          fontFamily: FONT_DISP, fontSize: '21px', color: '#ffd97a', rtl: true
-        }).setOrigin(1, 0));
-      }
-    }
-  }
-  if (!closed) {
-    const starY = -ch / 2 + 186;
-    for (let i = 0; i < 3; i++) {
-      const on = i < stars;
-      card.add(scene.add.text((i - 1) * 46, starY, on ? '★' : '☆', {
-        fontFamily: FONT_DISP, fontSize: '38px', color: on ? '#ffd97a' : '#6b6154', rtl: false
-      }).setOrigin(0.5));
-    }
-  }
 
   // primary on the right, like the pause card and the tank picker: in RTL the
   // right-hand button is the one you read first, so the retry must not sit there
@@ -964,69 +907,22 @@ SC.missionResult = function (scene, d) {
     }).setOrigin(0.5));
     // the run is over, but nobody is pushed out of the game: the same street is
     // one tap away, solo
-    card.add(SC.btn(scene, { x: 214, y: ch / 2 - 104, w: 232, h: 58, label: 'كمّل لوحدك',
+    card.add(SC.btn(scene, { x: 214, y: ch / 2 - 54, w: 232, h: 58, label: 'كمّل لوحدك',
       primary: true, onClick: () => scene.scene.start('Game', { mission: d.retry }) }));
-    card.add(SC.btn(scene, { x: -6, y: ch / 2 - 104, w: 170, h: 54, label: 'تاني',
+    card.add(SC.btn(scene, { x: -6, y: ch / 2 - 54, w: 170, h: 54, label: 'تاني',
       onClick: () => scene.scene.start('Game', { mission: d.retry }) }));
-    card.add(SC.btn(scene, { x: -206, y: ch / 2 - 104, w: 190, h: 54, label: 'الخريطة',
+    card.add(SC.btn(scene, { x: -206, y: ch / 2 - 54, w: 190, h: 54, label: 'الخريطة',
       onClick: () => scene.scene.start('Map') }));
-    card.add(SC.btn(scene, { x: 0, y: ch / 2 - 44, w: 220, h: 46, label: 'الرئيسية',
+    card.add(SC.btn(scene, { x: 0, y: ch / 2 + 18, w: 220, h: 46, label: 'الرئيسية',
       onClick: () => scene.scene.start('Title') }));
   } else {
-    // what the run actually did, in the space the stars used to leave empty:
-  // three numbers, right-aligned labels under them, read before the buttons
-  // a hairline ties the star band to the numbers so the card reads as one block
-  const rule = scene.add.graphics();
-  rule.lineStyle(1, 0xc8a86a, 0.20).lineBetween(-215, -2, 215, -2);
-  card.add(rule);
-  const st = [
-    // a lone Arabic zero draws as a speck, which reads as a stray mark rather
-    // than a count: the same dash the other end card uses says "none" on purpose
-    { k: 'قتلات', v: (d.kills === undefined || d.kills === null) ? null : (d.kills ? (typeof arNum === 'function' ? arNum(d.kills) : String(d.kills)) : '—') },
-    { k: 'وقت', v: (d.time === undefined || d.time === null) ? null : (typeof arNum === 'function' ? arNum(Math.round(d.time > 1000 ? d.time / 1000 : d.time)) : String(Math.round(d.time > 1000 ? d.time / 1000 : d.time))) + ' ث' },
-    { k: 'درع', v: (d.armor === undefined || d.armor === null) ? null : (typeof arNum === 'function' ? arNum(d.armor) : String(d.armor)) }
-  ].filter(x => x.v !== null);
-  if (st.length) {
-    const step = 190, x0 = ((st.length - 1) * step) / 2;
-    st.forEach((x, i2) => {
-      const px = x0 - i2 * step;
-      const v = scene.add.text(px, ch / 2 - 202, x.v, {
-        fontFamily: FONT_DISP, fontStyle: 'bold', fontSize: '30px', color: '#ffe6a8', rtl: true
-      }).setOrigin(0.5, 0).setDepth(3);
-      v.setShadow(0, 3, '#000', 8, true, true);
-      const lb = scene.add.text(px, ch / 2 - 168, x.k, {
-        fontFamily: FONT_UI, fontSize: '15px', color: '#9dbb86', rtl: true
-      }).setOrigin(0.5, 0).setDepth(3).setAlpha(0.9);
-      card.add(v); card.add(lb);
-    });
-  }
-
-  const again = SC.btn(scene, { x: -130, y: ch / 2 - 104, w: 210, h: 58, label: 'تاني',
+    const again = SC.btn(scene, { x: -130, y: ch / 2 - 54, w: 210, h: 58, label: 'تاني',
       onClick: () => scene.scene.start('Game', { mission: d.retry }) });
-    const back = SC.btn(scene, { x: 130, y: ch / 2 - 104, w: 230, h: 58,
+    const back = SC.btn(scene, { x: 130, y: ch / 2 - 54, w: 230, h: 58,
       label: ok ? 'كمّل' : 'الخريطة', primary: true,
       onClick: () => scene.scene.start('Map') });
     card.add([again, back]);
-    // his people are on WhatsApp, so the result goes there in one tap
-    // the city was missing from the line the game built: it only ever had the
-    // mission title, so the share read as if every run happened in one place
-    const lmC = window.__lastMission && window.__lastMission.city;
-    const cityName = d.city || (lmC && lmC.name) || '';
-    const line = 'خلصت ' + ((d.def && d.def.title) || 'مهمة') + (cityName ? ' في ' + cityName : '')
-      + ' — ' + fmtScore(d.score || 0) + ' نقطة ' + ('★'.repeat(stars) || '')
-      + '\nحرب إمبابة: https://harb-embaba.pages.dev/';
-    card.add(SC.btn(scene, { x: -160, y: ch / 2 - 44, w: 220, h: 46, label: 'شارك النتيجة',
-      onClick: () => {
-        // a phone's own sheet first: he picks WhatsApp, Telegram or anything else,
-        // and the wa.me tab is only the desktop fallback
-        if (navigator.share) {
-          navigator.share({ text: line }).catch(() => {});
-          return;
-        }
-        const url = 'https://wa.me/?text=' + encodeURIComponent(line);
-        try { window.open(url, '_blank'); } catch (e) { location.href = url; }
-      } }));
-    card.add(SC.btn(scene, { x: 90, y: ch / 2 - 44, w: 190, h: 46, label: 'الرئيسية',
+    card.add(SC.btn(scene, { x: 0, y: ch / 2 + 18, w: 220, h: 46, label: 'الرئيسية',
       onClick: () => scene.scene.start('Title') }));
   }
   box.add(card);

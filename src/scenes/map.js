@@ -195,13 +195,8 @@ class MapScene extends Phaser.Scene {
     }).setOrigin(0, 0).setDepth(3).setInteractive({ useHandCursor: true })
       .on('pointerup', () => this.scene.start('Title'));
     const d = this.d;
-    const starSum = (typeof starsTotal === 'function') ? starsTotal() : 0;
-    const allDone = d.chain.length > 0 && d.prog >= d.chain.length;
-    this.add.text(W / 2, 27, (allDone
-      ? 'خلصت الحملة كلها — ' + arNum(d.prog) + ' مهمة'
-      : 'خلصت ' + arNum(d.prog) + ' من ' + arNum(d.chain.length) + ' مهام') +
-      (starSum ? '  ·  ★ ' + arNum(starSum) : ''), {
-      fontFamily: FONT_UI, fontSize: '16px', color: allDone ? '#ffd97a' : S.dim, rtl: true
+    this.add.text(W / 2, 27, 'خلصت ' + arNum(d.prog) + ' من ' + arNum(d.chain.length) + ' مهام', {
+      fontFamily: FONT_UI, fontSize: '16px', color: S.dim, rtl: true
     }).setOrigin(0.5, 0).setDepth(3);
 
     // footer: the hint, and the two seas named outside the water
@@ -573,14 +568,11 @@ class MapScene extends Phaser.Scene {
       // still to do, so the count reads as progress and not as four grey dashes
       for (let i = 0; i < total; i++) {
         const cx2 = boxX + padX + pipW / 2 + i * (pipW + gap), cy2 = py + pipH / 2;
-        // a done mission is a solid disc with a dark rim; a mission still to do is
-        // a smaller hollow ring. At phone size a filled pip and a ringed one were
-        // nearly the same blob, and the map read as further along than it was.
         if (i < cleared) {
-          pg.fillStyle(done ? hx(S.done) : hx(S.next), 1).fillCircle(cx2, cy2, pipW / 2 + 0.6);
-          pg.lineStyle(1.1, hx('#3a2a16'), 0.55).strokeCircle(cx2, cy2, pipW / 2 + 0.6);
+          pg.fillStyle(done ? hx(S.done) : hx(S.next), 1).fillCircle(cx2, cy2, pipW / 2);
         } else {
-          pg.lineStyle(1.4, hx(S.ink), 0.55).strokeCircle(cx2, cy2, pipW / 2 - 1.8);
+          pg.fillStyle(hx(S.ink), 0.10).fillCircle(cx2, cy2, pipW / 2);
+          pg.lineStyle(1.2, hx(S.ink), 0.42).strokeCircle(cx2, cy2, pipW / 2 - 0.4);
         }
       }
       if (done) {
@@ -681,17 +673,9 @@ class MapScene extends Phaser.Scene {
 
       const markX = px + 44;
       if (isCleared) {
-        // the tick and, under it, the stars this mission has earned so far
-        const got = (typeof missionStars === 'function') ? missionStars(missionIndex(c, i)) : 0;
-        add(this.add.text(markX, y + cardH / 2 - (cardH >= 52 ? 8 : 4), '✓', {
-          fontFamily: FONT_DISP, fontSize: '20px', color: S.key === 'minimal' ? '#2f6b46' : '#8fe08a'
+        add(this.add.text(markX, y + cardH / 2, '✓', {
+          fontFamily: FONT_DISP, fontSize: '22px', color: S.key === 'minimal' ? '#2f6b46' : '#8fe08a'
         }).setOrigin(0.5));
-        if (got > 0) {
-          add(this.add.text(markX, y + cardH / 2 + (cardH >= 52 ? 12 : 10), '★'.repeat(got) + '☆'.repeat(3 - got), {
-            fontFamily: FONT_UI, fontSize: '11px',
-            color: S.key === 'minimal' ? '#a8863c' : '#ffd76a'
-          }).setOrigin(0.5));
-        }
       } else if (!isOpen) {
         const lg = add(this.add.graphics());
         const lc = hx(S.key === 'night' ? '#4d6066' : S.key === 'minimal' ? '#c3bcae' : '#8f7d5c');
