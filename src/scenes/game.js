@@ -1040,7 +1040,9 @@ class GameScene extends Phaser.Scene {
     this.fireCooldown = 0;
     this.weaponTier = 0; this.weaponUntil = 0; this.weaponDur = 0;
     this.killsSinceDrop = 0; this.lastDropAt = -99; this.laserLineUntil = 0;
-    this.invuln = 0;
+    // a beat to see what you are facing: two seconds of grace at the start of
+    // every run, so nothing can take a life before the player has moved once
+    this.invuln = 2.0;
     this.turretAngle = -Math.PI / 3;
     this.recoil = 0;
 
@@ -2994,6 +2996,9 @@ class GameScene extends Phaser.Scene {
       this.resolveMission(this.mission.def.kind === 'kills' && this.mission.got >= this.mission.def.target);
     }
     this.events.emit('hud:bossbanner');
+    // the same beat when a boss arrives: it does not shoot for a few seconds, and
+    // for those seconds nothing it brought with it can take a life either
+    this.invuln = Math.max(this.invuln || 0, 2.0);
     this.voice('danger');
     if (!camFxOff()) this.cameras.main.shake(700, 0.004);
 
@@ -3009,6 +3014,7 @@ class GameScene extends Phaser.Scene {
       const i = c && typeof MISSION_CITIES !== 'undefined' ? MISSION_CITIES.indexOf(c) : -1;
       return i > 0 ? i : 0;
     })();
+    this.bossCityIdx = cityIdx;
     const BS = 0.92 + 0.04 * cityIdx;
     const BSK = BS / 0.92;
     const EB = window.ENEMYPACK;
@@ -3063,7 +3069,11 @@ class GameScene extends Phaser.Scene {
     this.bossFireAt -= dt * 1000;
     if (this.bossFireAt <= 0) {
       this.bossAttack();
-      this.bossFireAt = this.bossPhase === 1 ? 1500 : this.bossPhase === 2 ? 1050 : 780;
+      // the boss's aggression climbs with the city the way the aircraft do: the
+      // first station's boss attacks every 1.5s, the last one about every 1.0s.
+      // Health alone made the later bosses longer, not harder.
+      const pace = 1 - 0.06 * (this.bossCityIdx || 0);
+      this.bossFireAt = (this.bossPhase === 1 ? 1500 : this.bossPhase === 2 ? 1050 : 780) * pace;
     }
   }
 
