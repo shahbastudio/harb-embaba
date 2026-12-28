@@ -18,6 +18,21 @@ class HudScene extends Phaser.Scene {
 
     const W = GAME_W, H = GAME_H;
 
+    // a small chip in the corner: frames per second and the frame time behind it
+    let perfOn = true;
+    try { perfOn = localStorage.getItem('embaba.perf') !== '0'; } catch (e) {}
+    if (perfOn) {
+      this.perf = this.add.text(10, H - 26, '— fps', {
+        fontFamily: FONT_UI, fontSize: '14px', color: '#8fe08a'
+      }).setOrigin(0, 0.5).setDepth(90).setAlpha(0.72);
+      this.perf.setShadow(0, 1, '#000', 4, false, true);
+      this.perf.setInteractive({ useHandCursor: false });
+      this.perf.on('pointerdown', () => {
+        try { localStorage.setItem('embaba.perf', '0'); } catch (e) {}
+        this.perf.destroy(); this.perf = null;
+      });
+    }
+
     /* ---------------- the plate ---------------- */
     chromeBar(this, W, HUD_H);
     const g = this.add.graphics().setDepth(21);
@@ -281,6 +296,19 @@ class HudScene extends Phaser.Scene {
   update() {
     const g = this.g;
     if (!g || !g.scene.isActive()) return;
+
+    // the frame readout: the one number he can screenshot from his own phone
+    // when he says the game feels heavy. Tap it to hide it; the choice is kept.
+    if (this.perf) {
+      this.perfT = (this.perfT || 0) + 1;
+      if (this.perfT % 20 === 0) {
+        const loop = g.game && g.game.loop;
+        const fps = loop ? Math.round(loop.actualFps) : 0;
+        const ms = loop ? (loop.delta || 0) : 0;
+        this.perf.setText(fps + ' fps  ' + ms.toFixed(1) + ' ms');
+        this.perf.setColor(fps >= 50 ? '#8fe08a' : (fps >= 35 ? '#ffd34a' : '#ff7a5c'));
+      }
+    }
 
     if (this.last.score !== g.score) {
       this.last.score = g.score;
