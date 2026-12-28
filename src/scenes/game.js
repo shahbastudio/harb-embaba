@@ -2741,7 +2741,9 @@ class GameScene extends Phaser.Scene {
       const flat = this.missionData.flat;
       this.time.delayedCall(900, () => {
         this.scene.stop('Hud');
-        this.scene.start('End', { missionResult: true, ok, def: m.def, flat, score: this.score });
+        this.scene.start('End', { missionResult: true, ok, def: m.def, flat, score: this.score,
+          kills: this.kills, armor: this.armor, time: this.runTime || 0,
+          city: (this.missionData.city && this.missionData.city.name) || '' });
       });
     }
   }

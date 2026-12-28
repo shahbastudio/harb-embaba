@@ -873,7 +873,7 @@ SC.missionResult = function (scene, d) {
   const box = scene.add.container(0, 0).setDepth(42);
   box.add(scene.add.rectangle(0, 0, W, H, 0x0a0b08, 0.72).setOrigin(0));
 
-  const cw = 700, ch = 380, cx = W / 2, cy = H / 2 - 10;
+  const cw = 700, ch = 430, cx = W / 2, cy = H / 2 - 10;
   const card = scene.add.container(cx, cy);
   const g = scene.add.graphics();
   g.fillStyle(0x000000, 0.5).fillRect(-cw / 2 + 9, -ch / 2 + 11, cw, ch);
@@ -899,6 +899,19 @@ SC.missionResult = function (scene, d) {
     fontFamily: FONT_UI, fontSize: '19px', color: ok ? '#e8c98a' : '#b8a888', rtl: true
   }).setOrigin(0.5));
 
+  // three stars, and each one has to be earned: finish it, keep most of the hull,
+  // and clear the street rather than scrape through
+  const stars = !ok ? 0 : 1 + ((d.armor === undefined || d.armor >= 2) ? 1 : 0) + ((d.kills || 0) >= 12 ? 1 : 0);
+  if (!closed) {
+    const starY = -ch / 2 + 192;
+    for (let i = 0; i < 3; i++) {
+      const on = i < stars;
+      card.add(scene.add.text((i - 1) * 46, starY, on ? '★' : '☆', {
+        fontFamily: FONT_DISP, fontSize: '38px', color: on ? '#ffd97a' : '#6b6154', rtl: false
+      }).setOrigin(0.5));
+    }
+  }
+
   // primary on the right, like the pause card and the tank picker: in RTL the
   // right-hand button is the one you read first, so the retry must not sit there
   if (closed) {
@@ -907,22 +920,31 @@ SC.missionResult = function (scene, d) {
     }).setOrigin(0.5));
     // the run is over, but nobody is pushed out of the game: the same street is
     // one tap away, solo
-    card.add(SC.btn(scene, { x: 214, y: ch / 2 - 54, w: 232, h: 58, label: 'كمّل لوحدك',
+    card.add(SC.btn(scene, { x: 214, y: ch / 2 - 84, w: 232, h: 58, label: 'كمّل لوحدك',
       primary: true, onClick: () => scene.scene.start('Game', { mission: d.retry }) }));
-    card.add(SC.btn(scene, { x: -6, y: ch / 2 - 54, w: 170, h: 54, label: 'تاني',
+    card.add(SC.btn(scene, { x: -6, y: ch / 2 - 84, w: 170, h: 54, label: 'تاني',
       onClick: () => scene.scene.start('Game', { mission: d.retry }) }));
-    card.add(SC.btn(scene, { x: -206, y: ch / 2 - 54, w: 190, h: 54, label: 'الخريطة',
+    card.add(SC.btn(scene, { x: -206, y: ch / 2 - 84, w: 190, h: 54, label: 'الخريطة',
       onClick: () => scene.scene.start('Map') }));
-    card.add(SC.btn(scene, { x: 0, y: ch / 2 + 18, w: 220, h: 46, label: 'الرئيسية',
+    card.add(SC.btn(scene, { x: 0, y: ch / 2 - 14, w: 220, h: 46, label: 'الرئيسية',
       onClick: () => scene.scene.start('Title') }));
   } else {
-    const again = SC.btn(scene, { x: -130, y: ch / 2 - 54, w: 210, h: 58, label: 'تاني',
+    const again = SC.btn(scene, { x: -130, y: ch / 2 - 84, w: 210, h: 58, label: 'تاني',
       onClick: () => scene.scene.start('Game', { mission: d.retry }) });
-    const back = SC.btn(scene, { x: 130, y: ch / 2 - 54, w: 230, h: 58,
+    const back = SC.btn(scene, { x: 130, y: ch / 2 - 84, w: 230, h: 58,
       label: ok ? 'كمّل' : 'الخريطة', primary: true,
       onClick: () => scene.scene.start('Map') });
     card.add([again, back]);
-    card.add(SC.btn(scene, { x: 0, y: ch / 2 + 18, w: 220, h: 46, label: 'الرئيسية',
+    // his people are on WhatsApp, so the result goes there in one tap
+    const line = 'خلصت ' + ((d.def && d.def.title) || 'مهمة') + (d.city ? ' في ' + d.city : '')
+      + ' — ' + fmtScore(d.score || 0) + ' نقطة ' + ('★'.repeat(stars) || '')
+      + '\nحرب إمبابة: https://harb-embaba.pages.dev/';
+    card.add(SC.btn(scene, { x: -160, y: ch / 2 - 14, w: 220, h: 46, label: 'شارك النتيجة',
+      onClick: () => {
+        const url = 'https://wa.me/?text=' + encodeURIComponent(line);
+        try { window.open(url, '_blank'); } catch (e) { location.href = url; }
+      } }));
+    card.add(SC.btn(scene, { x: 90, y: ch / 2 - 14, w: 190, h: 46, label: 'الرئيسية',
       onClick: () => scene.scene.start('Title') }));
   }
   box.add(card);
