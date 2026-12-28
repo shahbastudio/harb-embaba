@@ -548,7 +548,10 @@ SC.win = function (scene, d) {
   }).setOrigin(0.5));
 
   // three stamped blocks, sat left of centre so the record stamp has its corner
-  const stats = [['النقاط', fmtScore(d.score || 0)], ['القتلات', arNum(String(d.kills || 0))], ['أعلى نتيجة', fmtScore(d.best || 0)]];
+  // a single Arabic zero renders as a dot, which reads as an empty box: a dash
+  // says "nothing yet" on purpose
+  const nz = (v) => (v === '٠' || v === '0' || v === '' || v === null || v === undefined) ? '—' : v;
+  const stats = [['النقاط', nz(fmtScore(d.score || 0))], ['القتلات', nz(arNum(String(d.kills || 0)))], ['أعلى نتيجة', nz(fmtScore(d.best || 0))]];
   const bw = 210, gap = 16;
   stats.forEach((s, i) => {
     const bx = -46 + (i - 1) * (bw + gap);
@@ -683,7 +686,8 @@ SC.lose = function (scene, d) {
   }).setOrigin(0.5));
 
   // stats on soot-black tiles with a red hairline, not on nothing
-  const stats = [['النقاط', fmtScore(d.score || 0)], ['القتلات', arNum(String(d.kills || 0))], ['أعلى نتيجة', fmtScore(d.best || 0)]];
+  const nz2 = (v) => (v === '٠' || v === '0' || v === '' || v === null || v === undefined) ? '—' : v;
+  const stats = [['النقاط', nz2(fmtScore(d.score || 0))], ['القتلات', nz2(arNum(String(d.kills || 0)))], ['أعلى نتيجة', nz2(fmtScore(d.best || 0))]];
   const bw = 176, gap = 14;
   stats.forEach((st, i) => {
     const bx = 96 + (i - 1) * (bw + gap);
