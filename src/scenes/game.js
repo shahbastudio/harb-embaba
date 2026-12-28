@@ -1513,6 +1513,14 @@ class GameScene extends Phaser.Scene {
   updateWorld(dt, vx) {
     const spd = this.groundSpeed + vx * 0.55;
     this.scroll += spd * dt;
+    if (this.decals && this.decals.length) {
+      for (let i = this.decals.length - 1; i >= 0; i--) {
+        const d = this.decals[i];
+        d.roadX -= spd * dt;
+        d.x = d.roadX;
+        if (d.roadX < -180) { d.destroy(); this.decals.splice(i, 1); }
+      }
+    }
     if (window.EngineAudio) {
       const a = Math.abs(spd);
       window.EngineAudio.speed(a <= 1 ? 0 : Math.min(1.25, a / 260));
@@ -1789,6 +1797,7 @@ class GameScene extends Phaser.Scene {
       this.juice.shake(0.0022, 70);
       this.juice.punch(1.004, 60);
     }
+    this.buzz(9);
     this.sound.play(this.weaponTier === 2 ? 'sfx_laser' : pick(['sfx_tankfire', 'sfx_tankfire1', 'sfx_tankfire2']),
       { volume: 0.30, rate: rand(0.94, 1.08) });
     this.fxSpark.emitParticleAt(m.x, m.y, this.cheapFx ? 1 : 3);
@@ -2112,9 +2121,18 @@ class GameScene extends Phaser.Scene {
     if (!this.textures.exists('scorch')) return;
     const d = this.add.image(x, Math.min(DRIVE_Y + 8, Math.max(520, y)), 'scorch')
       .setDepth(9).setAlpha(0).setScale((scale || 1) * 0.9);
+    // a scorch belongs to the road, not to the screen: it has to travel with it
+    d.roadX = d.x;
+    this.decals = this.decals || [];
+    this.decals.push(d);
     this.tweens.add({ targets: d, alpha: 0.5, duration: 120,
       onComplete: () => this.tweens.add({ targets: d, alpha: 0, delay: 7000, duration: 2600,
-        onComplete: () => d.destroy() }) });
+        onComplete: () => { const i = this.decals.indexOf(d); if (i >= 0) this.decals.splice(i, 1); d.destroy(); } }) });
+  }
+
+  /* the phone in his pocket answers the gun: short for a shot, longer for a kill */
+  buzz(p) {
+    try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* not every browser allows it */ }
   }
 
   /* The 'boom' anim is declared in Boot, but the sheet only arrives with the
@@ -2157,6 +2175,7 @@ class GameScene extends Phaser.Scene {
     this.fxSmoke.emitParticleAt(x, y, 4);
     this.fxDebris.emitParticleAt(x, y, 5);
     this.juice.shake(0.006 * scale, 180 * scale);
+    this.buzz(scale > 1 ? 26 : 16);
     this.sound.play('sfx_smallexplode', { volume: 0.28 * Math.min(1.2, scale), rate: rand(0.9, 1.1) });
   }
 
@@ -2170,6 +2189,7 @@ class GameScene extends Phaser.Scene {
     this.fxSmoke.emitParticleAt(x, y, 10);
     this.fxDebris.emitParticleAt(x, y, 12);
     this.juice.shake(0.016, 320);
+    this.buzz([30, 26, 45]);
     this.juice.flash(0xffd0a0, 0.5, 120);
     this.sound.play('sfx_bigexplode', { volume: 0.42, rate: rand(0.92, 1.05) });
   }
@@ -2781,6 +2801,7 @@ class GameScene extends Phaser.Scene {
     this.juice.shake(0.014, 320);
     this.juice.flash(0xff2a1a, 0.45, 220);
     this.juice.hitStop(70);
+    this.buzz([45, 30, 70]);
     this.fxSpark.emitParticleAt(this.tankX, DRIVE_Y - 50, 14);
     this.fxSmoke.emitParticleAt(this.tankX, DRIVE_Y - 50, 6);
     this.sound.play('sfx_bullethit', { volume: 0.35 });
