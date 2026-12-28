@@ -111,6 +111,12 @@ class PreloadScene extends Phaser.Scene {
   constructor() { super('Preload'); }
 
   preload() {
+    // the loader plate is laid out in the 1280x720 design space, so the camera has
+    // to be zoomed by the render scale before it is built: without this a phone at
+    // 0.72 was drawing the progress bar and the megabyte counter past the bottom
+    // edge of a 518px canvas, and the one honest number on the screen was the one
+    // nobody could see.
+    applyRS(this);
     const m = this.cache.json.get('manifest');
     const B = m.backgrounds, A = m.audio, U = m.ui;
     // the title needs almost nothing: its own backdrop, the small backgrounds
@@ -269,16 +275,32 @@ class PreloadScene extends Phaser.Scene {
     // not a timer. Phaser reports bytesLoaded/bytesTotal per file once the
     // response headers are in, so this is the real figure for anything fetched
     // over XHR; the file-count fraction is only the fallback for image-tag loads
-    const bytesDone = () => {
-      let l = 0, t = 0;
+    // Phaser keeps finished files out of the queue and moving ones in `inflight`,
+    // so a counter that read only `list` summed nothing and fell back to a
+    // percentage on every real load: the megabyte figure never once reached the
+    // screen. Bytes of finished files are banked here, and the moving ones are
+    // added on top, so the number only ever climbs.
+    this._doneBytes = 0;
+    this.load.on('filecomplete', (key, type, data, file) => {
+      if (file && file.bytesTotal > 0) this._doneBytes += file.bytesTotal;
+    });
+    const grab = (set) => {
       try {
-        const arr = this.load.list.getArray();
+        if (!set) return [];
+        if (typeof set.getArray === 'function') return set.getArray();
+        return Array.isArray(set) ? set : [];
+      } catch (e) { return []; }
+    };
+    const bytesDone = () => {
+      let l = this._doneBytes || 0, t = this._doneBytes || 0;
+      try {
+        const arr = grab(this.load.list).concat(grab(this.load.inflight));
         for (let i = 0; i < arr.length; i++) {
           const f = arr[i];
           if (f && f.bytesTotal > 0) { t += f.bytesTotal; l += Math.min(f.bytesLoaded || 0, f.bytesTotal); }
         }
       } catch (e) {}
-      return t > 0 ? { l, t, frac: l / t } : null;
+      return t > 0 ? { l, t, frac: Math.min(1, l / t) } : null;
     };
     this.load.on('progress', p => {
       const b = bytesDone();
@@ -289,7 +311,10 @@ class PreloadScene extends Phaser.Scene {
       this.bar.fillStyle(0xfff0cf, 0.85).fillRoundedRect(cx - this.barW / 2 + 3, this.barY + 3, Math.max(4, fw - 6), 4, 2);
       const pc = Math.round(p * 100);
       const mb = (n) => (n / 1048576).toFixed(1);
-      this.pct.setText(b ? mb(b.l) + ' / ' + mb(b.t) + ' م.ب' : pc + '٪');
+      // 0.0 / 0.0 for the first half second reads as a broken counter: until a
+      // real byte total is known the percentage carries the line, then the
+      // megabyte figure takes over and stays.
+      this.pct.setText((b && b.t >= 100000) ? mb(b.l) + ' / ' + mb(b.t) + ' م.ب' : pc + '٪');
       this.stage.setText(p >= 1 ? 'جاهز — استنى لحظة'
         : pc < 25 ? 'بحمّل الشارع'
         : pc < 60 ? 'بحمّل العربيات والصور'
