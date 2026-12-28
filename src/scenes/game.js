@@ -65,12 +65,48 @@ const DIFF = {
   luxor:    { hp: 1.60, speed: 1.16, gap: 0.82, fire: 0.84, boss: 120 },
   aswan:    { hp: 1.75, speed: 1.20, gap: 0.80, fire: 0.80, boss: 140 }
 };
+/* The street remembers how many times it has beaten you. A run that failed
+   twice already gives back a little: fewer hit points on the aircraft, a longer
+   breath between spawns, slower guns. It only ever eases, never hardens, and a
+   cleared run wipes the count, so a good player sees the numbers the city was
+   balanced at and a stuck one gets to the end of the street. */
+function triesKeyOf(scene) {
+  if (!scene) return 'l0';
+  if (scene.missionData) return 'm' + (scene.missionData.flat || 0);
+  return 'l' + (scene.levelIndex || 0);
+}
+function triesGet(k) {
+  try { const o = JSON.parse(localStorage.getItem('embaba.tries') || '{}'); return +(o[k] || 0); }
+  catch (e) { return 0; }
+}
+function triesBump(k) {
+  try {
+    const o = JSON.parse(localStorage.getItem('embaba.tries') || '{}');
+    o[k] = Math.min(6, (+(o[k] || 0)) + 1);
+    localStorage.setItem('embaba.tries', JSON.stringify(o));
+  } catch (e) {}
+}
+function triesClear(k) {
+  try {
+    const o = JSON.parse(localStorage.getItem('embaba.tries') || '{}');
+    if (o[k]) { delete o[k]; localStorage.setItem('embaba.tries', JSON.stringify(o)); }
+  } catch (e) {}
+}
+
 function diffOf(scene) {
   // a mission carries its city's plate: that city's numbers, not stage one's
   const mc = scene && scene.missionData && scene.missionData.city;
   const key = (mc && mc.plate) ? mc.plate : LEVELS[scene.levelIndex].id;
-  const d = DIFF[key] || DIFF.embaba;
-  if (!scene || !scene.coop) return d;
+  const base = DIFF[key] || DIFF.embaba;
+  if (!scene || !scene.coop) {
+    // the ease a repeat loser has earned, applied to the city's own numbers
+    const n = triesGet(triesKeyOf(scene));
+    if (!n) return base;
+    const e = Math.min(0.26, 0.065 * n);
+    return { hp: base.hp * (1 - e), speed: base.speed * (1 - e * 0.5),
+             gap: base.gap * (1 + e * 1.5), fire: base.fire * (1 - e * 0.9), boss: base.boss };
+  }
+  const d = base;
   // two guns clear a street twice as fast, so co-op pays for it: more health,
   // less air between spawns, and a heavier boss
   return { hp: d.hp * 1.35, speed: d.speed * 1.05, gap: d.gap * 0.75,
@@ -2842,6 +2878,7 @@ class GameScene extends Phaser.Scene {
     } else {
       this.sound.play('sfx_shielddown', { volume: 0.25 });
     }
+    if (ok) triesClear(triesKeyOf(this));
     this.events.emit('hud:mission:done', { ok, reward: m.def.reward, title: m.def.title });
     this.tellPeerOut();
     // the friend's run ends with yours: the host owns the result, so it is sent
@@ -2966,6 +3003,7 @@ class GameScene extends Phaser.Scene {
 
   gameOver() {
     if (this.over) return;
+    triesBump(triesKeyOf(this));
     if (this.missionData) {
       this.tellPeerOut();
       // The counter is the host's, so a host that dies used to leave the friend
@@ -2998,6 +3036,8 @@ class GameScene extends Phaser.Scene {
 
   winLevel() {
     if (this.over) return;
+    // the street is beaten, so the mercy it was giving is forgotten
+    triesClear(triesKeyOf(this));
     this.tellPeerOut();
     this.over = true; this.won = true;
     this.firing = false;
