@@ -131,9 +131,11 @@ function diffAtFlat(flat) {
    jets, so a higher multiplier on lighter aircraft still reads as an easier
    mission. So the curve is written in the thing the player feels, total health
    put on the street, and the multiplier is solved backwards from it. */
-const HEALTH_START = 54, HEALTH_STEP = 0.115;
+const HEALTH_START = 54, HEALTH_STEP = 0.13;
+const HEALTH_CAP = 3.0;          // no aircraft is ever a nine-hit sponge
 function targetHealth(flat) {
   const at = (f) => HEALTH_START * (1 + HEALTH_STEP * f);
+  if (flat === 23) return at(22) * 1.3;                                  // the last mission is a peak
   const v = at(flat);
   if (flat % 4 === 1) return at(flat - 1) + (v - at(flat - 1)) * 0.35;   // breather: flatter, never lower
   return v;
@@ -162,17 +164,36 @@ function missionDiffTable() {
   for (let flat = 0; flat < 24; flat++) {
     const city = MISSION_CITIES[(flat / 4) | 0];
     if (!city || !city.missions) break;
-    const data = { city, def: city.missions[flat % 4] };
+    const data = { city, def: city.missions[flat % 4], flat };
     const a = diffAtFlat(flat);
-    let hp = a.hp;
-    try {
-      const bh = missionRealisedHealth(data, 1).total;
-      if (bh > 0) hp = targetHealth(flat) / bh;
-    } catch (e) {}
+    const bh = missionRealisedHealth(data, 1).total;
+    let hp = bh > 0 ? Math.min(HEALTH_CAP, targetHealth(flat) / bh) : 1;
+    // the floor: never lighter than the mission before it
     let guard = 0;
-    while (missionRealisedHealth(data, hp).total <= prev && guard++ < 60) hp += 0.02;
+    while (missionRealisedHealth(data, hp).total <= prev && hp < HEALTH_CAP - 0.001 && guard++ < 80) hp += 0.02;
+    // capped and still lighter than the mission before: put more aircraft in the
+    // air rather than make the ones already there spongier
+    let bonus = 0;
+    while (missionRealisedHealth(data, hp).total <= prev && bonus < 4) {
+      bonus++;
+      data.bonus = bonus;
+    }
+    // the last mission of the game is the peak, not another step: a quarter
+    // heavier than the one before it, and it gets there with aircraft
+    if (flat === 23) {
+      const goal = prev * 1.25;
+      while (missionRealisedHealth(data, hp).total < goal && bonus < 10) {
+        bonus++;
+        data.bonus = bonus;
+      }
+    }
     const realised = missionRealisedHealth(data, hp).total;
-    MISSION_DIFF.push({ hp, speed: a.speed, gap: a.gap, fire: a.fire, boss: a.boss, total: realised });
+    // speed and fire run the whole twenty-four, not four steps and a pin
+    const t = flat / 23;
+    MISSION_DIFF.push({
+      hp, bonus, speed: 1 + 0.42 * t, gap: 0.90 - 0.16 * t, fire: 1 - 0.35 * t,
+      boss: a.boss, total: realised
+    });
     prev = realised;
   }
   return MISSION_DIFF;
@@ -229,10 +250,17 @@ function missionWaves(data) {
   const base = (city && CITY_MIX[city.plate]) || MISSION_MIX;
   const want = def.kind === 'kills' && def.only ? def.only : null;
   const out = [];
+  // later missions put more aircraft in the air rather than more armour on each:
+  // a jet that takes nine hits reads as spongy, a street with four more jets
+  // reads as a war. extra grows by one every six missions, so the last city
+  // fields three more per wave than Alexandria does.
+  const flat = (data && typeof data.flat === 'number') ? data.flat : 0;
+  const extra = Math.min(3, Math.floor(flat / 6));
+  const bonus = (data && data.bonus) | 0;   // added when health alone cannot lift a mission
   for (let w = 0; w < 4; w++) {
     const spawn = [];
     // each wave is a little heavier than the last, and tighter
-    const n = 5 + (w >= 2 ? 1 : 0);
+    const n = 5 + extra + bonus + (w >= 2 ? 1 : 0);
     for (let i = 0; i < n; i++) {
       const type = want || base[(w * 2 + i) % base.length];
       spawn.push([type, i % 2 ? 'left' : 'right', i * (720 - w * 60)]);
@@ -320,6 +348,13 @@ class GameScene extends Phaser.Scene {
       const i = LEVELS.findIndex(l => l.id === (c && c.plate));
       this.levelIndex = i < 0 ? 0 : i;
       // the mission fields its own waves and its city's numbers, not stage one's
+      try {
+        const f = this.missionData.flat;
+        if (typeof f === 'number') {
+          const row = missionDiffTable()[f];
+          if (row && row.bonus) this.missionData.bonus = row.bonus;
+        }
+      } catch (e) {}
       this.missionWaves = missionWaves(this.missionData);
     } else {
       this.missionWaves = null;
@@ -918,6 +953,13 @@ class GameScene extends Phaser.Scene {
       scale: { start: 0.7, end: 1.9 }, alpha: { start: 0.42, end: 0 },
       emitting: false, gravityY: -30
     }).setDepth(15);
+    // the wreck's own smoke: dark and thick, so it reads against a bright sky
+    // instead of the pale grey the explosion uses
+    this.fxWreck = this.add.particles(0, 0, 'smoke', {
+      lifespan: { min: 900, max: 1600 }, speed: { min: 10, max: 60 },
+      scale: { start: 0.5, end: 1.6 }, alpha: { start: 0.6, end: 0 },
+      tint: 0x2e2a25, emitting: false, gravityY: -18
+    }).setDepth(16);
     this.fxDust = this.add.particles(0, 0, 'dust', {
       lifespan: { min: 500, max: 1100 }, speed: { min: 10, max: 90 },
       scale: { start: 0.9, end: 2.2 }, alpha: { start: 0.34, end: 0 },
@@ -2346,6 +2388,7 @@ class GameScene extends Phaser.Scene {
     if (e.dead) return;
     e.dead = true;
     const def = ENEMY[e.type] || { score: 100 };
+    this.spawnWreck(e);
     this.boom(e.x, e.y, e.type === 'tank' ? 1.15 : 0.9);
     // the score belongs to the host: the guest reads it out of the snapshot, so it
     // must not add its own on top. It did, which put +130 popups on the guest's
@@ -2368,6 +2411,40 @@ class GameScene extends Phaser.Scene {
     }
     this.maybeDropPickup(e.x, e.y);
     this.removeEnemy(e);
+  }
+
+  /* the aircraft does not vanish inside its own fireball: it comes down. The
+     wreck is decoration only, no body, no collision, nothing can target it, and
+     the count is capped so a busy street never costs a frame on a phone */
+  spawnWreck(e) {
+    if (!e || !e.texture) return;
+    const key = e.texture.key;
+    if (!key || !this.textures.exists(key)) return;
+    this._wrecks = this._wrecks || [];
+    if (this._wrecks.length >= 8) return;
+    const w = this.add.sprite(e.x, e.y, key, 0).setDepth(9)
+      .setScale(e.scaleX || 1).setFlipX(!!e.flipX);
+    if (w.setTint) w.setTint(0x6b5a48);
+    const fall = rand(300, 420), drift = (e.dir || 1) * rand(60, 150), spin = rand(-300, 300);
+    this._wrecks.push(w);
+    this.tweens.add({
+      targets: w, y: e.y + fall, x: e.x + drift, angle: spin,
+      alpha: { from: 1, to: 0.2 }, duration: rand(700, 900), ease: 'Quad.easeIn',
+      onComplete: () => {
+        this._wrecks = this._wrecks.filter((x) => x !== w);
+        w.destroy();
+      }
+    });
+    let puffs = 0;
+    this.time.addEvent({
+      delay: 85, repeat: 7,
+      callback: () => {
+        if (!w.active) return;
+        const smoke = this.fxWreck || this.fxSmoke;
+        if (smoke) smoke.emitParticleAt(w.x, w.y, 3);
+        if (this.fxEmber && (puffs++ % 3 === 0)) this.fxEmber.emitParticleAt(w.x, w.y, 2);
+      }
+    });
   }
 
   removeEnemy(e) {
@@ -2450,7 +2527,9 @@ class GameScene extends Phaser.Scene {
     this.fxEmber.emitParticleAt(x, y, 6);
     this.fxSmoke.emitParticleAt(x, y, 4);
     this.fxDebris.emitParticleAt(x, y, 5);
-    this.juice.shake(0.006 * scale, 180 * scale);
+    // a kill has to land harder than taking a scratch: the player's own hit
+    // shakes at 0.014, so this sits above a hit and below being hurt
+    this.juice.shake(0.010 * scale, 220 * scale);
     this.buzz(scale > 1 ? 26 : 16);
     this.sound.play('sfx_smallexplode', { volume: 0.28 * Math.min(1.2, scale), rate: rand(0.9, 1.1) });
   }
