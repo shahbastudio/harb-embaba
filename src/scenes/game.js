@@ -570,6 +570,22 @@ class GameScene extends Phaser.Scene {
         .setOrigin(0).setDepth(4).setAlpha(0.97);
       this.depthNear.baseH = 300;
     }
+    // rooftop flags, riding the building plane so they stay on their roofs
+    this.flags = [];
+    if (this.textures.exists('depth_flag')) {
+      if (!this.anims.exists('flagwave')) {
+        this.anims.create({
+          key: 'flagwave', frames: this.anims.generateFrameNumbers('depth_flag', { start: 0, end: 7 }),
+          frameRate: 9, repeat: -1
+        });
+      }
+      [520, 1420, 2320, 3320].forEach((fx, i) => {
+        const f = this.add.sprite(0, 0, 'depth_flag', 0).setDepth(3).setScale(0.62);
+        f.flagX = fx; f.flagY = 196 + (i % 2) * 26;
+        f.play({ key: 'flagwave', startFrame: i * 2 });
+        this.flags.push(f);
+      });
+    }
     this.placeDepthPlanes();
   }
 
@@ -589,6 +605,19 @@ class GameScene extends Phaser.Scene {
       spr.setPosition(v.x, v.y);
       spr.setSize(v.width, spr.baseH || spr.height);
     });
+    // the flags belong to the buildings, so they travel with the plate, not the view
+    const plate = this.plateLoop || (this.plateLayers && this.plateLayers[0] && this.plateLayers[0].sprite);
+    if (this.flags && this.flags.length && plate) {
+      const span = (plate.frame && plate.frame.source && plate.frame.source.width) || 4000;
+      const base = plate.tilePositionX % span;
+      this.flags.forEach(f => {
+        let x = f.flagX - base;
+        while (x < -260) x += span;
+        if (x > v.width + 260) { f.setVisible(false); return; }
+        f.setVisible(true);
+        f.setPosition(v.x + x, v.y + f.flagY);
+      });
+    }
   }
 
   makeDepthTextures() {
