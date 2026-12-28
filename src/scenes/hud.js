@@ -266,7 +266,9 @@ class HudScene extends Phaser.Scene {
       const hgt = P.profile[i] * (P.base - P.top);
       const x = P.x + i * cw;
       const lit = (i + 0.5) / P.n <= frac;
-      g.fillStyle(lit ? 0x3ee85f : 0x1b5c2c, 1);
+      // unlit has to read as empty: at 0x1b5c2c the ridge looked two thirds full
+      // on a street that had just started, which is a lie about progress
+      g.fillStyle(lit ? 0x3ee85f : 0x0d2415, 1);
       g.fillRect(x, P.base - hgt, cw - 1, hgt);
       if (lit) {
         g.fillStyle(0x9dff9d, 0.45);
@@ -293,7 +295,7 @@ class HudScene extends Phaser.Scene {
     g.clear();
     // the pips are armour, and nothing on the bar said so: a small shield to
     // their right, in the same colour, answers it without a word of text
-    const sx = 936 + m * 28 + 6, sy = 19;
+    const sx = 936 + m * 28 - 12, sy = 19;
     g.fillStyle(0x000000, 0.45).fillTriangle(sx + 2, sy + 20, sx - 6, sy + 2, sx + 10, sy + 2);
     g.fillStyle(0x4dff6a, 0.85).fillTriangle(sx, sy + 17, sx - 7, sy + 1, sx + 7, sy + 1);
     g.fillStyle(0x102518, 1).fillTriangle(sx, sy + 12, sx - 3, sy + 4, sx + 3, sy + 4);
