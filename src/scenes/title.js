@@ -53,7 +53,7 @@ class TitleScene extends Phaser.Scene {
       { label: 'الحرب', sub: 'Enter', act: () => this.startGame() },
       { label: 'المهمات', sub: 'خريطة مصر', act: () => this.openMissions() },
       { label: 'الدبابة', act: () => this.openTank() },
-      { label: 'لعب مع صاحبك', sub: 'اتنين', act: () => this.openCoop() },
+      { label: 'لعب مع صاحبك', sub: 'قريبًا', act: () => this.coopSoon() },
       { label: 'التحكم', act: () => this.showControls() },
       { label: 'عن اللعبة', act: () => this.showAbout() }
     ];
@@ -69,11 +69,15 @@ class TitleScene extends Phaser.Scene {
       onClick: () => this.startGame()
     }).setDepth(6);
     const coop = SC.plateBtn(this, {
-      x: cx, y: 390, w: colW, h: 68, label: 'لعب مع صاحبك', sub: 'غرفة · اتنين',
+      x: cx, y: 390, w: colW, h: 68, label: 'لعب مع صاحبك', sub: 'قريبًا',
       fill: 0x1f4a4e, fillHot: 0x26605f, accent: 0x7fc3bd,
       textColor: '#f4e6cf', subColor: '#a8d6d0', size: 32, subSize: 13,
-      onClick: () => this.openCoop()
+      onClick: () => this.coopSoon()
     }).setDepth(6);
+    // the room itself is built and the link joins it, but the street has not been
+    // proven with two players in it. An entry that can leave a friend on "مستني…"
+    // is worse than an entry that says it is not open yet.
+    coop.setAlpha(0.9);
     const quiet = [
       { label: 'المهمات', fill: 0x5e3226, fillHot: 0x71402f, accent: 0xc9772f, act: () => this.openMissions() },
       { label: 'الدبابة', fill: 0x39442a, fillHot: 0x475433, accent: 0x9aa392, act: () => this.openTank() },
@@ -175,8 +179,10 @@ class TitleScene extends Phaser.Scene {
     // A shared link is a seat, not a homepage: the friend who taps it should land
     // in the room already trying to connect, instead of on a menu he has to read
     // and a button he has to find. The room reads the code back off the URL.
+    // the link route is built and works, but it stays shut while the two-player
+    // street is unproven: an old link lands on the menu, not in an untested room
     const invite = (typeof coopRoomFromUrl === 'function') ? coopRoomFromUrl() : '';
-    if (invite) {
+    if (invite && typeof window !== 'undefined' && window.__embabaCoopOpen === true) {
       veilOut(this, 240);
       this.time.delayedCall(300, () => this.scene.start('Lobby', { code: invite, host: false }));
     }
@@ -390,7 +396,7 @@ class TitleScene extends Phaser.Scene {
     const lines = [
       'ست مدن و٢٤ مهمة على خريطة مصر',
       'ومسار حرب من خمس شوارع وزعيم في آخرها',
-      'العب مع صاحبك في نفس الشارع بكود أو لينك',
+      'لعب مع صاحبك في نفس الشارع — قريبًا',
       'A و D للحركة، الماوس للتصويب، مسافة للضرب',
       'وعلى الموبايل: إيد تحرّك وإيد تضرب',
       'الأصل ٢٠٠٥ لأحمد علي ستوديو، والصور منه',
@@ -456,6 +462,18 @@ class TitleScene extends Phaser.Scene {
     this.sound.play('sfx_buttondown');
     veilOut(this, 260);
     this.time.delayedCall(280, () => this.scene.start('Lobby', { host: true }));
+  }
+
+  /* co-op is not open yet: the room works, the two-player street is unproven */
+  coopSoon() {
+    this.sound.play('sfx_buttondown');
+    const c = this.panel('لعب مع صاحبك', [
+      'اللعب مع صاحبك لسه تحت التجربة',
+      'الشغل شغال، بس محتاجين نتأكد إن الشارع',
+      'بيمشي صح مع اتنين قبل ما نفتحه',
+      ''
+    ], 640);
+    return c;
   }
 
   openTank() {
