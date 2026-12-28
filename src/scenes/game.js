@@ -1603,12 +1603,16 @@ class GameScene extends Phaser.Scene {
     };
     this.input.on('pointerup', release);
     this.input.on('pointerupoutside', release);
-    // a thumb still down when the tab loses focus would leave the gun firing
-    this.game.events.on('blur', () => {
+    // a thumb still down when the tab loses focus would leave the gun firing.
+    // The game emitter outlives this scene, so the handler is taken off again on
+    // shutdown - otherwise every mission restart added another one.
+    const onBlur = () => {
       this.firing = false; this.firePtr = -1;
       this.stick.active = false; this.stick.id = -1;
       this.stick.x = this.stick.x0; this.stick.y = this.stick.y0;
-    });
+    };
+    this.game.events.on('blur', onBlur);
+    this.events.once('shutdown', () => this.game.events.off('blur', onBlur));
 
     this.keyP.on('down', () => this.togglePause());
     this.keyF = this.input.keyboard.addKey('F');

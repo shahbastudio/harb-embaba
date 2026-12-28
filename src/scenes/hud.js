@@ -216,6 +216,12 @@ class HudScene extends Phaser.Scene {
     this._missionUI = SC.missionTracker(this);
 
     /* ---------------- wiring ---------------- */
+    // the Hud scene is rebuilt on every mission and the Game scene keeps its
+    // emitter between runs, so handlers stacked: ten restarts left ten of each.
+    // Nothing else listens on these keys, so clearing them here is safe.
+    ['hud:mission:title', 'hud:mission', 'hud:mission:progress', 'hud:mission:done',
+      'hud:stageclear', 'hud:pause', 'hud:bossbanner', 'hud:pop', 'hud:nukes',
+      'hud:lives', 'hud:wave', 'hud:boss'].forEach((k) => this.g.events.removeAllListeners(k));
     this.g.events.on('hud:mission:title', (d) => SC.missionTitle(this, d));
     this.g.events.on('hud:mission', (d) => { this._missionUI.show(d); });
     this.g.events.on('hud:mission:progress', (p) => this._missionUI.progress(p));
