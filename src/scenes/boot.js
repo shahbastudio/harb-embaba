@@ -113,7 +113,8 @@ class PreloadScene extends Phaser.Scene {
     // one rooftop flag, eight frames of cloth, so the street has something that moves
     this.load.spritesheet('depth_flag', 'assets/scenery/depth/flag.webp', { frameWidth: 104, frameHeight: 66 });
     this.load.spritesheet('depth_laundry', 'assets/scenery/depth/laundry.webp', { frameWidth: 210, frameHeight: 92 });
-    this.load.spritesheet('depth_awning', 'assets/scenery/depth/awning.webp', { frameWidth: 168, frameHeight: 40 });
+    // (a depth_awning spritesheet was queued here and never drawn; the file was
+    // never in the tree, so every visit asked for it and got a 404)
     // the poster is cut from ui_title during create(), so the ui set comes too
     Object.keys(U).forEach(k => this.load.image('ui_' + k, 'assets/' + U[k].file));
     A.music.forEach(k => this.load.audio('mus_' + k, 'assets/audio/music/' + k + '.ogg'));
@@ -217,12 +218,12 @@ class PreloadScene extends Phaser.Scene {
 
     const startMusic = () => {
       if (this.game.registry.get('music')) return;
-      if (!this.cache.audio.exists('mus_love-theme')) return;
+      if (!this.cache.audio.exists('mus_street-loop')) return;
       try { if (this.sound.context && this.sound.context.state === 'suspended') this.sound.context.resume(); } catch (e) {}
-      const mm = this.sound.add('mus_love-theme', { loop: true, volume: 0 });
+      const mm = this.sound.add('mus_street-loop', { loop: true, volume: 0 });
       mm.play();
       if (localStorage.getItem('embaba.music') !== '0')
-        this.tweens.add({ targets: mm, volume: 0.26, duration: 1600 });
+        this.tweens.add({ targets: mm, volume: 0.18, duration: 1600 });
       this.game.registry.set('music', mm);
       if (this.game.registry.get('muted')) mm.setVolume(0);
     };
@@ -230,7 +231,7 @@ class PreloadScene extends Phaser.Scene {
     const unlock = () => {
       document.removeEventListener('pointerdown', unlock);
       document.removeEventListener('keydown', unlock);
-      if (this.cache.audio.exists('mus_love-theme')) startMusic();
+      if (this.cache.audio.exists('mus_street-loop')) startMusic();
       else this.load.once('complete', startMusic);
       if (hint.active) hint.destroy();
     };
@@ -254,7 +255,7 @@ class PreloadScene extends Phaser.Scene {
     const applyMusic = (on) => {
       localStorage.setItem('embaba.music', on ? '1' : '0');
       if (on) {
-        if (this.cache.audio.exists('mus_love-theme')) startMusic();
+        if (this.cache.audio.exists('mus_street-loop')) startMusic();
         else this.load.once('complete', startMusic);
       }
       const m = this.game.registry.get('music');

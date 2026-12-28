@@ -285,16 +285,16 @@ class TitleScene extends Phaser.Scene {
     if (this._mus) return;
     // the loader may already have started the loop on its tap; never double it
     const live = this.game.registry.get('music');
-    if (live) { this.tweens.add({ targets: live, volume: 0.24, duration: 900 }); return; }
+    if (live) { this.tweens.add({ targets: live, volume: 0.16, duration: 900 }); return; }
     // on a slow line the theme can still be on the wire when the menu appears.
     // Asking for a sound that is not decoded yet throws, and an exception thrown
     // from scene create takes the whole render loop down with it, so wait for it.
-    if (!this.cache.audio.exists('mus_love-theme')) {
+    if (!this.cache.audio.exists('mus_street-loop')) {
       if (this._musWait) return;
       this._musWait = true;
       let tries = 0;
       const t = this.time.addEvent(500, () => {
-        if (this.cache.audio.exists('mus_love-theme')) { t.remove(false); this._musWait = false; this.music(); }
+        if (this.cache.audio.exists('mus_street-loop')) { t.remove(false); this._musWait = false; this.music(); }
         else if (++tries > 40) { t.remove(false); this._musWait = false; }
       }, null, -1);
       return;
@@ -302,11 +302,11 @@ class TitleScene extends Phaser.Scene {
     this._mus = true;
     try {
       if (this.sound.context && this.sound.context.state === 'suspended') this.sound.context.resume();
-      const snd = this.sound.add('mus_love-theme', { loop: true, volume: 0 });
+      const snd = this.sound.add('mus_street-loop', { loop: true, volume: 0 });
       if (!snd || !snd.play) return;
       snd.play();
       if (localStorage.getItem('embaba.music') !== '0')
-        this.tweens.add({ targets: snd, volume: 0.24, duration: 2200 });
+        this.tweens.add({ targets: snd, volume: 0.16, duration: 2200 });
       this.game.registry.set('music', snd);
       if (this.game.registry.get('muted')) snd.setVolume(0);
     } catch (e) { this._mus = false; }
