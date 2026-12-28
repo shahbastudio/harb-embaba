@@ -95,11 +95,100 @@ function triesClear(k) {
   } catch (e) {}
 }
 
+/* Twenty-four steps, not six. The city table is the anchors; a mission's own
+   flat index interpolates between them, so the fourth mission of a city is
+   already climbing towards the next city and a city's first mission can never
+   reset to easy. The second mission of each city climbs at a third of the slope:
+   that is the breather, a change of pace rather than a dip. */
+const CITY_ANCHORS = [
+  { hp: 1.00, speed: 1.00, gap: 0.90, fire: 1.00, boss: 60 },   // alex
+  { hp: 1.35, speed: 1.06, gap: 0.87, fire: 0.94, boss: 78 },   // portsaid
+  { hp: 1.70, speed: 1.12, gap: 0.84, fire: 0.88, boss: 96 },   // cairo
+  { hp: 2.05, speed: 1.18, gap: 0.81, fire: 0.82, boss: 114 },  // embaba
+  { hp: 2.45, speed: 1.24, gap: 0.78, fire: 0.77, boss: 132 },  // luxor
+  { hp: 2.90, speed: 1.30, gap: 0.75, fire: 0.72, boss: 150 }   // aswan
+];
+function diffAtFlat(flat) {
+  const pos = Math.max(0, Math.min(23, flat | 0));
+  const A = CITY_ANCHORS;
+  const seg = pos / 4;
+  const i = Math.min(A.length - 1, Math.floor(seg));
+  const j = Math.min(A.length - 1, i + 1);
+  const f = Math.min(1, seg - i);
+  const L = (k) => A[i][k] + (A[j][k] - A[i][k]) * f;
+  let out = { hp: L('hp'), speed: L('speed'), gap: L('gap'), fire: L('fire'), boss: Math.round(L('boss')) };
+  // the breather: the second mission of a city climbs at a third of the slope
+  if (pos % 4 === 1) {
+    const prev = diffAtFlat(pos - 1);
+    const mix = (k) => prev[k] + (out[k] - prev[k]) * 0.34;
+    out = { hp: mix('hp'), speed: mix('speed'), gap: mix('gap'), fire: mix('fire'), boss: out.boss };
+  }
+  return out;
+}
+
+/* The multiplier alone cannot make the campaign climb, because the enemy types
+   change underneath it: a wave of copters carries more health than a wave of
+   jets, so a higher multiplier on lighter aircraft still reads as an easier
+   mission. So the curve is written in the thing the player feels, total health
+   put on the street, and the multiplier is solved backwards from it. */
+const HEALTH_START = 54, HEALTH_STEP = 0.115;
+function targetHealth(flat) {
+  const at = (f) => HEALTH_START * (1 + HEALTH_STEP * f);
+  const v = at(flat);
+  if (flat % 4 === 1) return at(flat - 1) + (v - at(flat - 1)) * 0.35;   // breather: flatter, never lower
+  return v;
+}
+/* what a mission actually puts on the street at a given health multiplier:
+   the same arithmetic spawnEnemy uses, so the table and the game agree */
+function missionRealisedHealth(data, hpMult) {
+  let total = 0, count = 0;
+  try {
+    missionWaves(data).forEach(w => w.spawn.forEach(sp => {
+      const t = GROUND_TO_AIR[sp[0]] || sp[0];
+      const base = (ENEMY[t] || { hp: 2 }).hp;
+      total += Math.max(1, Math.ceil(base * hpMult - 0.001));
+      count++;
+    }));
+  } catch (e) {}
+  return { total, count };
+}
+/* the whole 24 solved once, in order, with a floor so no mission is ever lighter
+   than the one before it. Built lazily because it needs the enemy table. */
+let MISSION_DIFF = null;
+function missionDiffTable() {
+  if (MISSION_DIFF) return MISSION_DIFF;
+  MISSION_DIFF = [];
+  let prev = 0;
+  for (let flat = 0; flat < 24; flat++) {
+    const city = MISSION_CITIES[(flat / 4) | 0];
+    if (!city || !city.missions) break;
+    const data = { city, def: city.missions[flat % 4] };
+    const a = diffAtFlat(flat);
+    let hp = a.hp;
+    try {
+      const bh = missionRealisedHealth(data, 1).total;
+      if (bh > 0) hp = targetHealth(flat) / bh;
+    } catch (e) {}
+    let guard = 0;
+    while (missionRealisedHealth(data, hp).total <= prev && guard++ < 60) hp += 0.02;
+    const realised = missionRealisedHealth(data, hp).total;
+    MISSION_DIFF.push({ hp, speed: a.speed, gap: a.gap, fire: a.fire, boss: a.boss, total: realised });
+    prev = realised;
+  }
+  return MISSION_DIFF;
+}
+
 function diffOf(scene) {
   // a mission carries its city's plate: that city's numbers, not stage one's
   const mc = scene && scene.missionData && scene.missionData.city;
+  const flat = scene && scene.missionData && scene.missionData.flat;
   const key = (mc && mc.plate) ? mc.plate : LEVELS[scene.levelIndex].id;
-  const base = DIFF[key] || DIFF.embaba;
+  let base = (typeof flat === 'number') ? diffAtFlat(flat) : (DIFF[key] || DIFF.embaba);
+  // the solved row for this mission, not a bare anchor
+  if (typeof flat === 'number') {
+    const row = missionDiffTable()[flat];
+    if (row) base = { hp: row.hp, speed: row.speed, gap: row.gap, fire: row.fire, boss: row.boss };
+  }
   if (!scene || !scene.coop) {
     // the ease a repeat loser has earned, applied to the city's own numbers
     const n = triesGet(triesKeyOf(scene));
