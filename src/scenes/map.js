@@ -196,9 +196,12 @@ class MapScene extends Phaser.Scene {
       .on('pointerup', () => this.scene.start('Title'));
     const d = this.d;
     const starSum = (typeof starsTotal === 'function') ? starsTotal() : 0;
-    this.add.text(W / 2, 27, 'خلصت ' + arNum(d.prog) + ' من ' + arNum(d.chain.length) + ' مهام' +
+    const allDone = d.chain.length > 0 && d.prog >= d.chain.length;
+    this.add.text(W / 2, 27, (allDone
+      ? 'خلصت الحملة كلها — ' + arNum(d.prog) + ' مهمة'
+      : 'خلصت ' + arNum(d.prog) + ' من ' + arNum(d.chain.length) + ' مهام') +
       (starSum ? '  ·  ★ ' + arNum(starSum) : ''), {
-      fontFamily: FONT_UI, fontSize: '16px', color: S.dim, rtl: true
+      fontFamily: FONT_UI, fontSize: '16px', color: allDone ? '#ffd97a' : S.dim, rtl: true
     }).setOrigin(0.5, 0).setDepth(3);
 
     // footer: the hint, and the two seas named outside the water

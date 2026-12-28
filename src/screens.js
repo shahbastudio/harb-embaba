@@ -908,6 +908,22 @@ SC.missionResult = function (scene, d) {
   const stars = !ok ? 0 : 1 + ((d.armor === undefined || d.armor >= 2) ? 1 : 0) + ((d.kills || 0) >= 12 ? 1 : 0);
   // the map shows what was earned here, and only ever the best run
   if (ok && typeof saveMissionStars === 'function' && d.flat !== undefined && d.flat !== null) saveMissionStars(d.flat, stars);
+  // the fourth mission of a city is the moment the street is finished, and until
+  // now the card looked exactly like the third: one gold line in the corner, no
+  // new layout, so the numbers and the buttons stay where the player last saw them
+  if (ok && !closed) {
+    const lm = window.__lastMission;
+    const c0 = lm && lm.city;
+    if (c0 && c0.missions && c0.missions.length && typeof missionCleared === 'function') {
+      let all = true;
+      for (let i = 0; i < c0.missions.length; i++) if (!missionCleared(c0.id, i)) { all = false; break; }
+      if (all) {
+        card.add(scene.add.text(cw / 2 - 18, -ch / 2 + 16, 'خلّصت ' + c0.name + ' كلها', {
+          fontFamily: FONT_DISP, fontSize: '21px', color: '#ffd97a', rtl: true
+        }).setOrigin(1, 0));
+      }
+    }
+  }
   if (!closed) {
     const starY = -ch / 2 + 186;
     for (let i = 0; i < 3; i++) {
