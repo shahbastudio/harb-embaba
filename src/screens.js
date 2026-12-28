@@ -918,7 +918,14 @@ SC.missionResult = function (scene, d) {
       let all = true;
       for (let i = 0; i < c0.missions.length; i++) if (!missionCleared(c0.id, i)) { all = false; break; }
       if (all) {
-        card.add(scene.add.text(cw / 2 - 18, -ch / 2 + 16, 'خلّصت ' + c0.name + ' كلها', {
+        // the last station's last mission finishes the whole campaign, and that is
+        // a bigger thing than a city: the corner says so instead
+        const whole = (typeof missionProgress === 'function' && typeof missionChain === 'function')
+          && missionProgress() >= missionChain().length;
+        const mark = whole
+          ? 'خلصت الحملة كلها — ' + (typeof starsTotal === 'function' ? arNum(starsTotal()) : '') + ' ★'
+          : 'خلّصت ' + c0.name + ' كلها';
+        card.add(scene.add.text(cw / 2 - 18, -ch / 2 + 16, mark, {
           fontFamily: FONT_DISP, fontSize: '21px', color: '#ffd97a', rtl: true
         }).setOrigin(1, 0));
       }
