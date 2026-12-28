@@ -58,12 +58,14 @@ const DIFF = {
   /* the mission cities, keyed by the street plate the mission carries. They run
      the same curve as the free-play stages, in the order the mission map lists
      them, so a Luxor fight is not fought with Embaba's numbers. */
+  // steeper than the old 1.00-1.75 walk, so a city's first mission is harder
+  // than the one before it ended and the slope is felt, not just stored
   alex:     { hp: 1.00, speed: 1.00, gap: 0.90, fire: 1.00, boss: 60 },
-  portsaid: { hp: 1.15, speed: 1.04, gap: 0.88, fire: 0.96, boss: 75 },
-  cairo:    { hp: 1.30, speed: 1.08, gap: 0.86, fire: 0.92, boss: 90 },
-  giza:     { hp: 1.45, speed: 1.12, gap: 0.84, fire: 0.88, boss: 105 },
-  luxor:    { hp: 1.60, speed: 1.16, gap: 0.82, fire: 0.84, boss: 120 },
-  aswan:    { hp: 1.75, speed: 1.20, gap: 0.80, fire: 0.80, boss: 140 }
+  portsaid: { hp: 1.35, speed: 1.06, gap: 0.87, fire: 0.94, boss: 78 },
+  cairo:    { hp: 1.70, speed: 1.12, gap: 0.84, fire: 0.88, boss: 96 },
+  giza:     { hp: 2.05, speed: 1.18, gap: 0.81, fire: 0.82, boss: 114 },
+  luxor:    { hp: 2.45, speed: 1.24, gap: 0.78, fire: 0.77, boss: 132 },
+  aswan:    { hp: 2.90, speed: 1.30, gap: 0.75, fire: 0.72, boss: 150 }
 };
 /* The street remembers how many times it has beaten you. A run that failed
    twice already gives back a little: fewer hit points on the aircraft, a longer
