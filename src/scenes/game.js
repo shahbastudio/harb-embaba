@@ -2213,6 +2213,11 @@ class GameScene extends Phaser.Scene {
     e.uid = uid || (type + ':' + Math.round(x) + ':' + Math.round(y));
     e.t = rand(0, 6); e.fireAt = rand(700, 1600) * D.fire;
     e.speed = def.speed * D.speed * B.speed;
+    // one behaviour per city, so a Luxor fight is not an Alexandria fight
+    const plate = (this.missionData && this.missionData.city && this.missionData.city.plate) || null;
+    if (plate === 'aswan' && def.air) e.shielded = true;              // one hit is absorbed
+    if (plate === 'cairo' && type === 'copter') { e.speed *= 0.6; e.fireAt *= 0.6; e.hover = true; }
+    if (plate === 'luxor') e.speed *= 1.12;                            // fast, and they weave
     this.enemies.add(e);
 
     // tread/wing animation where the art has frames
@@ -2373,6 +2378,16 @@ class GameScene extends Phaser.Scene {
   }
 
   hurtEnemy(e, dmg) {
+    // Aswan's aircraft carry a shield: the first hit is absorbed, with a bright
+    // flash and a refused clang, and the next one kills. No rule to learn, the
+    // plane simply does not fall the first time you hit it.
+    if (e.shielded) {
+      e.shielded = false;
+      this.flashHit(e);
+      if (this.fxSpark) this.fxSpark.emitParticleAt(e.x, e.y, 12);
+      try { this.sound.play('sfx_denied', { volume: 0.32 }); } catch (err) {}
+      return;
+    }
     e.hp -= dmg;
     this.flashHit(e);
     // a hit that does not kill still has to land somewhere: sparks and a puff of
@@ -2770,7 +2785,10 @@ class GameScene extends Phaser.Scene {
         // the id is the wave and the slot in the wave table, so both clients name
         // the same enemy the same thing without having to sync the spawn itself
         const uid = this.waveIndex + ':' + slot;
-        const gap = D.gap * (assault ? 0.62 : 1);
+        // Port Said's bombers come in formation, not in a queue
+        const plate0 = (city && city.plate) || '';
+        const bunch = (plate0 === 'portsaid' && type === 'bomber') ? 0.45 : 1;
+        const gap = D.gap * (assault ? 0.62 : 1) * bunch;
         this.time.delayedCall(Math.round(at * gap), () => { if (!this.over) this.spawnWaveEnemy(type, side, uid); });
       });
       // the extra bodies that make the later waves heavier
