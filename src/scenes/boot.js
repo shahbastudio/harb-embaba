@@ -86,6 +86,15 @@ function queueGameAssets(scene, opts) {
       if (!scene.textures.exists(L.key)) scene.load.image(L.key, L.path);
     });
   }
+  // the street's near plane and its moving cloth, then the tank skins: all of it
+  // loads while the menu is already usable, and every reader guards for it
+  if (!scene.textures.exists('depth_overhead')) scene.load.image('depth_overhead', 'assets/scenery/depth/overhead.webp');
+  if (!scene.textures.exists('depth_flag')) scene.load.spritesheet('depth_flag', 'assets/scenery/depth/flag.webp', { frameWidth: 104, frameHeight: 66 });
+  if (!scene.textures.exists('depth_laundry')) scene.load.spritesheet('depth_laundry', 'assets/scenery/depth/laundry.webp', { frameWidth: 210, frameHeight: 92 });
+  (window.SKIN_SET || []).forEach(k => {
+    if (!scene.textures.exists('skin_' + k)) scene.load.image('skin_' + k, 'assets/skins/' + k + '.webp');
+    if (!scene.textures.exists('skin_' + k + '_turret')) scene.load.image('skin_' + k + '_turret', 'assets/skins/' + k + '_turret.webp');
+  });
   if (opts.audio !== false) {
     // only the effects the game actually asks for: the folder carries 69 clips
     // from the original archive, 47 of which nothing ever plays
@@ -107,34 +116,19 @@ class PreloadScene extends Phaser.Scene {
     // screen in a couple of seconds. Everything else loads behind the menu.
     Object.keys(B).forEach(k => this.load.image('bg_' + k, 'assets/' + B[k].file));
     this.load.image('title_pan', 'assets/scenery/title/pan.webp');
-    // the near plane for the city streets: the authored overhead layer, cropped
-    // to its wires and bunting and mirrored so the repeat is 2560 px wide
-    this.load.image('depth_overhead', 'assets/scenery/depth/overhead.webp');
-    // one rooftop flag, eight frames of cloth, so the street has something that moves
-    this.load.spritesheet('depth_flag', 'assets/scenery/depth/flag.webp', { frameWidth: 104, frameHeight: 66 });
-    this.load.spritesheet('depth_laundry', 'assets/scenery/depth/laundry.webp', { frameWidth: 210, frameHeight: 92 });
-    // (a depth_awning spritesheet was queued here and never drawn; the file was
-    // never in the tree, so every visit asked for it and got a 404)
+    // the street's depth layers and the tank skins are not the menu's business:
+    // they load behind it (queueGameAssets), and the street guards for them
+    // anyway. 527KB off the first paint for nothing the menu draws.
     // the poster is cut from ui_title during create(), so the ui set comes too
     Object.keys(U).forEach(k => this.load.image('ui_' + k, 'assets/' + U[k].file));
     A.music.forEach(k => this.load.audio('mus_' + k, 'assets/audio/music/' + k + '.ogg'));
-    // the tank skins: same hull, recoloured, so the picker can show them
-    // tank skins stay unloaded until he approves a set; nothing ships on spec
-    (window.SKIN_SET || []).forEach(k => {
-      this.load.image('skin_' + k, 'assets/skins/' + k + '.webp');
-      this.load.image('skin_' + k + '_turret', 'assets/skins/' + k + '_turret.webp');
-    });
 
     this.buildLoaderUI();
-
-    // hard deadline: if the loader is still waiting after nine seconds, the
-    // menu opens on what is already here instead of holding the player
-    this.time.delayedCall(9000, () => {
-      if (this.load && this.load.isLoading && this.load.isLoading()) {
-        try { this.load.stop(); } catch (e) {}
-        this.scene.start('Title');
-      }
-    });
+    // No deadline. A timer that opens the menu on whatever happened to arrive
+    // gave a fast line a black backdrop, a missing poster and half a button
+    // panel, and gave a slow line the same holes twelve seconds later. The menu
+    // opens when the menu's own files are in, and the bar below counts real
+    // bytes, so the wait is honest instead of truncated.
   }
 
   buildLoaderUI() {
@@ -267,13 +261,31 @@ class PreloadScene extends Phaser.Scene {
     icoZ.on('pointerup', () => applyMusic(localStorage.getItem('embaba.music') === '0'));
     this._applyMusic = applyMusic;
 
+    // what the bar is allowed to mean: bytes on the wire, not a file count and
+    // not a timer. Phaser reports bytesLoaded/bytesTotal per file once the
+    // response headers are in, so this is the real figure for anything fetched
+    // over XHR; the file-count fraction is only the fallback for image-tag loads
+    const bytesDone = () => {
+      let l = 0, t = 0;
+      try {
+        const arr = this.load.list.getArray();
+        for (let i = 0; i < arr.length; i++) {
+          const f = arr[i];
+          if (f && f.bytesTotal > 0) { t += f.bytesTotal; l += Math.min(f.bytesLoaded || 0, f.bytesTotal); }
+        }
+      } catch (e) {}
+      return t > 0 ? { l, t, frac: l / t } : null;
+    };
     this.load.on('progress', p => {
+      const b = bytesDone();
+      if (b) p = b.frac;
       this.bar.clear();
       const fw = Math.max(this.barH, this.barW * p);
       this.bar.fillStyle(T.accent, 1).fillRoundedRect(cx - this.barW / 2, this.barY, fw, this.barH, this.barH / 2);
       this.bar.fillStyle(0xfff0cf, 0.85).fillRoundedRect(cx - this.barW / 2 + 3, this.barY + 3, Math.max(4, fw - 6), 4, 2);
       const pc = Math.round(p * 100);
-      this.pct.setText(pc + '٪');
+      const mb = (n) => (n / 1048576).toFixed(1);
+      this.pct.setText(b ? mb(b.l) + ' / ' + mb(b.t) + ' م.ب' : pc + '٪');
       this.stage.setText(p >= 1 ? 'جاهز — استنى لحظة'
         : pc < 25 ? 'بحمّل الشارع'
         : pc < 60 ? 'بحمّل العربيات والصور'
