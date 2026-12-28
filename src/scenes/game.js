@@ -2397,12 +2397,9 @@ class GameScene extends Phaser.Scene {
     }
     e.hp -= dmg;
     this.flashHit(e);
-    // a hit that does not kill still has to land somewhere: sparks and a puff of
-    // dust at the point of impact, and a short metal tick that is quieter and
-    // higher than the explosion so the two never read as the same event
-    if (this.fxSpark) this.fxSpark.emitParticleAt(e.x, e.y, 6);
-    if (this.fxSmoke) this.fxSmoke.emitParticleAt(e.x, e.y, 3);
-    try { this.sound.play('sfx_bullethit', { volume: 0.16, rate: rand(0.95, 1.2) }); } catch (err) {}
+    // the sparks and the slug's own clank already happen in onBulletHitEnemy, at
+    // the bullet's position rather than the aircraft's centre. Doing them here as
+    // well played every hit twice and threw the sparks off the impact point.
     if (e.hp <= 0) this.killEnemy(e);
   }
 
