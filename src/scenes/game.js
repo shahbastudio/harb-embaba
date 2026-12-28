@@ -131,8 +131,8 @@ function diffAtFlat(flat) {
    jets, so a higher multiplier on lighter aircraft still reads as an easier
    mission. So the curve is written in the thing the player feels, total health
    put on the street, and the multiplier is solved backwards from it. */
-const HEALTH_START = 54, HEALTH_STEP = 0.13;
-const HEALTH_CAP = 3.0;          // no aircraft is ever a nine-hit sponge
+const HEALTH_START = 54, HEALTH_STEP = 0.10;
+const HEALTH_CAP = 1.8;          // a jet is 3-4 hits at the end, never six
 function targetHealth(flat) {
   const at = (f) => HEALTH_START * (1 + HEALTH_STEP * f);
   if (flat === 23) return at(22) * 1.3;                                  // the last mission is a peak
@@ -169,20 +169,25 @@ function missionDiffTable() {
     const bh = missionRealisedHealth(data, 1).total;
     let hp = bh > 0 ? Math.min(HEALTH_CAP, targetHealth(flat) / bh) : 1;
     // the floor: never lighter than the mission before it
-    let guard = 0;
-    while (missionRealisedHealth(data, hp).total <= prev && hp < HEALTH_CAP - 0.001 && guard++ < 80) hp += 0.02;
-    // capped and still lighter than the mission before: put more aircraft in the
-    // air rather than make the ones already there spongier
+    // reach the target total with aircraft, not with armour: health stops at the
+    // cap and every remaining point of difficulty arrives as another plane
     let bonus = 0;
-    while (missionRealisedHealth(data, hp).total <= prev && bonus < 4) {
+    const goal = (flat === 23) ? targetHealth(22) * 1.25 : targetHealth(flat);
+    while (missionRealisedHealth(data, hp).total < goal && bonus < 10) {
       bonus++;
       data.bonus = bonus;
     }
-    // the last mission of the game is the peak, not another step: a quarter
-    // heavier than the one before it, and it gets there with aircraft
+    // and never lighter than the mission before it
+    let guard = 0;
+    while (missionRealisedHealth(data, hp).total <= prev && bonus < 14 && guard++ < 20) {
+      bonus++;
+      data.bonus = bonus;
+    }
+    // the last mission of the game is the peak in fact, not only on paper: it
+    // has to beat the realised total of the one before it by a quarter
     if (flat === 23) {
-      const goal = prev * 1.25;
-      while (missionRealisedHealth(data, hp).total < goal && bonus < 10) {
+      let g2 = 0;
+      while (missionRealisedHealth(data, hp).total < prev * 1.25 && bonus < 16 && g2++ < 20) {
         bonus++;
         data.bonus = bonus;
       }
