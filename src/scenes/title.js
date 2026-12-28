@@ -171,6 +171,15 @@ class TitleScene extends Phaser.Scene {
     this.input.once('pointerdown', () => this.music());
     this.music();
     this.loadGameAssets();
+
+    // A shared link is a seat, not a homepage: the friend who taps it should land
+    // in the room already trying to connect, instead of on a menu he has to read
+    // and a button he has to find. The room reads the code back off the URL.
+    const invite = (typeof coopRoomFromUrl === 'function') ? coopRoomFromUrl() : '';
+    if (invite) {
+      veilOut(this, 240);
+      this.time.delayedCall(300, () => this.scene.start('Lobby', { code: invite, host: false }));
+    }
   }
 
   /* ---- where the run starts: every street reached stays open ---- */
