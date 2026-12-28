@@ -292,3 +292,26 @@ function missionStory(cityId, index, kind) {
   const a = MISSION_STORY[cityId];
   return (a && a[index]) || STORY_BY_KIND[kind] || STORY_BY_KIND.kills;
 }
+
+// stars are kept per mission, best result kept: the map shows them, and a
+// replay that does worse never takes a star away
+function missionStars(flat) {
+  try {
+    const o = JSON.parse(localStorage.getItem('embaba.stars') || '{}');
+    return +(o[flat] || 0);
+  } catch (e) { return 0; }
+}
+function saveMissionStars(flat, n) {
+  try {
+    const o = JSON.parse(localStorage.getItem('embaba.stars') || '{}');
+    if (+(o[flat] || 0) < n) { o[flat] = n; localStorage.setItem('embaba.stars', JSON.stringify(o)); }
+  } catch (e) {}
+}
+function starsTotal() {
+  try {
+    const o = JSON.parse(localStorage.getItem('embaba.stars') || '{}');
+    let t = 0;
+    for (const k in o) t += +o[k] || 0;
+    return t;
+  } catch (e) { return 0; }
+}

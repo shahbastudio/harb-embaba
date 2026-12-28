@@ -906,6 +906,8 @@ SC.missionResult = function (scene, d) {
   // three stars, and each one has to be earned: finish it, keep most of the hull,
   // and clear the street rather than scrape through
   const stars = !ok ? 0 : 1 + ((d.armor === undefined || d.armor >= 2) ? 1 : 0) + ((d.kills || 0) >= 12 ? 1 : 0);
+  // the map shows what was earned here, and only ever the best run
+  if (ok && typeof saveMissionStars === 'function' && d.flat !== undefined && d.flat !== null) saveMissionStars(d.flat, stars);
   if (!closed) {
     const starY = -ch / 2 + 192;
     for (let i = 0; i < 3; i++) {

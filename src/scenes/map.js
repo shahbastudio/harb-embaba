@@ -195,7 +195,9 @@ class MapScene extends Phaser.Scene {
     }).setOrigin(0, 0).setDepth(3).setInteractive({ useHandCursor: true })
       .on('pointerup', () => this.scene.start('Title'));
     const d = this.d;
-    this.add.text(W / 2, 27, 'خلصت ' + arNum(d.prog) + ' من ' + arNum(d.chain.length) + ' مهام', {
+    const starSum = (typeof starsTotal === 'function') ? starsTotal() : 0;
+    this.add.text(W / 2, 27, 'خلصت ' + arNum(d.prog) + ' من ' + arNum(d.chain.length) + ' مهام' +
+      (starSum ? '  ·  ★ ' + arNum(starSum) : ''), {
       fontFamily: FONT_UI, fontSize: '16px', color: S.dim, rtl: true
     }).setOrigin(0.5, 0).setDepth(3);
 
@@ -673,9 +675,17 @@ class MapScene extends Phaser.Scene {
 
       const markX = px + 44;
       if (isCleared) {
-        add(this.add.text(markX, y + cardH / 2, '✓', {
-          fontFamily: FONT_DISP, fontSize: '22px', color: S.key === 'minimal' ? '#2f6b46' : '#8fe08a'
+        // the tick and, under it, the stars this mission has earned so far
+        const got = (typeof missionStars === 'function') ? missionStars(missionIndex(c, i)) : 0;
+        add(this.add.text(markX, y + cardH / 2 - (cardH >= 52 ? 8 : 4), '✓', {
+          fontFamily: FONT_DISP, fontSize: '20px', color: S.key === 'minimal' ? '#2f6b46' : '#8fe08a'
         }).setOrigin(0.5));
+        if (got > 0) {
+          add(this.add.text(markX, y + cardH / 2 + (cardH >= 52 ? 12 : 10), '★'.repeat(got) + '☆'.repeat(3 - got), {
+            fontFamily: FONT_UI, fontSize: '11px',
+            color: S.key === 'minimal' ? '#a8863c' : '#ffd76a'
+          }).setOrigin(0.5));
+        }
       } else if (!isOpen) {
         const lg = add(this.add.graphics());
         const lc = hx(S.key === 'night' ? '#4d6066' : S.key === 'minimal' ? '#c3bcae' : '#8f7d5c');
