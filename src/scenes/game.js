@@ -549,6 +549,7 @@ class GameScene extends Phaser.Scene {
     this.grain = this.addGrain(0.05);
 
     this.buildWorldExtras(0.05);
+    this.buildLighting(P.light);
     // on the bright new road the track dust reads as a veil over the tank:
     // keep it, but let it sit behind the tank instead of on top of it
     if (this.fxDust) this.fxDust.setDepth(11);
@@ -620,6 +621,21 @@ class GameScene extends Phaser.Scene {
       spr.setPosition(v.x, v.y);
       spr.setSize(v.width, spr.baseH || spr.height);
     });
+    if (this.tankGlow) this.tankGlow.setPosition(this.tankX || 0, DRIVE_Y + 26);
+    // the lamps in the overhead layer, lit at night, each with its pool on the road
+    if (this.lampLights && this.depthNear) {
+      const span = 2560;
+      const base = this.depthNear.tilePositionX % span;
+      const t = this.time.now / 1000;
+      this.lampLights.forEach(g => {
+        let x = g.lampX - base;
+        while (x < -240) x += span;
+        if (x > v.width + 240) { g.setVisible(false); return; }
+        g.setVisible(true);
+        g.setPosition(v.x + x, v.y + (g.isPool ? 545 : 188));
+        g.setAlpha((g.isPool ? 0.11 : 0.34) + 0.05 * Math.sin(t * 2.3 + g.phase));
+      });
+    }
     // the flags belong to the buildings, so they travel with the plate, not the view
     const plate = this.plateLoop || (this.plateLayers && this.plateLayers[0] && this.plateLayers[0].sprite);
     if (this.flags && this.flags.length && plate) {
@@ -656,6 +672,72 @@ class GameScene extends Phaser.Scene {
       if (x > 1024 - r) puff(x - 1024, y, r, a);
     }
     t.refresh();
+  }
+
+  /* The same street at another hour. The plates carry their own daylight, so the
+     hour is built here: a multiply wash for the air, a gradient that takes the
+     sky down faster than the street, warm windows and the overhead lamps lit,
+     and a lamp pool on the pavement under each one. Nothing is repainted, so a
+     city can be moved from day to dusk to night with one word in plates.js. */
+  buildLighting(mode) {
+    this.lightMode = mode || 'day';
+    if (this.lightMode === 'day') return;
+    const night = this.lightMode === 'night';
+    const wash = night ? 0x0e1730 : 0x6d3520;
+    this.add.rectangle(0, 0, GAME_W, GAME_H, wash, night ? 0.86 : 0.40)
+      .setOrigin(0).setDepth(11).setBlendMode(Phaser.BlendModes.MULTIPLY);
+    if (!this.textures.exists('lightGrad')) {
+      const t = this.textures.createCanvas('lightGrad', 8, 256);
+      const c = t.getContext('2d');
+      const g = c.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0, 'rgba(10,14,30,0.72)');
+      g.addColorStop(0.55, 'rgba(12,16,32,0.30)');
+      g.addColorStop(1, 'rgba(12,16,32,0)');
+      c.fillStyle = g; c.fillRect(0, 0, 8, 256);
+      t.refresh();
+    }
+    this.add.image(0, 0, 'lightGrad').setOrigin(0).setDisplaySize(GAME_W, GAME_H * 0.82)
+      .setDepth(11.2);
+    if (!night) return;
+    if (!this.textures.exists('winGlow')) {
+      const t = this.textures.createCanvas('winGlow', 40, 30);
+      const c = t.getContext('2d');
+      const g = c.createRadialGradient(20, 15, 1, 20, 15, 19);
+      g.addColorStop(0, 'rgba(255,226,164,0.95)');
+      g.addColorStop(0.5, 'rgba(255,196,110,0.55)');
+      g.addColorStop(1, 'rgba(255,180,90,0)');
+      c.fillStyle = g; c.fillRect(0, 0, 40, 30);
+      t.refresh();
+    }
+    // shopfronts: one soft warm band along the shop row rather than scattered
+    // orbs, because a window light has to sit in a window and the plates differ
+    if (!this.textures.exists('shopGlow')) {
+      const t = this.textures.createCanvas('shopGlow', 8, 64);
+      const c = t.getContext('2d');
+      const g = c.createLinearGradient(0, 0, 0, 64);
+      g.addColorStop(0, 'rgba(255,190,110,0)');
+      g.addColorStop(0.45, 'rgba(255,186,104,0.55)');
+      g.addColorStop(1, 'rgba(255,170,90,0)');
+      c.fillStyle = g; c.fillRect(0, 0, 8, 64);
+      t.refresh();
+    }
+    this.add.image(0, 386, 'shopGlow').setOrigin(0).setDisplaySize(GAME_W, 150)
+      .setDepth(11.3).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.16);
+    // the four lamps in the overhead layer, lit, each with a pool on the pavement
+    this.lampLights = [];
+    [339, 851, 1690, 2202].forEach((lx, i) => {
+      const glow = this.add.image(0, 0, 'winGlow').setDepth(11.6).setScale(2.7)
+        .setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.62);
+      glow.lampX = lx; glow.phase = i * 1.9;
+      // the pool the lamp throws on the pavement under it
+      const pool = this.add.image(0, 0, 'winGlow').setDepth(11.3).setScale(6.2, 1.9)
+        .setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.20);
+      pool.lampX = lx; pool.phase = i * 1.9; pool.isPool = true;
+      this.lampLights.push(glow, pool);
+    });
+    // the tank carries its own light at night, or it disappears into the road
+    this.tankGlow = this.add.image(0, 0, 'winGlow').setDepth(12.2).setScale(3.4, 1.7)
+      .setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.16);
   }
 
   buildFx() {
