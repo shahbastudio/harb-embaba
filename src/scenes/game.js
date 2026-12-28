@@ -2266,6 +2266,10 @@ class GameScene extends Phaser.Scene {
     if (plate === 'aswan' && def.air) e.shielded = true;              // one hit is absorbed
     if (plate === 'cairo' && type === 'copter') { e.speed *= 0.6; e.fireAt *= 0.6; e.hover = true; }
     if (plate === 'luxor') e.speed *= 1.12;                            // fast, and they weave
+    // Embaba is the street the game is named after, so it flies its aircraft low
+    // over the shop signs instead of high above them: the same hulls, closer to
+    // the tank, which reads as a different fight without touching hp or speed
+    if (plate === 'embaba' && def.air) { e.y += 46; e.baseY = e.y; }
     this.enemies.add(e);
 
     // tread/wing animation where the art has frames
