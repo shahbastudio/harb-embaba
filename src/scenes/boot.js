@@ -95,6 +95,8 @@ function queueGameAssets(scene, opts) {
     if (!scene.textures.exists('skin_' + k)) scene.load.image('skin_' + k, 'assets/skins/' + k + '.webp');
     if (!scene.textures.exists('skin_' + k + '_turret')) scene.load.image('skin_' + k + '_turret', 'assets/skins/' + k + '_turret.webp');
   });
+  const MA = (scene.cache.json.get('manifest') || {}).audio || { music: [] };
+  (MA.music || []).forEach(k => { if (!scene.cache.audio.exists('mus_' + k)) scene.load.audio('mus_' + k, 'assets/audio/music/' + k + '.ogg'); });
   if (opts.audio !== false) {
     // only the effects the game actually asks for: the folder carries 69 clips
     // from the original archive, 47 of which nothing ever plays
@@ -121,7 +123,9 @@ class PreloadScene extends Phaser.Scene {
     // anyway. 527KB off the first paint for nothing the menu draws.
     // the poster is cut from ui_title during create(), so the ui set comes too
     Object.keys(U).forEach(k => this.load.image('ui_' + k, 'assets/' + U[k].file));
-    A.music.forEach(k => this.load.audio('mus_' + k, 'assets/audio/music/' + k + '.ogg'));
+    // the bed is 94KB and the menu is usable without it for a moment: it is
+    // queued behind the menu with the rest of the street and fades in when it
+    // arrives, which the title's music() already waits for
 
     this.buildLoaderUI();
     // No deadline. A timer that opens the menu on whatever happened to arrive
