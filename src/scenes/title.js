@@ -192,7 +192,8 @@ class TitleScene extends Phaser.Scene {
         const c = list.find((x) => x.id === parts[0]);
         const i = parseInt(parts[1], 10);
         if (!c || !c.missions || !c.missions[i]) return null;
-        return { city: c, def: c.missions[i], index: i, flat: list.indexOf(c) * 4 + i };
+        return { city: c, def: c.missions[i], index: i, flat: list.indexOf(c) * 4 + i,
+          skipToBoss: qs.get('boss') === '1' };
       } catch (e) { return null; }
     })();
     if (cap) {

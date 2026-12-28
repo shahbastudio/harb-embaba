@@ -1627,6 +1627,12 @@ class GameScene extends Phaser.Scene {
     this.keyM.on('down', () => this.toggleMute());
     if (window.EngineAudio) { window.EngineAudio.init(this); window.EngineAudio.mute(!!this.sound.mute); }
     this.events.once('shutdown', () => { if (window.EngineAudio) window.EngineAudio.stop(); });
+    // capture only (?m=city:index&boss=1): the boss comes out at once instead of
+    // after three waves, so a recorder can film the fight and the slow-motion
+    // death without playing the mission. Nothing sets this flag but the link.
+    if (this.missionData && this.missionData.skipToBoss) {
+      this.time.delayedCall(1400, () => { if (!this.bossActive && !this.over) this.startBoss(); });
+    }
     this.keyR.on('down', () => { if (this.over) this.restart(); });
   }
 
